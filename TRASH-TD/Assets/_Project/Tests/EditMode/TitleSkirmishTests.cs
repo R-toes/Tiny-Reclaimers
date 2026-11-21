@@ -182,7 +182,7 @@ namespace TrashTD.Tests
             int withArt = 0;
             foreach (OperatorData data in UnitIntelRegistry.GetOperators())
             {
-                if (data == null || !UnitSpriteFrames.TryGetOperatorAttack(data, out Sprite[] frames, out float[] seconds, out int impact)) continue;
+                if (data == null || !UnitSpriteFrames.TryGetOperatorAttack(data, out Sprite[] frames, out float[] seconds, out int impact, out _)) continue;
 
                 withArt++;
                 Assert.GreaterOrEqual(frames.Length, 3, data.operatorName);
@@ -192,6 +192,42 @@ namespace TrashTD.Tests
             }
 
             Assert.GreaterOrEqual(withArt, 8, "Most operators have attack art the skirmish can play.");
+        }
+
+        [Test]
+        public void Mlem_PlaysItsTongueAttack_WithItsEffectLayer()
+        {
+            OperatorData mlem = null;
+            foreach (OperatorData data in UnitIntelRegistry.GetOperators())
+            {
+                if (data != null && data.operatorName != null && data.operatorName.ToUpperInvariant().Contains("MLEM")) mlem = data;
+            }
+
+            Assert.IsNotNull(mlem, "Mlem is in Reclaimers' Intel.");
+            Assert.IsTrue(UnitSpriteFrames.TryGetOperatorAttack(mlem, out Sprite[] frames, out float[] seconds, out int impact, out Sprite[] overlay));
+            Assert.AreEqual(12, frames.Length);
+            Assert.IsNotNull(overlay, "The tongue is an effect layer drawn over the frames.");
+            Assert.AreEqual(frames.Length, overlay.Length);
+            Assert.AreEqual(7, impact, "The catch lands on the chomp frame.");
+            Assert.AreEqual(0.09f, seconds[0], 0.001f);
+        }
+
+        [Test]
+        public void RangedOperators_ReportTheirRealProjectile()
+        {
+            int withLook = 0;
+            foreach (OperatorData data in UnitIntelRegistry.GetOperators())
+            {
+                if (data == null || !UnitSpriteFrames.TryGetOperatorProjectile(data, out TrashTD.Combat.ProjectileLook look)) continue;
+
+                withLook++;
+                bool shoots = data.operatorClass == OperatorClass.Sniper || data.operatorClass == OperatorClass.Caster ||
+                              data.operatorClass == OperatorClass.Specialist;
+                Assert.IsTrue(shoots, data.operatorName + " reports a projectile but is not a shooter.");
+                Assert.IsNotNull(look.CustomSprite != null ? look.CustomSprite : TrashTD.Combat.CombatProjectileVisual.GetBodySprite(look.Style, look.Color), data.operatorName + " body sprite");
+            }
+
+            Assert.GreaterOrEqual(withLook, 5, "Snipers and casters shoot the projectiles they shoot in a stage.");
         }
 
         [Test]

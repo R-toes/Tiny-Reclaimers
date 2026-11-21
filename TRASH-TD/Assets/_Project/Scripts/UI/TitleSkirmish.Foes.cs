@@ -408,19 +408,54 @@ namespace TrashTD.UI
             }
             if (shot == null)
             {
-                Image image = CreateImage(shotLayer, "Shot", Color.white);
-                image.rectTransform.anchorMin = image.rectTransform.anchorMax = Vector2.zero;
-                image.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-                shot = new Shot { rt = image.rectTransform, image = image };
+                // A container on the shot's spot, with the glow behind the body; it turns as one
+                RectTransform root = CreateRect("Shot", shotLayer);
+                root.anchorMin = root.anchorMax = Vector2.zero;
+                root.pivot = new Vector2(0.5f, 0.5f);
+                root.sizeDelta = Vector2.zero;
+
+                Image halo = CreateImage(root, "Glow", Color.white);
+                halo.rectTransform.anchorMin = halo.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                halo.rectTransform.anchoredPosition = Vector2.zero;
+
+                Image image = CreateImage(root, "Body", Color.white);
+                image.rectTransform.anchorMin = image.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                image.rectTransform.anchoredPosition = Vector2.zero;
+
+                shot = new Shot { rt = root, image = image, halo = halo };
                 shots.Add(shot);
             }
 
+            // The operator's own projectile (its style, colour and glow, as in a stage); a plain stand-in without one
             Sprite sprite;
-            switch (from.operatorClass)
+            Sprite glow = null;
+            Color glowColor = Color.white;
+            shot.oriented = true;
+            ProjectileLook look = from.look;
+            if (look != null)
             {
-                case OperatorClass.Caster: sprite = CombatFxArt.Orb(from.color); break;
-                case OperatorClass.Specialist: sprite = CombatFxArt.Diamond(from.color); break;
-                default: sprite = CombatFxArt.PlasmaBolt(from.color); break;
+                sprite = look.CustomSprite != null ? look.CustomSprite : CombatProjectileVisual.GetBodySprite(look.Style, look.Color);
+                shot.oriented = look.CustomSprite != null || CombatProjectileVisual.IsOriented(look.Style);
+                if (look.CustomSprite != null)
+                {
+                    glow = CombatFxArt.GlowDisc(8);
+                    glowColor = look.CustomGlow;
+                }
+                else if (look.Style == ProjectileStyle.ArtsOrb || look.Style == ProjectileStyle.FireOrb ||
+                         look.Style == ProjectileStyle.HeavyRocket || look.Style == ProjectileStyle.Plasma)
+                {
+                    glow = CombatFxArt.PopRingFrames()[3];
+                    glowColor = new Color(look.Color.r, look.Color.g, look.Color.b, 0.45f);
+                }
+            }
+            else
+            {
+                switch (from.operatorClass)
+                {
+                    case OperatorClass.Caster: sprite = CombatFxArt.Orb(from.color); break;
+                    case OperatorClass.Specialist: sprite = CombatFxArt.Diamond(from.color); break;
+                    default: sprite = CombatFxArt.PlasmaBolt(from.color); break;
+                }
             }
 
             shot.active = true;
@@ -428,7 +463,15 @@ namespace TrashTD.UI
             shot.aim = FoeCenter(target);
             shot.image.sprite = sprite;
             shot.image.color = Color.white;
-            shot.rt.sizeDelta = sprite.rect.size * ShotPixelScale;
+            shot.image.rectTransform.sizeDelta = sprite.rect.size * ShotPixelScale;
+            shot.halo.gameObject.SetActive(glow != null);
+            if (glow != null)
+            {
+                shot.halo.sprite = glow;
+                shot.halo.color = glowColor;
+                shot.halo.rectTransform.sizeDelta = glow.rect.size * ShotPixelScale;
+            }
+            shot.rt.localRotation = Quaternion.identity;
             shot.rt.anchoredPosition = muzzle;
             shot.rt.gameObject.SetActive(true);
         }
@@ -455,7 +498,8 @@ namespace TrashTD.UI
 
                 Vector2 direction = toAim.normalized;
                 shot.rt.anchoredPosition = position + direction * step;
-                shot.rt.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg);
+                // Bolts, bullets and rockets point where they fly; orbs and peas stay as drawn
+                if (shot.oriented) shot.rt.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg);
             }
         }
 

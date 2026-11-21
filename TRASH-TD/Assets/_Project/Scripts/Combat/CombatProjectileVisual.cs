@@ -317,7 +317,7 @@ namespace TrashTD.Combat
             pool.Push(this);
         }
 
-        private static Sprite GetBodySprite(ProjectileStyle style, Color color)
+        internal static Sprite GetBodySprite(ProjectileStyle style, Color color)
         {
             return style switch
             {
@@ -356,7 +356,7 @@ namespace TrashTD.Combat
             };
         }
 
-        private static bool IsOriented(ProjectileStyle style)
+        internal static bool IsOriented(ProjectileStyle style)
         {
             return style == ProjectileStyle.Bolt || style == ProjectileStyle.Bullet ||
                    style == ProjectileStyle.PompothFullPower || style == ProjectileStyle.Frost ||

@@ -36,7 +36,7 @@ namespace TrashTD.UI
         private const int MeleeDamage = 2;          // the front-liner hits harder than a shot
         private const float WarmUpSeconds = 7f;     // the fight is already under way when the screen opens
         private const float ShotSpeed = 1500f;
-        private const float ShotPixelScale = 6f;
+        private const float ShotPixelScale = 5f;
         private const float HitFlashSeconds = 0.1f;
         private const float DefeatFadeSeconds = 0.25f;   // a defeated enemy that cannot crumble just fades
         private const int MaxParticles = 400;
@@ -78,6 +78,9 @@ namespace TrashTD.UI
 
             // The real attack animation, when the operator's prefab has one
             public Sprite[] attackFrames;
+            public Sprite[] attackOverlay;      // an effect layer over the attack frames (Mlem's tongue)
+            public Image overlay;
+            public ProjectileLook look;         // how its shot really looks; null: a plain stand-in
             public float[] attackSeconds;
             public int attackImpact;
             public float attackTotal;
@@ -133,6 +136,8 @@ namespace TrashTD.UI
         {
             public RectTransform rt;
             public Image image;
+            public Image halo;
+            public bool oriented;   // turns to point where it flies
             public bool active;
             public Foe target;
             public Vector2 aim;
@@ -160,6 +165,8 @@ namespace TrashTD.UI
         private readonly List<Sprite[]> poolAttackFrames = new List<Sprite[]>();
         private readonly List<float[]> poolAttackSeconds = new List<float[]>();
         private readonly List<int> poolAttackImpact = new List<int>();
+        private readonly List<Sprite[]> poolAttackOverlay = new List<Sprite[]>();
+        private readonly List<ProjectileLook> poolLooks = new List<ProjectileLook>();
         private readonly HashSet<int> lastSquad = new HashSet<int>();
 
         private readonly List<Fighter> fighters = new List<Fighter>();
@@ -370,19 +377,26 @@ namespace TrashTD.UI
                 poolDurations.Add(Mathf.Max(0.05f, frameDuration));
 
                 // The attack art, when the prefab has it; the rest recoil or lunge instead
-                if (UnitSpriteFrames.TryGetOperatorAttack(data, out Sprite[] attackFrames, out float[] attackSeconds, out int impact))
+                if (UnitSpriteFrames.TryGetOperatorAttack(data, out Sprite[] attackFrames, out float[] attackSeconds, out int impact, out Sprite[] overlayFrames))
                 {
                     foreach (Sprite frame in attackFrames) UsePointFilter(frame);
+                    if (overlayFrames != null) foreach (Sprite frame in overlayFrames) UsePointFilter(frame);
                     poolAttackFrames.Add(attackFrames);
                     poolAttackSeconds.Add(attackSeconds);
                     poolAttackImpact.Add(impact);
+                    poolAttackOverlay.Add(overlayFrames);
                 }
                 else
                 {
                     poolAttackFrames.Add(null);
                     poolAttackSeconds.Add(null);
                     poolAttackImpact.Add(0);
+                    poolAttackOverlay.Add(null);
                 }
+
+                // The projectile it really shoots (null for melee and beam operators)
+                UnitSpriteFrames.TryGetOperatorProjectile(data, out ProjectileLook look);
+                poolLooks.Add(look);
             }
         }
 
@@ -453,6 +467,8 @@ namespace TrashTD.UI
                 fighter.lunge = 0f;
 
                 fighter.attackFrames = poolAttackFrames[index];
+                fighter.attackOverlay = poolAttackOverlay[index];
+                fighter.look = poolLooks[index];
                 fighter.attackSeconds = poolAttackSeconds[index];
                 fighter.attackImpact = poolAttackImpact[index];
                 fighter.attackTotal = 0f;
@@ -550,10 +566,17 @@ namespace TrashTD.UI
                 image.rectTransform.anchorMin = image.rectTransform.anchorMax = Vector2.zero;
                 image.rectTransform.pivot = new Vector2(0.5f, 0.5f);
 
+                // An effect layer over the attack frames sits on the same pivot as the body, so it mirrors with it
+                Image overlay = CreateImage(image.rectTransform, "AttackEffect", Color.white);
+                overlay.rectTransform.anchorMin = overlay.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                overlay.rectTransform.anchoredPosition = Vector2.zero;
+                overlay.gameObject.SetActive(false);
+
                 fighters.Add(new Fighter
                 {
                     rt = image.rectTransform,
                     image = image,
+                    overlay = overlay,
                     shadow = shadow.rectTransform,
                     shadowImage = shadow
                 });
@@ -566,6 +589,7 @@ namespace TrashTD.UI
         {
             fighter.active = false;
             fighter.attacking = false;
+            fighter.overlay.gameObject.SetActive(false);
             fighter.rt.gameObject.SetActive(false);
             fighter.shadow.gameObject.SetActive(false);
         }
@@ -580,6 +604,22 @@ namespace TrashTD.UI
             f.image.sprite = sprite;
             f.rt.sizeDelta = size * f.pixelScale;
             f.rt.pivot = new Vector2(sprite.pivot.x / size.x, sprite.pivot.y / size.y);
+        }
+
+        /// <summary>Shows the effect layer's frame over the body (or hides it), on the body's pivot.</summary>
+        private static void ShowOverlay(Fighter f, Sprite sprite, float alpha)
+        {
+            bool visible = sprite != null;
+            if (f.overlay.gameObject.activeSelf != visible) f.overlay.gameObject.SetActive(visible);
+            if (!visible) return;
+
+            Vector2 size = sprite.rect.size;
+            f.overlay.sprite = sprite;
+            f.overlay.rectTransform.anchorMin = f.overlay.rectTransform.anchorMax = f.rt.pivot;
+            f.overlay.rectTransform.anchoredPosition = Vector2.zero;
+            f.overlay.rectTransform.sizeDelta = size * f.pixelScale;
+            f.overlay.rectTransform.pivot = new Vector2(sprite.pivot.x / size.x, sprite.pivot.y / size.y);
+            f.overlay.color = new Color(1f, 1f, 1f, alpha);
         }
 
         private static Color GetClassColor(OperatorClass operatorClass)

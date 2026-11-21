@@ -131,6 +131,12 @@ namespace TrashTD.Operators
                 ProjectileStyle.Rocket);
         }
 
+        public override bool TryGetProjectileLook(OperatorData operatorData, out ProjectileLook look)
+        {
+            look = new ProjectileLook(ProjectileStyle.Rocket, BlastColor);
+            return true;
+        }
+
         private void ApplyBlastDamage(Vector3 center, float radius, float cellSize)
         {
             if (EnemyManager.Instance == null)

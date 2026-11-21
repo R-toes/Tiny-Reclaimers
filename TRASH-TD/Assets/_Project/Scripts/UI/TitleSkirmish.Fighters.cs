@@ -30,6 +30,7 @@ namespace TrashTD.UI
 
                 // Pick the animation frame: the attack while one is playing, otherwise the idle loop
                 Sprite sprite = null;
+                Sprite overlaySprite = null;
                 if (f.attacking)
                 {
                     f.attackTime += dt;
@@ -49,11 +50,13 @@ namespace TrashTD.UI
                     else
                     {
                         sprite = f.attackFrames[frame];
+                        if (f.attackOverlay != null) overlaySprite = f.attackOverlay[frame];
                     }
                 }
                 if (sprite == null && f.frames.Length > 0)
                     sprite = f.frames[Mathf.FloorToInt(f.age / f.frameDuration) % f.frames.Length];
                 if (sprite != null) ShowSprite(f, sprite);
+                ShowOverlay(f, overlaySprite, currentAlpha);
 
                 // The art faces left; the right half of the line is mirrored around the sprite's pivot
                 float dir = f.facingRight ? 1f : -1f;
@@ -145,7 +148,7 @@ namespace TrashTD.UI
                     if (target == null) return;
 
                     Vector2 muzzle = new Vector2(f.x + dir * f.size.x * 0.38f, GroundY + f.size.y * 0.55f);
-                    SpawnEffect(new[] { CombatFxArt.Flash5() }, muzzle, 5f, f.color, 0.09f, Vector2.zero, true);
+                    SpawnEffect(new[] { CombatFxArt.Flash5() }, muzzle, 5f, f.look != null ? f.look.Color : f.color, 0.09f, Vector2.zero, true);
                     SpawnShot(f, muzzle, target);
                     break;
                 }

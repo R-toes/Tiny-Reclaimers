@@ -200,6 +200,12 @@ namespace TrashTD.Operators
             SelectNextAttackOrigin();
         }
 
+        public override bool TryGetProjectileLook(OperatorData operatorData, out ProjectileLook look)
+        {
+            look = new ProjectileLook(GetAttackProjectileStyle(0), GetAttackProjectileColor(0));
+            return true;
+        }
+
         public static Color GetAttackProjectileColor(int powerTier, bool isCopiedFromFramiliar = false)
         {
             if (isCopiedFromFramiliar) return new Color(0.85f, 0.85f, 0.85f);

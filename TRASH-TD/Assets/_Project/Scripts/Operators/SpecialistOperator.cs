@@ -60,6 +60,13 @@ namespace TrashTD.Operators
             return bestTarget;
         }
 
+        public override bool TryGetProjectileLook(OperatorData operatorData, out ProjectileLook look)
+        {
+            bool ranged = operatorData != null && (operatorData.position == OperatorPosition.Ranged || operatorData.attackRange > 1);
+            look = ranged ? new ProjectileLook(ProjectileStyle.ArtsOrb, new Color(0.2f, 0.85f, 0.75f)) : null;
+            return ranged;
+        }
+
         public override void Attack(EnemyBase target)
         {
             if (target == null || !isDeployed) return;

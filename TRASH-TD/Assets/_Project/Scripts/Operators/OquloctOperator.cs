@@ -298,6 +298,17 @@ namespace TrashTD.Operators
                 1f);
         }
 
+        public override bool TryGetProjectileLook(OperatorData operatorData, out ProjectileLook look)
+        {
+            Sprite sprite = ProjectileSprite;
+            look = sprite == null ? null : new ProjectileLook(ProjectileStyle.Oquloct, new Color(1f, 0.58f, 0.2f))
+            {
+                CustomSprite = sprite,
+                CustomGlow = ProjectileGlowColor
+            };
+            return look != null;
+        }
+
         private Sprite FindProjectileSprite()
         {
             if (cachedProjectileSprite != null) return cachedProjectileSprite;

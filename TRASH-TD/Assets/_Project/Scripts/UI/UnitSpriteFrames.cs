@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using TrashTD.Combat;
 using TrashTD.Data;
 using TrashTD.Enemies;
 using TrashTD.Operators;
@@ -92,11 +93,12 @@ namespace TrashTD.UI
         /// how long each is shown, and the frame where the blow lands or the shot leaves. False when the prefab has no
         /// complete attack art (the caller then falls back to a simple recoil).
         /// </summary>
-        public static bool TryGetOperatorAttack(OperatorData data, out Sprite[] frames, out float[] seconds, out int impactFrame)
+        public static bool TryGetOperatorAttack(OperatorData data, out Sprite[] frames, out float[] seconds, out int impactFrame, out Sprite[] overlayFrames)
         {
             frames = null;
             seconds = null;
             impactFrame = 0;
+            overlayFrames = null;
             if (data == null || data.operatorPrefab == null) return false;
 
             foreach (IOperatorAttackFrames attack in data.operatorPrefab.GetComponentsInChildren<IOperatorAttackFrames>(true))
@@ -110,10 +112,30 @@ namespace TrashTD.UI
 
                 frames = collected;
                 impactFrame = Mathf.Clamp(attack.AttackImpactFrame, 0, collected.Length - 1);
+
+                // An effect layer over the frames (Mlem's tongue), when it has one frame for every attack frame
+                if (attack is IOperatorAttackOverlay overlay)
+                {
+                    Sprite[] layer = CollectFrames(overlay.AttackOverlayFrames);
+                    if (layer.Length == collected.Length) overlayFrames = layer;
+                }
                 return true;
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// How the operator's attack projectile looks (<see cref="OperatorBase.TryGetProjectileLook"/>). False for melee
+        /// and beam operators, which have no projectile to draw.
+        /// </summary>
+        public static bool TryGetOperatorProjectile(OperatorData data, out ProjectileLook look)
+        {
+            look = null;
+            if (data == null || data.operatorPrefab == null) return false;
+
+            OperatorBase prefab = data.operatorPrefab.GetComponent<OperatorBase>();
+            return prefab != null && prefab.TryGetProjectileLook(data, out look) && look != null;
         }
 
         public static Sprite[] CollectFrames(Sprite[] source)

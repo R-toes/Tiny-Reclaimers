@@ -135,6 +135,12 @@ namespace TrashTD.Operators
         public static readonly Color Charge2ProjectileColor = new Color(0.2f, 0.95f, 0.35f); // Green (2 charges)
         public static readonly Color Charge3ProjectileColor = new Color(0.2f, 0.65f, 1f);   // Blue (3 charges)
 
+        public override bool TryGetProjectileLook(OperatorData operatorData, out ProjectileLook look)
+        {
+            look = new ProjectileLook(ProjectileStyle.ArtsOrb, GetProjectileColorForCharges(1));
+            return true;
+        }
+
         public static Color GetProjectileColorForCharges(int chargeCount)
         {
             return chargeCount switch
