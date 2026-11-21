@@ -37,8 +37,10 @@ traffic, acid rain).
 - **Git hooks:** `.githooks/` runs those repository checks before every commit and every push, so a half-resolved merge
   or stash never leaves your machine. Opening the Unity project turns them on for your clone; without Unity run
   `python Tools/setup_hooks.py` once. Python 3 must be installed or the commit is stopped.
-- **CI:** `.github/workflows/ci.yml` runs the repository checks on every push and pull request, and the Unity EditMode
-  tests too once the `UNITY_LICENSE` secret is set (see the comments in that file).
+- **CI:** `.github/workflows/ci.yml` runs the repository checks on every push and pull request. Its Unity EditMode test
+  job is optional and skipped by default (it needs a Unity licence secret, which a free Personal licence cannot provide on a
+  CI machine any more; see the comments in that file), so run the EditMode tests yourself before pushing: **Window >
+  General > Test Runner > EditMode > Run All**, or headless with Unity closed (command in `PROJECT_GUIDELINES.md`).
 
 ## Android
 
