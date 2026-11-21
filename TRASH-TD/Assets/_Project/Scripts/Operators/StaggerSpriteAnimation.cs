@@ -9,8 +9,13 @@ namespace TrashTD.Operators
     /// aligns with the deployed tile and the attack extends forward into the adjacent tile.
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
-    public class StaggerSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames
+    public class StaggerSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames, IOperatorAttackFrames
     {
+
+        // The attack the title-screen skirmish plays (UnitSpriteFrames.TryGetOperatorAttack)
+        Sprite[] IOperatorAttackFrames.AttackAnimationFrames => attackFrames;
+        float IOperatorAttackFrames.GetAttackAnimationSeconds(int frameIndex) => attackFrameDuration;
+        int IOperatorAttackFrames.AttackImpactFrame => 6;
         public const int AttackFrameCount = 12;
         public const float DefaultIdleFrameDuration = 0.125f;
         public const float DefaultAttackFrameDuration = 0.05f;

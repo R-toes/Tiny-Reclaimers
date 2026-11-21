@@ -8,7 +8,7 @@ namespace TrashTD.UI
 {
     /// <summary>
     /// Resolves the frames a unit plays in gameplay, straight from its data and prefab (no instantiation),
-    /// for screens that show units outside a stage: the title-screen parade and Reclaimers' Intel.
+    /// for screens that show units outside a stage: the title-screen skirmish and Reclaimers' Intel.
     /// </summary>
     public static class UnitSpriteFrames
     {
@@ -85,6 +85,35 @@ namespace TrashTD.UI
             frameDuration = OperatorSpriteAnimation.ResolveFrameDuration(sample, frameDuration);
             Sprite[] sliced = CollectFrames(OperatorSpriteAnimation.SliceSheet(sample));
             return sliced.Length > 0 ? sliced : new[] { sample };
+        }
+
+        /// <summary>
+        /// The operator's main attack animation as gameplay plays it (<see cref="IOperatorAttackFrames"/>): the frames,
+        /// how long each is shown, and the frame where the blow lands or the shot leaves. False when the prefab has no
+        /// complete attack art (the caller then falls back to a simple recoil).
+        /// </summary>
+        public static bool TryGetOperatorAttack(OperatorData data, out Sprite[] frames, out float[] seconds, out int impactFrame)
+        {
+            frames = null;
+            seconds = null;
+            impactFrame = 0;
+            if (data == null || data.operatorPrefab == null) return false;
+
+            foreach (IOperatorAttackFrames attack in data.operatorPrefab.GetComponentsInChildren<IOperatorAttackFrames>(true))
+            {
+                Sprite[] assigned = attack.AttackAnimationFrames;
+                Sprite[] collected = CollectFrames(assigned);
+                if (collected.Length < 3 || collected.Length != (assigned?.Length ?? 0)) continue;
+
+                seconds = new float[collected.Length];
+                for (int i = 0; i < seconds.Length; i++) seconds[i] = Mathf.Max(0.02f, attack.GetAttackAnimationSeconds(i));
+
+                frames = collected;
+                impactFrame = Mathf.Clamp(attack.AttackImpactFrame, 0, collected.Length - 1);
+                return true;
+            }
+
+            return false;
         }
 
         public static Sprite[] CollectFrames(Sprite[] source)

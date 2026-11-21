@@ -3,8 +3,13 @@ using UnityEngine;
 namespace TrashTD.Operators
 {
     [RequireComponent(typeof(SpriteRenderer))]
-    public sealed class OquloctSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames
+    public sealed class OquloctSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames, IOperatorAttackFrames
     {
+
+        // The attack the title-screen skirmish plays (UnitSpriteFrames.TryGetOperatorAttack)
+        Sprite[] IOperatorAttackFrames.AttackAnimationFrames => attackFrames;
+        float IOperatorAttackFrames.GetAttackAnimationSeconds(int frameIndex) => GetAttackFrameDuration(frameIndex);
+        int IOperatorAttackFrames.AttackImpactFrame => FireFrame;
         private static readonly float[] AttackFrameDurations =
         {
             0.13f, 0.11f, 0.11f, 0.12f, 0.07f, 0.10f, 0.11f, 0.14f

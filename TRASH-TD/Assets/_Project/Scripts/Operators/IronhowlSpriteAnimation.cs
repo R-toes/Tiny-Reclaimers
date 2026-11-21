@@ -3,8 +3,13 @@ using UnityEngine;
 namespace TrashTD.Operators
 {
     [RequireComponent(typeof(SpriteRenderer))]
-    public class IronhowlSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames
+    public class IronhowlSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames, IOperatorAttackFrames
     {
+
+        // The attack the title-screen skirmish plays (UnitSpriteFrames.TryGetOperatorAttack)
+        Sprite[] IOperatorAttackFrames.AttackAnimationFrames => attackFrames;
+        float IOperatorAttackFrames.GetAttackAnimationSeconds(int frameIndex) => AttackFrameInterval;
+        int IOperatorAttackFrames.AttackImpactFrame => StrikeFrame;
         private const float FrameInterval = 0.125f;
         private const float AttackFrameInterval = 0.07f;
 

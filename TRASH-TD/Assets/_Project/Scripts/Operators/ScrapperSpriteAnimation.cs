@@ -9,8 +9,13 @@ namespace TrashTD.Operators
     /// aligns with the deployed tile and the hammer swing extends into the adjacent tile.
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
-    public class ScrapperSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames
+    public class ScrapperSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames, IOperatorAttackFrames
     {
+
+        // The attack the title-screen skirmish plays (UnitSpriteFrames.TryGetOperatorAttack)
+        Sprite[] IOperatorAttackFrames.AttackAnimationFrames => attackFrames;
+        float IOperatorAttackFrames.GetAttackAnimationSeconds(int frameIndex) => attackFrameDuration;
+        int IOperatorAttackFrames.AttackImpactFrame => 4;
         public const int AttackFrameCount = 8;
         public const float DefaultIdleFrameDuration = 0.25f;
         public const float DefaultAttackFrameDuration = 0.055f;

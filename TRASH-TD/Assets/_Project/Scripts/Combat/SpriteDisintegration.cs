@@ -189,7 +189,7 @@ namespace TrashTD.Combat
         /// The sprite's full rect as pixels. Goes through a render texture because most unit textures are not
         /// CPU-readable. Returns null if that fails.
         /// </summary>
-        private static Color32[] ReadSprite(Sprite sprite, bool grayscale, out int w, out int h)
+        internal static Color32[] ReadSprite(Sprite sprite, bool grayscale, out int w, out int h)
         {
             w = Mathf.RoundToInt(sprite.rect.width);
             h = Mathf.RoundToInt(sprite.rect.height);
@@ -246,7 +246,11 @@ namespace TrashTD.Combat
             {
                 RenderTexture.active = previous;
                 if (temp != null) RenderTexture.ReleaseTemporary(temp);
-                if (readback != null) Destroy(readback);
+                if (readback != null)
+                {
+                    if (Application.isPlaying) Destroy(readback);
+                    else DestroyImmediate(readback);
+                }
             }
         }
 

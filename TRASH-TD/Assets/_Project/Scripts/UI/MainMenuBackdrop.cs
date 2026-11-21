@@ -9,8 +9,9 @@ namespace TrashTD.UI
 {
     /// <summary>
     /// Title-screen backdrop, built in code by MainMenuController. Slowly pans across each stage's map art,
-    /// cross-fading from stage to stage, while the stages' enemies parade along a hazard-striped floor.
-    /// Only uses art referenced by the stage assets in Resources/Stages, so it works in builds. Unscaled time.
+    /// cross-fading from stage to stage, while a squad of reclaimers fights the stages' enemies on a hazard-striped
+    /// floor (<see cref="TitleSkirmish"/>). Only uses art referenced by the stage assets in Resources/Stages and the
+    /// intel registry, so it works in builds. Unscaled time.
     /// </summary>
     public class MainMenuBackdrop : MonoBehaviour
     {
@@ -23,12 +24,8 @@ namespace TrashTD.UI
         private static readonly Color MapTint = new Color(0.40f, 0.46f, 0.42f, 1f);
         private static readonly Color ShadeColor = new Color(0.010f, 0.025f, 0.018f, 1f);
 
-        // Enemy parade: kept low so it never reaches the menu column
+        // The skirmish stays low so it never reaches the menu
         private const float FloorHeight = 16f;
-        private const float ParadeScale = 3f;
-        private const float MaxParadeHeight = 256f;
-        private const float ParadeAirHeight = 64f;
-        private const int MaxWalkers = 5;
 
         private sealed class Slide
         {
@@ -43,39 +40,16 @@ namespace TrashTD.UI
             public float age;
         }
 
-        private sealed class ParadeEnemy
-        {
-            public Sprite[] frames;
-            public float frameRate;
-            public float speed;
-            public float visualScale;
-            public bool flying;
-        }
-
-        private sealed class Walker
-        {
-            public RectTransform rt;
-            public Image image;
-            public RectTransform shadow;
-            public Image shadowImage;
-            public ParadeEnemy enemy;
-            public float x;
-            public float age;
-            public float phase;
-        }
-
         private readonly List<(StageData stage, int number)> stages = new List<(StageData, int)>();
-        private readonly List<ParadeEnemy> paradeEnemies = new List<ParadeEnemy>();
-        private readonly List<Walker> walkers = new List<Walker>();
         private readonly Slide[] slides = new Slide[2];
         private RectTransform rect;
         private RectTransform slidesRoot;
-        private RectTransform paradeLayer;
+        private RectTransform skirmishLayer;
+        private TitleSkirmish skirmish;
         private Text caption;
         private int currentSlide;
         private int stageCursor;
         private float slideTime;
-        private float spawnTimer = 1f;
 
         private static Sprite horizontalFadeSprite;
         private static Sprite verticalFadeSprite;
@@ -91,14 +65,16 @@ namespace TrashTD.UI
             caption = captionText;
             BuildLayers();
 
-            var seen = new HashSet<EnemyData>();
             for (int i = 0; i < stageList.Count; i++)
             {
                 StageData stage = stageList[i];
                 if (stage == null) continue;
                 if (stage.mapVisualSprite != null) stages.Add((stage, i + 1));
-                CollectEnemies(stage, seen);
             }
+
+            // The skirmish takes its enemies from every stage's waves and its operators from Reclaimers' Intel
+            skirmish = skirmishLayer.gameObject.AddComponent<TitleSkirmish>();
+            skirmish.Initialize(stageList, FloorHeight);
 
             if (stages.Count > 0)
             {
@@ -115,7 +91,6 @@ namespace TrashTD.UI
         {
             float dt = Time.unscaledDeltaTime;
             UpdateSlides(dt);
-            UpdateParade(dt);
         }
 
         // ─────────────────────────────────────────────────────
@@ -128,7 +103,7 @@ namespace TrashTD.UI
             StretchFill(slidesRoot);
             for (int i = 0; i < slides.Length; i++) slides[i] = CreateSlide(i);
 
-            // Darken the art so the menu reads on top; heavier on the left (menu column) and bottom (parade)
+            // Darken the art so the menu reads on top; heavier on the left (menu column) and bottom (skirmish)
             Image shade = CreateImage("Shade", transform, new Color(ShadeColor.r, ShadeColor.g, ShadeColor.b, 0.55f));
             StretchFill(shade.rectTransform);
 
@@ -147,10 +122,10 @@ namespace TrashTD.UI
             bottomFade.rectTransform.offsetMin = Vector2.zero;
             bottomFade.rectTransform.offsetMax = new Vector2(0f, 260f);
 
-            paradeLayer = CreateRect("Parade", transform);
-            StretchFill(paradeLayer);
+            skirmishLayer = CreateRect("Skirmish", transform);
+            StretchFill(skirmishLayer);
 
-            // Hazard-striped floor the parade walks on
+            // Hazard-striped floor the skirmish takes place on
             Image floor = CreateImage("Floor", transform, new Color(1f, 1f, 1f, 0.85f));
             Sprite stripe = LoadWholeTextureSprite("UI/decor/hazard_strip");
             if (stripe != null)
@@ -342,144 +317,6 @@ namespace TrashTD.UI
         private static Vector2 ClampToRange(Vector2 point, Vector2 range)
         {
             return new Vector2(Mathf.Clamp(point.x, -range.x, range.x), Mathf.Clamp(point.y, -range.y, range.y));
-        }
-
-        // ─────────────────────────────────────────────────────
-        //  Enemy parade
-        // ─────────────────────────────────────────────────────
-
-        private void CollectEnemies(StageData stage, HashSet<EnemyData> seen)
-        {
-            foreach (WaveData[] waves in new[] { stage.wavesEasy, stage.wavesNormal, stage.wavesHard })
-            {
-                if (waves == null) continue;
-                foreach (WaveData wave in waves)
-                {
-                    if (wave?.entries == null) continue;
-                    foreach (WaveEntry entry in wave.entries)
-                    {
-                        EnemyData data = entry?.enemyData;
-                        if (data == null || !seen.Add(data)) continue;
-                        if (!UnitSpriteFrames.TryGetEnemyAnimation(data, out Sprite[] frames, out float frameRate)) continue;
-
-                        foreach (Sprite frame in frames) UsePointFilter(frame);
-                        paradeEnemies.Add(new ParadeEnemy
-                        {
-                            frames = frames,
-                            frameRate = frameRate,
-                            speed = Mathf.Clamp(50f + data.moveSpeed * 40f, 45f, 170f),
-                            visualScale = GetParadeVisualScale(data),
-                            flying = data.movementType == EnemyMovementType.Air
-                        });
-                    }
-                }
-            }
-        }
-
-        private static float GetParadeVisualScale(EnemyData data)
-        {
-            float scale = Mathf.Max(0.01f, data.visualScale);
-            if (string.Equals(data.enemyName, "Sand Hulk", System.StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(data.enemyName, "THE ERADICATOR", System.StringComparison.OrdinalIgnoreCase))
-            {
-                scale *= 2f;
-            }
-
-            return scale;
-        }
-
-        private void UpdateParade(float dt)
-        {
-            if (paradeEnemies.Count == 0) return;
-
-            Vector2 view = ViewSize();
-
-            spawnTimer -= dt;
-            if (spawnTimer <= 0f)
-            {
-                SpawnPack();
-                spawnTimer = Random.Range(3.5f, 6.5f);
-            }
-
-            foreach (Walker w in walkers)
-            {
-                if (!w.rt.gameObject.activeSelf) continue;
-
-                w.age += dt;
-                w.x += w.enemy.speed * dt;
-
-                Sprite[] frames = w.enemy.frames;
-                w.image.sprite = frames[Mathf.FloorToInt(w.age * w.enemy.frameRate + w.phase) % frames.Length];
-
-                float y = w.enemy.flying
-                    ? ParadeAirHeight + Mathf.Sin(w.age * 3f + w.phase) * 6f
-                    : FloorHeight + 2f;
-                w.rt.anchoredPosition = new Vector2(Mathf.Round(w.x), Mathf.Round(y));
-                w.shadow.anchoredPosition = new Vector2(Mathf.Round(w.x), FloorHeight + 3f);
-
-                if (w.x - w.rt.sizeDelta.x * 0.5f > view.x + 20f)
-                {
-                    w.rt.gameObject.SetActive(false);
-                    w.shadow.gameObject.SetActive(false);
-                }
-            }
-        }
-
-        /// <summary>Enemies arrive in small packs of one type, like the waves do.</summary>
-        private void SpawnPack()
-        {
-            ParadeEnemy enemy = paradeEnemies[Random.Range(0, paradeEnemies.Count)];
-            Vector2 frameSize = enemy.frames[0].rect.size;
-            float visualHeight = frameSize.y * enemy.visualScale;
-            float pixelScale = Mathf.Max(1f, Mathf.Floor(Mathf.Min(ParadeScale, MaxParadeHeight / visualHeight)));
-            Vector2 size = frameSize * (pixelScale * enemy.visualScale);
-            int count = Random.Range(1, 3);
-            float spacing = size.x * 1.1f + Random.Range(10f, 40f);
-
-            for (int i = 0; i < count; i++)
-            {
-                Walker w = GetFreeWalker();
-                if (w == null) return;
-
-                w.enemy = enemy;
-                w.age = 0f;
-                w.phase = Random.Range(0f, 10f);
-                w.x = -size.x * 0.5f - i * spacing;
-                w.image.sprite = enemy.frames[0];
-                w.rt.sizeDelta = size;
-
-                // Ground units cast a solid shadow; flyers a smaller, fainter one below them
-                w.shadow.sizeDelta = new Vector2(size.x * (enemy.flying ? 0.45f : 0.7f), 6f);
-                w.shadowImage.color = new Color(0f, 0f, 0f, enemy.flying ? 0.22f : 0.4f);
-
-                w.rt.gameObject.SetActive(true);
-                w.shadow.gameObject.SetActive(true);
-                w.rt.anchoredPosition = new Vector2(w.x, -999f);
-            }
-        }
-
-        private Walker GetFreeWalker()
-        {
-            int active = 0;
-            foreach (Walker w in walkers)
-            {
-                if (!w.rt.gameObject.activeSelf) return w;
-                active++;
-            }
-
-            if (active >= MaxWalkers) return null;
-
-            Image shadow = CreateImage("WalkerShadow", paradeLayer, Color.black);
-            shadow.rectTransform.anchorMin = shadow.rectTransform.anchorMax = Vector2.zero;
-            shadow.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-
-            Image image = CreateImage("Walker", paradeLayer, Color.white);
-            image.rectTransform.anchorMin = image.rectTransform.anchorMax = Vector2.zero;
-            image.rectTransform.pivot = new Vector2(0.5f, 0f);
-
-            var walker = new Walker { rt = image.rectTransform, image = image, shadow = shadow.rectTransform, shadowImage = shadow };
-            walkers.Add(walker);
-            return walker;
         }
 
         // ─────────────────────────────────────────────────────

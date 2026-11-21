@@ -293,7 +293,7 @@ namespace TrashTD.UI
         // ─────────────────────────────────────────────────────
 
         /// <summary>
-        /// The start screen: a live stage-art backdrop with an enemy parade (MainMenuBackdrop) inside a camera
+        /// The start screen: a live stage-art backdrop with a squad of reclaimers fighting enemies (MainMenuBackdrop, TitleSkirmish) inside a camera
         /// viewfinder, the wide Tiny Reclaimers logo centred on screen, and the terminal-style
         /// menu rows centred under it.
         /// </summary>

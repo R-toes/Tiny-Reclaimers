@@ -3,8 +3,13 @@ using UnityEngine;
 namespace TrashTD.Operators
 {
     [RequireComponent(typeof(SpriteRenderer))]
-    public sealed class NekhrostSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames
+    public sealed class NekhrostSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames, IOperatorAttackFrames
     {
+
+        // The attack the title-screen skirmish plays (UnitSpriteFrames.TryGetOperatorAttack)
+        Sprite[] IOperatorAttackFrames.AttackAnimationFrames => attackFrames;
+        float IOperatorAttackFrames.GetAttackAnimationSeconds(int frameIndex) => GetAttackFrameDuration(frameIndex);
+        int IOperatorAttackFrames.AttackImpactFrame => CastFrameIndex;
         public const int AttackFrameCount = 12;
         public const int FormFrameIndex = 8;
         public const int CastFrameIndex = 9;
