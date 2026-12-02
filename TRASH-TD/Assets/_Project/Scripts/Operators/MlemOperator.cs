@@ -29,7 +29,8 @@ namespace TrashTD.Operators
     /// </para>
     /// Every number is on the <see cref="OperatorData"/> asset (the "Devour (Mlem)" fields). The attack follows the
     /// animation: <see cref="MlemSpriteAnimation"/> fires an event on the frame the tongue grabs, the frame his mouth
-    /// closes and the frame the attack ends, and this class reacts to those.
+    /// closes and the frame the attack ends, and this class reacts to those. The tongue goes the way he faces: sideways, up
+    /// or down the screen (each has its own sheet and grip points, so caught enemies are dragged along the right line).
     /// </summary>
     [DefaultExecutionOrder(100)] // after GridSpriteSorter's LateUpdate, so caught enemies can be drawn just behind him
     public class MlemOperator : DefenderOperator
@@ -349,7 +350,7 @@ namespace TrashTD.Operators
             MlemSpriteAnimation anim = SpriteAnimation;
             if (anim != null && anim.HasAttackAnimation)
             {
-                anim.PlayAttack(); // the animation's events drive the rest
+                anim.PlayAttack(Facing); // the animation's events drive the rest (up and down have their own sheets)
                 return;
             }
 
@@ -371,13 +372,12 @@ namespace TrashTD.Operators
                 EnemyBase enemy = lashTargets[i];
                 if (enemy == null || !inRange.Contains(enemy) || !enemy.BeginDevour()) continue;
 
-                var cluster = MlemSpriteAnimation.ClusterPixels;
                 grabbed.Add(new GrabbedEnemy
                 {
                     Enemy = enemy,
                     StartPosition = enemy.transform.position,
                     StartScale = enemy.transform.localScale,
-                    ClusterOffsetPixels = cluster[Mathf.Min(grabbed.Count, cluster.Length - 1)],
+                    ClusterOffsetPixels = MlemSpriteAnimation.GetClusterOffsetPixels(grabbed.Count),
                     Archetype = enemy.Data.archetype
                 });
             }
@@ -405,12 +405,14 @@ namespace TrashTD.Operators
             if (grabbed.Count == 0 || chomped) return;
 
             float elapsed = Time.time - grabTime;
+            OperatorFacing view = GripView;
             int last = MlemSpriteAnimation.GripPixels.Length - 1;
             float framePosition = Mathf.Clamp(elapsed / frameSeconds, 0f, last);
             int from = Mathf.Min(Mathf.FloorToInt(framePosition), last);
             int to = Mathf.Min(from + 1, last);
             float t = Mathf.SmoothStep(0f, 1f, framePosition - from);
-            Vector2 gripPixels = Vector2.Lerp(MlemSpriteAnimation.GripPixels[from], MlemSpriteAnimation.GripPixels[to], t);
+            Vector2 gripPixels = Vector2.Lerp(
+                MlemSpriteAnimation.GetGripOffsetPixels(view, from), MlemSpriteAnimation.GetGripOffsetPixels(view, to), t);
             float scale = Mathf.Lerp(MlemSpriteAnimation.GripScales[from], MlemSpriteAnimation.GripScales[to], t);
             float snap = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / SnapSeconds));
 
@@ -420,7 +422,7 @@ namespace TrashTD.Operators
                 EnemyBase enemy = grabbed[i].Enemy;
                 if (enemy == null || enemy.IsDead) continue;
 
-                Vector3 grip = PixelsToWorld(gripPixels + ClusterOffset(grabbed[i].ClusterOffsetPixels));
+                Vector3 grip = PixelsToWorld(gripPixels + grabbed[i].ClusterOffsetPixels);
                 Vector3 position = Vector3.Lerp(grabbed[i].StartPosition, grip, snap);
                 position.z = grabbed[i].StartPosition.z;
                 enemy.transform.position = position;
@@ -438,23 +440,31 @@ namespace TrashTD.Operators
             }
         }
 
-        /// <summary>The cluster offsets are written for the left-facing art, so mirror x when he faces right.</summary>
-        private Vector2 ClusterOffset(Vector2 pixels)
+        /// <summary>
+        /// Which version of the tongue attack is on screen: the one that is playing, or else the one he would play facing
+        /// the way he does. It decides where the grip points are (Left and Right are the side art, mirrored for Right; Up and
+        /// Down have their own sheets and grip points).
+        /// </summary>
+        private OperatorFacing GripView
         {
-            return Facing == OperatorFacing.Right ? new Vector2(-pixels.x, pixels.y) : pixels;
+            get
+            {
+                MlemSpriteAnimation anim = SpriteAnimation;
+                if (anim == null) return Facing == OperatorFacing.Right ? OperatorFacing.Right : OperatorFacing.Left;
+                return anim.IsAttacking ? anim.ActiveAttackView : anim.ResolveAttackView(Facing);
+            }
         }
 
         /// <summary>
-        /// Converts a point given in pixels from his feet (x negative toward the enemy in the left-facing art, y up from
-        /// the bottom of the frame) to a world position. The art is mirrored when he faces right.
+        /// Converts a point given in pixels from his sprite pivot (his body centre; x to the right, y up on the screen, already
+        /// mirrored or turned for the attack view) to a world position.
         /// </summary>
-        private Vector3 PixelsToWorld(Vector2 pixelsFromFeet)
+        private Vector3 PixelsToWorld(Vector2 offsetFromPivot)
         {
-            float side = Facing == OperatorFacing.Right ? -1f : 1f;
             Vector3 scale = transform.lossyScale;
             return transform.position + new Vector3(
-                side * pixelsFromFeet.x / MlemSpriteAnimation.PixelsPerUnit * scale.x,
-                (pixelsFromFeet.y - MlemSpriteAnimation.PivotHeightPixels) / MlemSpriteAnimation.PixelsPerUnit * scale.y,
+                offsetFromPivot.x / MlemSpriteAnimation.PixelsPerUnit * scale.x,
+                offsetFromPivot.y / MlemSpriteAnimation.PixelsPerUnit * scale.y,
                 0f);
         }
 
@@ -528,11 +538,13 @@ namespace TrashTD.Operators
             grabbed.Clear();
         }
 
-        /// <summary>World position of his mouth: the last grip point (the art faces left; it is flipped when he faces right).</summary>
+        /// <summary>
+        /// World position of his mouth: the last grip point of the attack view (the side art faces left and is flipped when he
+        /// faces right; up and down have their own).
+        /// </summary>
         public Vector3 GetMouthPosition()
         {
-            Vector2[] grips = MlemSpriteAnimation.GripPixels;
-            return PixelsToWorld(grips[grips.Length - 1]);
+            return PixelsToWorld(MlemSpriteAnimation.GetGripOffsetPixels(GripView, MlemSpriteAnimation.GripPixels.Length - 1));
         }
 
         // ============================================================

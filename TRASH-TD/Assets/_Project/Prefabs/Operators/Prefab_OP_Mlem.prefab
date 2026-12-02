@@ -171,6 +171,32 @@ MonoBehaviour:
   - {fileID: 4893555874091918872, guid: 8db04c3b6fcc726428026d4ff0b31a9e, type: 3}
   - {fileID: 2687115829948159041, guid: 8db04c3b6fcc726428026d4ff0b31a9e, type: 3}
   - {fileID: 4867928884801718210, guid: 8db04c3b6fcc726428026d4ff0b31a9e, type: 3}
+  attackUpFrames:
+  - {fileID: -4874240820494808236, guid: 0f54d9e968522b04da6c7bd89c46ca91, type: 3}
+  - {fileID: 5854707099485268272, guid: 0f54d9e968522b04da6c7bd89c46ca91, type: 3}
+  - {fileID: 509520994601878842, guid: 0f54d9e968522b04da6c7bd89c46ca91, type: 3}
+  - {fileID: 7212558858668743542, guid: 0f54d9e968522b04da6c7bd89c46ca91, type: 3}
+  - {fileID: -3432276164724507285, guid: 0f54d9e968522b04da6c7bd89c46ca91, type: 3}
+  - {fileID: 6863422554202005230, guid: 0f54d9e968522b04da6c7bd89c46ca91, type: 3}
+  - {fileID: 4681697267174454344, guid: 0f54d9e968522b04da6c7bd89c46ca91, type: 3}
+  - {fileID: -2847735372916372814, guid: 0f54d9e968522b04da6c7bd89c46ca91, type: 3}
+  - {fileID: 4734554038415544894, guid: 0f54d9e968522b04da6c7bd89c46ca91, type: 3}
+  - {fileID: 2483083791184342798, guid: 0f54d9e968522b04da6c7bd89c46ca91, type: 3}
+  - {fileID: -655262481421079433, guid: 0f54d9e968522b04da6c7bd89c46ca91, type: 3}
+  - {fileID: -5207291295930599000, guid: 0f54d9e968522b04da6c7bd89c46ca91, type: 3}
+  attackDownFrames:
+  - {fileID: -6427900865370611223, guid: bb4a12d96b9070a47b821cce7e5c1e9d, type: 3}
+  - {fileID: -3903784115227952630, guid: bb4a12d96b9070a47b821cce7e5c1e9d, type: 3}
+  - {fileID: -4953442416589772594, guid: bb4a12d96b9070a47b821cce7e5c1e9d, type: 3}
+  - {fileID: 7745864040520569504, guid: bb4a12d96b9070a47b821cce7e5c1e9d, type: 3}
+  - {fileID: 5193856466194374968, guid: bb4a12d96b9070a47b821cce7e5c1e9d, type: 3}
+  - {fileID: -3388075722038259711, guid: bb4a12d96b9070a47b821cce7e5c1e9d, type: 3}
+  - {fileID: -2480741908991178496, guid: bb4a12d96b9070a47b821cce7e5c1e9d, type: 3}
+  - {fileID: 1661797878714283585, guid: bb4a12d96b9070a47b821cce7e5c1e9d, type: 3}
+  - {fileID: -6171430607089387076, guid: bb4a12d96b9070a47b821cce7e5c1e9d, type: 3}
+  - {fileID: -4715661584962340910, guid: bb4a12d96b9070a47b821cce7e5c1e9d, type: 3}
+  - {fileID: -5294382925589017857, guid: bb4a12d96b9070a47b821cce7e5c1e9d, type: 3}
+  - {fileID: 407702163952488862, guid: bb4a12d96b9070a47b821cce7e5c1e9d, type: 3}
   idleFrameDuration: 0.1
   digestFrameDuration: 0.12
   attackFrameDuration: 0.09

@@ -1,0 +1,433 @@
+fileFormatVersion: 2
+guid: bb4a12d96b9070a47b821cce7e5c1e9d
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -6427900865370611223
+    second: Mlem_Attack_Down_Sheet_0
+  - first:
+      213: -3903784115227952630
+    second: Mlem_Attack_Down_Sheet_1
+  - first:
+      213: -4953442416589772594
+    second: Mlem_Attack_Down_Sheet_2
+  - first:
+      213: 7745864040520569504
+    second: Mlem_Attack_Down_Sheet_3
+  - first:
+      213: 5193856466194374968
+    second: Mlem_Attack_Down_Sheet_4
+  - first:
+      213: -3388075722038259711
+    second: Mlem_Attack_Down_Sheet_5
+  - first:
+      213: -2480741908991178496
+    second: Mlem_Attack_Down_Sheet_6
+  - first:
+      213: 1661797878714283585
+    second: Mlem_Attack_Down_Sheet_7
+  - first:
+      213: -6171430607089387076
+    second: Mlem_Attack_Down_Sheet_8
+  - first:
+      213: -4715661584962340910
+    second: Mlem_Attack_Down_Sheet_9
+  - first:
+      213: -5294382925589017857
+    second: Mlem_Attack_Down_Sheet_10
+  - first:
+      213: 407702163952488862
+    second: Mlem_Attack_Down_Sheet_11
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0.727273}
+  spritePixelsToUnits: 32
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Mlem_Attack_Down_Sheet_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 40
+        height: 88
+      alignment: 9
+      pivot: {x: 0.5, y: 0.727273}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9e1a82c28328bc6a0800000000000000
+      internalID: -6427900865370611223
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mlem_Attack_Down_Sheet_1
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 0
+        width: 40
+        height: 88
+      alignment: 9
+      pivot: {x: 0.5, y: 0.727273}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a0a7604c709f2d9c0800000000000000
+      internalID: -3903784115227952630
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mlem_Attack_Down_Sheet_2
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 0
+        width: 40
+        height: 88
+      alignment: 9
+      pivot: {x: 0.5, y: 0.727273}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ec860d7dd56d14bb0800000000000000
+      internalID: -4953442416589772594
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mlem_Attack_Down_Sheet_3
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 0
+        width: 40
+        height: 88
+      alignment: 9
+      pivot: {x: 0.5, y: 0.727273}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0a253b53e46de7b60800000000000000
+      internalID: 7745864040520569504
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mlem_Attack_Down_Sheet_4
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 0
+        width: 40
+        height: 88
+      alignment: 9
+      pivot: {x: 0.5, y: 0.727273}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 831a1e110f8441840800000000000000
+      internalID: 5193856466194374968
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mlem_Attack_Down_Sheet_5
+      rect:
+        serializedVersion: 2
+        x: 200
+        y: 0
+        width: 40
+        height: 88
+      alignment: 9
+      pivot: {x: 0.5, y: 0.727273}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 100d8c3e4132bf0d0800000000000000
+      internalID: -3388075722038259711
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mlem_Attack_Down_Sheet_6
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 0
+        width: 40
+        height: 88
+      alignment: 9
+      pivot: {x: 0.5, y: 0.727273}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 00908279062a29dd0800000000000000
+      internalID: -2480741908991178496
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mlem_Attack_Down_Sheet_7
+      rect:
+        serializedVersion: 2
+        x: 280
+        y: 0
+        width: 40
+        height: 88
+      alignment: 9
+      pivot: {x: 0.5, y: 0.727273}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1463349bd54ef0710800000000000000
+      internalID: 1661797878714283585
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mlem_Attack_Down_Sheet_8
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 0
+        width: 40
+        height: 88
+      alignment: 9
+      pivot: {x: 0.5, y: 0.727273}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cb9b67c7f8caa5aa0800000000000000
+      internalID: -6171430607089387076
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mlem_Attack_Down_Sheet_9
+      rect:
+        serializedVersion: 2
+        x: 360
+        y: 0
+        width: 40
+        height: 88
+      alignment: 9
+      pivot: {x: 0.5, y: 0.727273}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2d73d5be5ca9e8eb0800000000000000
+      internalID: -4715661584962340910
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mlem_Attack_Down_Sheet_10
+      rect:
+        serializedVersion: 2
+        x: 400
+        y: 0
+        width: 40
+        height: 88
+      alignment: 9
+      pivot: {x: 0.5, y: 0.727273}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ffa8f5fa7c29686b0800000000000000
+      internalID: -5294382925589017857
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Mlem_Attack_Down_Sheet_11
+      rect:
+        serializedVersion: 2
+        x: 440
+        y: 0
+        width: 40
+        height: 88
+      alignment: 9
+      pivot: {x: 0.5, y: 0.727273}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e91db8045f278a500800000000000000
+      internalID: 407702163952488862
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 1ffb19947b7291f6197e91db3966df2c
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries:
+      - key: SpriteEditor.SliceSettings
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":12.0,"y":1.0},"gridSpriteSize":{"x":40.0,"y":88.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.727273},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":9,"pivotUnitMode":0,"slicingType":1,"keepEmptyRects":false,"isAlternate":false}'
+    nameFileIdTable:
+      Mlem_Attack_Down_Sheet_0: -6427900865370611223
+      Mlem_Attack_Down_Sheet_1: -3903784115227952630
+      Mlem_Attack_Down_Sheet_2: -4953442416589772594
+      Mlem_Attack_Down_Sheet_3: 7745864040520569504
+      Mlem_Attack_Down_Sheet_4: 5193856466194374968
+      Mlem_Attack_Down_Sheet_5: -3388075722038259711
+      Mlem_Attack_Down_Sheet_6: -2480741908991178496
+      Mlem_Attack_Down_Sheet_7: 1661797878714283585
+      Mlem_Attack_Down_Sheet_8: -6171430607089387076
+      Mlem_Attack_Down_Sheet_9: -4715661584962340910
+      Mlem_Attack_Down_Sheet_10: -5294382925589017857
+      Mlem_Attack_Down_Sheet_11: 407702163952488862
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

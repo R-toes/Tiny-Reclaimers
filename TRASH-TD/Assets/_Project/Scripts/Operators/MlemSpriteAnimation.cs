@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using TrashTD.Data;
 
 namespace TrashTD.Operators
 {
@@ -20,6 +21,13 @@ namespace TrashTD.Operators
     /// <see cref="GrabFrameReached"/>, <see cref="ChompFrameReached"/> and <see cref="AttackFinished"/>. A whiff
     /// (<see cref="EndAfterRetract"/>) skips the chewing frames. The attack plays at a fixed speed (it is not scaled
     /// by attack speed).
+    /// </para>
+    /// <para>
+    /// Up and down: when he faces up or down the screen the attack plays <c>Mlem_Attack_Up_Sheet</c> or
+    /// <c>Mlem_Attack_Down_Sheet</c> instead (12 frames of 40x88, never mirrored, pivot (0.5, 16/88) and (0.5, 64/88) on his
+    /// body centre). They have the same 12 frames and timing as the side attack, so the grab (F5) and chomp (F8) events
+    /// fire on the same frames; only the grip points differ (<see cref="GripPixelsUp"/>, <see cref="GripPixelsDown"/>, read
+    /// through <see cref="GetGripOffsetPixels"/>). The effect overlay exists for the side attack only and is hidden on these.
     /// </para>
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
@@ -56,10 +64,36 @@ namespace TrashTD.Operators
             new Vector2(-13f, 16f)
         };
 
+        /// <summary>
+        /// The same four grip points for the tongue attack that goes UP the screen (<c>Mlem_Attack_Up_Sheet</c>, 40x88 frames,
+        /// pivot (0.5, 16/88) on his body centre). Unlike <see cref="GripPixels"/> these are offsets from the sprite pivot,
+        /// x to the right and y up, and the art is never mirrored. Measured as the centre of the tongue tip on frames 5-7 and
+        /// the closed mouth on frame 8.
+        /// </summary>
+        public static readonly Vector2[] GripPixelsUp =
+        {
+            new Vector2(-0.5f, 64.5f),
+            new Vector2(1.5f, 45.5f),
+            new Vector2(-1.5f, 27.5f),
+            new Vector2(-1f, 3f)
+        };
+
+        /// <summary>
+        /// The grip points for the tongue attack that goes DOWN the screen (<c>Mlem_Attack_Down_Sheet</c>, 40x88 frames,
+        /// pivot (0.5, 64/88) on his body centre): offsets from the sprite pivot like <see cref="GripPixelsUp"/>.
+        /// </summary>
+        public static readonly Vector2[] GripPixelsDown =
+        {
+            new Vector2(-0.5f, -56f),
+            new Vector2(1.5f, -33f),
+            new Vector2(-1.5f, -14.5f),
+            new Vector2(-1.5f, -8.5f)
+        };
+
         /// <summary>How big a caught enemy is at each grip point (it shrinks as it is reeled in).</summary>
         public static readonly float[] GripScales = { 1f, 0.85f, 0.65f, 0.4f };
 
-        /// <summary>Spread of the extra enemies caught by one tongue (2nd upgrade), in pixels, mirrored like the art.</summary>
+        /// <summary>Spread of the extra enemies caught by one tongue (2nd upgrade), in screen pixels from the first one's grip point.</summary>
         public static readonly Vector2[] ClusterPixels =
         {
             new Vector2(0f, 0f), new Vector2(-4f, 3f), new Vector2(4f, -3f)
@@ -69,6 +103,10 @@ namespace TrashTD.Operators
         [SerializeField] private Sprite[] digestFrames;
         [SerializeField] private Sprite[] attackFrames;
         [SerializeField] private Sprite[] attackFxFrames;
+        [Tooltip("The tongue attack when he faces up the screen (12 frames, same timing as the side attack)")]
+        [SerializeField] private Sprite[] attackUpFrames;
+        [Tooltip("The tongue attack when he faces down the screen (12 frames, same timing as the side attack)")]
+        [SerializeField] private Sprite[] attackDownFrames;
         [SerializeField, Min(0.01f)] private float idleFrameDuration = DefaultIdleFrameDuration;
         [SerializeField, Min(0.01f)] private float digestFrameDuration = DefaultDigestFrameDuration;
         [SerializeField, Min(0.01f)] private float attackFrameDuration = DefaultAttackFrameDuration;
@@ -81,6 +119,8 @@ namespace TrashTD.Operators
         public Sprite[] DigestFrames => digestFrames;
         public Sprite[] AttackFrames => attackFrames;
         public Sprite[] AttackFxFrames => attackFxFrames;
+        public Sprite[] AttackUpFrames => attackUpFrames;
+        public Sprite[] AttackDownFrames => attackDownFrames;
         public float FrameDuration => idleFrameDuration;
         public float AttackFrameDuration => attackFrameDuration;
         public int GrabFrame => grabFrame;
@@ -89,6 +129,50 @@ namespace TrashTD.Operators
         public bool IsDigesting => digesting;
         public int CurrentAttackFrame => attackFrame;
         public bool HasAttackAnimation => attackFrames != null && attackFrames.Length > chompFrame;
+
+        /// <summary>Which version of the attack is playing (or played last): Left or Right for the side art, Up or Down.</summary>
+        public OperatorFacing ActiveAttackView => activeView;
+
+        /// <summary>
+        /// Which version of the attack he plays when facing <paramref name="facing"/>: Up and Down use their own sheets when
+        /// they have a full set of frames; everything else (and an Up or Down with no art) is the side attack, which is only
+        /// mirrored for Right.
+        /// </summary>
+        public OperatorFacing ResolveAttackView(OperatorFacing facing)
+        {
+            if (facing == OperatorFacing.Up && HasFullAttack(attackUpFrames)) return OperatorFacing.Up;
+            if (facing == OperatorFacing.Down && HasFullAttack(attackDownFrames)) return OperatorFacing.Down;
+            return facing == OperatorFacing.Right ? OperatorFacing.Right : OperatorFacing.Left;
+        }
+
+        private bool HasFullAttack(Sprite[] sheet) => sheet != null && sheet.Length > chompFrame;
+
+        /// <summary>
+        /// Where grip point <paramref name="index"/> (0 = the grab frame ... 3 = his mouth) is, in pixels from the sprite pivot
+        /// (his body centre) with x to the right and y up on the screen, for the given attack view. The side art faces left,
+        /// so its x is mirrored for Right.
+        /// </summary>
+        public static Vector2 GetGripOffsetPixels(OperatorFacing view, int index)
+        {
+            switch (view)
+            {
+                case OperatorFacing.Up: return GripPixelsUp[Mathf.Clamp(index, 0, GripPixelsUp.Length - 1)];
+                case OperatorFacing.Down: return GripPixelsDown[Mathf.Clamp(index, 0, GripPixelsDown.Length - 1)];
+            }
+
+            Vector2 side = GripPixels[Mathf.Clamp(index, 0, GripPixels.Length - 1)];
+            return new Vector2(view == OperatorFacing.Right ? -side.x : side.x, side.y - PivotHeightPixels);
+        }
+
+        /// <summary>
+        /// The spread of one extra enemy caught together with the first, in screen pixels (x right, y up). It is the same for
+        /// every view and is not mirrored: it is only a few pixels, to keep the caught enemies from sitting exactly on top of
+        /// each other.
+        /// </summary>
+        public static Vector2 GetClusterOffsetPixels(int index)
+        {
+            return ClusterPixels[Mathf.Clamp(index, 0, ClusterPixels.Length - 1)];
+        }
 
         /// <summary>How long the tongue takes to drag its catch from the grab to the chomp.</summary>
         public float GrabToChompSeconds => Mathf.Max(0.01f, (chompFrame - grabFrame) * attackFrameDuration);
@@ -113,6 +197,8 @@ namespace TrashTD.Operators
         private bool endAfterRetract;
         private int attackFrame;
         private float attackTimer;
+        private OperatorFacing activeView = OperatorFacing.Left;
+        private Sprite[] activeAttackFrames;
 
         public void Configure(Sprite[] idle, Sprite[] digest, Sprite[] attack, Sprite[] attackFx)
         {
@@ -124,6 +210,13 @@ namespace TrashTD.Operators
             idleFrame = 0;
             idleTimer = 0f;
             CancelAttack();
+        }
+
+        /// <summary>Sets the up and down versions of the tongue attack (they go with <see cref="Configure"/>'s side attack).</summary>
+        public void ConfigureDirectionalAttacks(Sprite[] up, Sprite[] down)
+        {
+            attackUpFrames = up;
+            attackDownFrames = down;
         }
 
         private void Awake()
@@ -144,6 +237,8 @@ namespace TrashTD.Operators
             if (digestFrames == null || digestFrames.Length == 0) digestFrames = LoadSheet("Mlem_Digest_Sheet", DigestFrameCount);
             if (attackFrames == null || attackFrames.Length == 0) attackFrames = LoadSheet("Mlem_Attack_Sheet", AttackFrameCount);
             if (attackFxFrames == null || attackFxFrames.Length == 0) attackFxFrames = LoadSheet("Mlem_Attack_FX_Sheet", AttackFrameCount);
+            if (attackUpFrames == null || attackUpFrames.Length == 0) attackUpFrames = LoadSheet("Mlem_Attack_Up_Sheet", AttackFrameCount);
+            if (attackDownFrames == null || attackDownFrames.Length == 0) attackDownFrames = LoadSheet("Mlem_Attack_Down_Sheet", AttackFrameCount);
 #endif
         }
 
@@ -175,10 +270,22 @@ namespace TrashTD.Operators
         // Control
         // ----------------------------------------------------------------------------------------------
 
-        /// <summary>Starts the tongue attack from frame 0.</summary>
-        public void PlayAttack()
+        /// <summary>
+        /// Starts the tongue attack from frame 0. <paramref name="facing"/> picks the version: the up or the down sheet when he
+        /// faces up or down the screen (see <see cref="ResolveAttackView"/>), otherwise the side attack. All of them have the same
+        /// 12 frames and timing, so the grab and chomp events fire on the same frames.
+        /// </summary>
+        public void PlayAttack(OperatorFacing facing = OperatorFacing.Left)
         {
             if (!HasAttackAnimation) return;
+
+            activeView = ResolveAttackView(facing);
+            switch (activeView)
+            {
+                case OperatorFacing.Up: activeAttackFrames = attackUpFrames; break;
+                case OperatorFacing.Down: activeAttackFrames = attackDownFrames; break;
+                default: activeAttackFrames = attackFrames; break;
+            }
 
             attacking = true;
             endAfterRetract = false;
@@ -277,7 +384,7 @@ namespace TrashTD.Operators
                 attackTimer -= attackFrameDuration;
                 attackFrame++;
 
-                bool finished = attackFrame >= attackFrames.Length || (endAfterRetract && attackFrame >= chompFrame);
+                bool finished = attackFrame >= activeAttackFrames.Length || (endAfterRetract && attackFrame >= chompFrame);
                 if (finished)
                 {
                     FinishAttack();
@@ -314,17 +421,20 @@ namespace TrashTD.Operators
 
         private void ShowAttackFrame()
         {
-            if (spriteRenderer == null || attackFrames == null) return;
+            if (spriteRenderer == null || activeAttackFrames == null) return;
 
-            int index = Mathf.Clamp(attackFrame, 0, attackFrames.Length - 1);
-            spriteRenderer.sprite = attackFrames[index];
+            int index = Mathf.Clamp(attackFrame, 0, activeAttackFrames.Length - 1);
+            spriteRenderer.sprite = activeAttackFrames[index];
             ShowFx(index);
             if (attackFrame == grabFrame) GrabFrameReached?.Invoke();
         }
 
         private void ShowFx(int index)
         {
-            if (attackFxFrames == null || index >= attackFxFrames.Length || attackFxFrames[index] == null)
+            // The effect layer is drawn for the side attack only: it has no up or down version, and the side one would sit
+            // in the wrong place on those frames
+            bool sideView = activeView == OperatorFacing.Left || activeView == OperatorFacing.Right;
+            if (!sideView || attackFxFrames == null || index >= attackFxFrames.Length || attackFxFrames[index] == null)
             {
                 HideFx();
                 return;
