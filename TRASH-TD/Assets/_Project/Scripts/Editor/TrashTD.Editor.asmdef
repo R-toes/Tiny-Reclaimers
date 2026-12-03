@@ -2,7 +2,8 @@
     "name": "TrashTD.Editor",
     "rootNamespace": "TrashTD.Editor",
     "references": [
-        "TrashTD.Runtime"
+        "TrashTD.Runtime",
+        "Unity.RenderPipelines.Universal.2D.Runtime"
     ],
     "includePlatforms": [
         "Editor"

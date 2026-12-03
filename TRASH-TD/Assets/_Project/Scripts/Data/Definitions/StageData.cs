@@ -196,6 +196,11 @@ namespace TrashTD.Data
         [Tooltip("3-star rating conditions description")]
         public string threeStarCondition = "Clear with no life points lost";
 
+        [Header("Lighting")]
+        [Tooltip("The stage's Light 2D lights (a global light plus point lights). Off by default: a stage without it is drawn exactly as before. " +
+                 "Edit them with TRASH TD > Stage Map Editor, which shows the map art with the lights in the Scene view.")]
+        public StageLighting lighting = new StageLighting();
+
         // TODO: narrative — awaiting design input (setting, factions, lore)
         // TODO: art & audio direction — awaiting design input (using placeholder visuals)
         [Tooltip("Tilemap prefab to instantiate for this stage's visuals")]

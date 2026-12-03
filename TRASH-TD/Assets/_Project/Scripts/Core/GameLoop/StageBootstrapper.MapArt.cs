@@ -22,79 +22,36 @@ namespace TrashTD.Core.GameLoop
             gridContainer.transform.SetParent(transform);
 
             float cellSize = gridManager.CellSize;
-            Vector3 gridBottomLeft = gridManager.GridToWorldPosition(0, 0) - new Vector3(cellSize * 0.5f, cellSize * 0.5f, 0f);
-            Vector3 targetBottomLeft = gridBottomLeft + new Vector3(stageData.visualTileOffset.x * cellSize, stageData.visualTileOffset.y * cellSize, 0f);
+            Vector3 gridBottomLeft = StageArtLayout.GetGridBottomLeft(gridManager);
 
-            // The scenery around the playable map. Normally it sits behind everything (the map art covers its middle);
-            // when it is the extended ground layer itself (Stage 3) it takes the map artwork's place above the background.
-            bool boundsReplaceMap = stageData.boundsVisualSprite != null && stageData.boundsReplacesMapArtwork;
-            if (stageData.boundsVisualSprite != null)
+            // The layers (bounds art, background, map, upper backgrounds, midground overlays, foreground) and where each goes come
+            // from StageArtLayout, which the Stage Map Editor's preview uses too, so the preview is the map as it is drawn here.
+            bool borderDarkeningDrawn = false;
+            foreach (StageArtLayer layer in StageArtLayout.GetLayers(
+                         stageData, gridBottomLeft, cellSize, Environment == StageEnvironment.Sandstorm))
             {
-                Vector3 boundsBottomLeft = gridBottomLeft + new Vector3(stageData.boundsTileOffset.x * cellSize, stageData.boundsTileOffset.y * cellSize, 0f);
-                DrawMapArtworkLayer(gridContainer.transform, stageData.boundsVisualSprite, "BoundsArtwork", boundsReplaceMap ? 1 : -1, boundsBottomLeft, false);
-            }
-
-            DrawMapArtworkLayer(
-                gridContainer.transform,
-                stageData.backgroundVisualSprite,
-                "BackgroundArtwork",
-                0,
-                targetBottomLeft + new Vector3(stageData.backgroundTileOffset.x * cellSize, stageData.backgroundTileOffset.y * cellSize, 0f),
-                true,
-                Environment == StageEnvironment.Sandstorm);
-
-            Sprite mapSprite = stageData.mapVisualSprite;
-            if (!boundsReplaceMap) DrawMapArtworkLayer(gridContainer.transform, mapSprite, "MapArtwork", 1, targetBottomLeft, false);
-
-            if (stageData.upperBackgroundVisualSprites != null)
-            {
-                for (int i = 0; i < stageData.upperBackgroundVisualSprites.Length; i++)
+                // The border darkening sits between the upper backgrounds and the midground overlays
+                if (!borderDarkeningDrawn && layer.Kind >= StageArtLayerKind.Midground)
                 {
-                    DrawMapArtworkLayer(
-                        gridContainer.transform,
-                        stageData.upperBackgroundVisualSprites[i],
-                        $"UpperBackgroundArtwork_{i}",
-                        2,
-                        targetBottomLeft,
-                        true);
+                    DrawPlayableBorderDarkening(gridContainer.transform, gridBottomLeft, cellSize);
+                    borderDarkeningDrawn = true;
                 }
-            }
 
-            if (StageHasPlayableBorderDarkening(stageData))
-            {
-                Vector3 boundsBottomLeft = gridBottomLeft + new Vector3(stageData.boundsTileOffset.x * cellSize, stageData.boundsTileOffset.y * cellSize, 0f);
-                CreatePlayableBorderDarkeningOverlay(gridContainer.transform, boundsBottomLeft, cellSize);
-            }
-
-            if (stageData.midgroundVisualSprites != null)
-            {
-                for (int i = 0; i < stageData.midgroundVisualSprites.Length; i++)
-                {
-                    DrawMapArtworkLayer(
-                        gridContainer.transform,
-                        stageData.midgroundVisualSprites[i],
-                        $"MidgroundArtwork_{i}",
-                        GridSpriteSorter.AirBandStart / 2,
-                        targetBottomLeft,
-                        false,
-                        onGround: false,
-                        sortingLayerId: GridSorting.UnitsLayerId);
-                }
-            }
-
-            Sprite fgSprite = stageData.foregroundVisualSprite;
-            if (fgSprite != null)
-            {
                 DrawMapArtworkLayer(
                     gridContainer.transform,
-                    fgSprite,
-                    "ForegroundArtwork",
-                    20000,
-                    targetBottomLeft,
-                    false,
-                    onGround: false,
-                    sortingLayerId: GridSorting.DefaultLayerId);
+                    layer.Sprite,
+                    layer.Name,
+                    layer.SortingOrder,
+                    layer.TargetBottomLeft,
+                    layer.AlignToSourceRect,
+                    layer.AnimateAsSpriteSheet,
+                    layer.OnGround,
+                    layer.SortingLayerId);
             }
+
+            if (!borderDarkeningDrawn) DrawPlayableBorderDarkening(gridContainer.transform, gridBottomLeft, cellSize);
+
+            Sprite mapSprite = stageData.mapVisualSprite;
 
             for (int y = 0; y < stageData.gridHeight; y++)
             {
@@ -121,6 +78,14 @@ namespace TrashTD.Core.GameLoop
                     col.size = Vector2.one * gridManager.CellSize;
                 }
             }
+        }
+
+        private void DrawPlayableBorderDarkening(Transform parent, Vector3 gridBottomLeft, float cellSize)
+        {
+            if (!StageHasPlayableBorderDarkening(stageData)) return;
+
+            Vector3 boundsBottomLeft = gridBottomLeft + new Vector3(stageData.boundsTileOffset.x * cellSize, stageData.boundsTileOffset.y * cellSize, 0f);
+            CreatePlayableBorderDarkeningOverlay(parent, boundsBottomLeft, cellSize);
         }
 
         private void DrawMapArtworkLayer(
@@ -159,18 +124,8 @@ namespace TrashTD.Core.GameLoop
                     Stage3BackgroundAnimationFrameDuration);
             }
 
-            Sprite placedSprite = spriteRenderer.sprite;
-            float pixelPerTile = stageData.visualTilePixelSize > 0 ? stageData.visualTilePixelSize : 32f;
-            float spriteUnitsPerTile = pixelPerTile / placedSprite.pixelsPerUnit;
-            float tileScale = gridManager.CellSize / spriteUnitsPerTile;
-            Vector3 artworkScale = new Vector3(tileScale, tileScale, 1f);
-            artworkObject.transform.localScale = artworkScale;
-
-            Vector3 sourceOffset = alignToSourceRect
-                ? new Vector3(placedSprite.rect.x, placedSprite.rect.y, 0f) * (gridManager.CellSize / pixelPerTile)
-                : Vector3.zero;
-            artworkObject.transform.position = targetBottomLeft + sourceOffset
-                - Vector3.Scale(placedSprite.bounds.min, artworkScale);
+            StageArtLayout.Place(artworkObject.transform, spriteRenderer.sprite, stageData, gridManager.CellSize,
+                targetBottomLeft, alignToSourceRect);
         }
 
         private void CreateSpriteSheetAnimation(SpriteRenderer spriteRenderer, Sprite sourceSprite, float frameDuration)

@@ -196,6 +196,7 @@ namespace TrashTD.Core.GameLoop
                     stageData.boundsReplacesMapArtwork = mapSource.boundsReplacesMapArtwork;
                     stageData.backgroundTileOffset = mapSource.backgroundTileOffset;
                     stageData.backgroundFrameSize = mapSource.backgroundFrameSize;
+                    stageData.lighting = mapSource.lighting;
                     stageData.spawnPoints = mapSource.spawnPoints;
                     stageData.exitPoints = mapSource.exitPoints;
                     stageData.enemyPaths = mapSource.enemyPaths;
@@ -219,6 +220,7 @@ namespace TrashTD.Core.GameLoop
 
             // 2. Render visual tiles
             SpawnVisualGridTiles();
+            SpawnStageLights();
             var spriteSorter = GetComponent<GridSpriteSorter>();
             if (spriteSorter == null) spriteSorter = gameObject.AddComponent<GridSpriteSorter>();
             spriteSorter.Initialize(gridManager);

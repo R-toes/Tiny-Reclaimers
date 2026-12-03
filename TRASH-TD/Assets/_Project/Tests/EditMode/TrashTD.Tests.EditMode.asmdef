@@ -7,7 +7,8 @@
         "Unity.InputSystem",
         "Unity.InputSystem.TestFramework",
         "TrashTD.Runtime",
-        "TrashTD.Editor"
+        "TrashTD.Editor",
+        "Unity.RenderPipelines.Universal.2D.Runtime"
     ],
     "includePlatforms": [
         "Editor"
