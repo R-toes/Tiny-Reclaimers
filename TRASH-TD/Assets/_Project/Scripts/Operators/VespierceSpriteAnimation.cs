@@ -1,7 +1,14 @@
 using UnityEngine;
+using TrashTD.Data;
 
 namespace TrashTD.Operators
 {
+    /// <summary>
+    /// Vespierce's idle loop and his 14-frame thrust. The thrust has three drawings with the same frames and timing: the
+    /// side one (faces left, mirrored for Right) and an up and a down one for when he faces up or down the screen, so the
+    /// wind-up, the impact frame and the recovery are identical whichever way he strikes. The up and down sheets are
+    /// optional: without them he plays the side thrust (see <see cref="ResolveAttackView"/>).
+    /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
     public sealed class VespierceSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames, IOperatorAttackFrames
     {
@@ -22,10 +29,17 @@ namespace TrashTD.Operators
 
         [SerializeField] private Sprite[] idleFrames;
         [SerializeField] private Sprite[] attackFrames;
+        [SerializeField] private Sprite[] attackUpFrames;
+        [SerializeField] private Sprite[] attackDownFrames;
         [SerializeField, Min(0.01f)] private float idleFrameDuration = 0.1f;
 
         public Sprite[] Frames => idleFrames;
+        /// <summary>The side thrust. The phantom pursuit and the title screen always use this one.</summary>
         public Sprite[] AttackFrames => attackFrames;
+        public Sprite[] AttackUpFrames => attackUpFrames;
+        public Sprite[] AttackDownFrames => attackDownFrames;
+        /// <summary>Which drawing of the thrust is playing (or played last): Left or Right for the side art, Up or Down.</summary>
+        public OperatorFacing ActiveAttackView => activeView;
         public float FrameDuration => idleFrameDuration;
         public bool HasAttackAnimation => HasValidFrames(attackFrames, AttackFrameCount) &&
                                           attackFrames.Length == AttackFrameCount;
@@ -43,16 +57,42 @@ namespace TrashTD.Operators
         private float attackTimer;
         private float windupPlaybackScale = 1f;
         private int lastTransitionFrame = -1;
+        private OperatorFacing activeView = OperatorFacing.Left;
+        private Sprite[] activeAttackFrames;
 
         public void Configure(Sprite[] idle, Sprite[] attack)
         {
             idleFrames = idle;
             attackFrames = attack;
+            activeAttackFrames = null;
+            activeView = OperatorFacing.Left;
             if (spriteRenderer == null) spriteRenderer = GetComponent<SpriteRenderer>();
             idleFrame = 0;
             idleTimer = 0f;
             CancelAttack();
         }
+
+        /// <summary>Sets the up and down thrusts (they go with <see cref="Configure"/>'s side thrust).</summary>
+        public void ConfigureDirectionalAttacks(Sprite[] up, Sprite[] down)
+        {
+            attackUpFrames = up;
+            attackDownFrames = down;
+        }
+
+        /// <summary>
+        /// Which drawing of the thrust he plays when facing <paramref name="facing"/>: Up and Down use their own sheet when it
+        /// has all <see cref="AttackFrameCount"/> frames; everything else (and an Up or Down with no art) is the side thrust,
+        /// which is only mirrored for Right.
+        /// </summary>
+        public OperatorFacing ResolveAttackView(OperatorFacing facing)
+        {
+            if (facing == OperatorFacing.Up && HasFullAttack(attackUpFrames)) return OperatorFacing.Up;
+            if (facing == OperatorFacing.Down && HasFullAttack(attackDownFrames)) return OperatorFacing.Down;
+            return facing == OperatorFacing.Right ? OperatorFacing.Right : OperatorFacing.Left;
+        }
+
+        private static bool HasFullAttack(Sprite[] sheet) =>
+            HasValidFrames(sheet, AttackFrameCount) && sheet.Length == AttackFrameCount;
 
         private void Awake()
         {
@@ -80,10 +120,22 @@ namespace TrashTD.Operators
                 ? AttackFrameDurations[frameIndex]
                 : 0f;
 
-        public void BeginAttack(float timeUntilImpact)
+        /// <summary>
+        /// Starts the wind-up from frame 0. <paramref name="facing"/> picks the drawing (see <see cref="ResolveAttackView"/>);
+        /// the impact and the recovery then play the same drawing.
+        /// </summary>
+        public void BeginAttack(float timeUntilImpact, OperatorFacing facing = OperatorFacing.Left)
         {
             if (!enabled || !HasAttackAnimation || windingUp || recovering || timeUntilImpact <= 0f)
                 return;
+
+            activeView = ResolveAttackView(facing);
+            switch (activeView)
+            {
+                case OperatorFacing.Up: activeAttackFrames = attackUpFrames; break;
+                case OperatorFacing.Down: activeAttackFrames = attackDownFrames; break;
+                default: activeAttackFrames = attackFrames; break;
+            }
 
             windingUp = true;
             attackFrame = 0;
@@ -187,7 +239,8 @@ namespace TrashTD.Operators
 
         private void ShowAttackFrame()
         {
-            if (spriteRenderer != null) spriteRenderer.sprite = attackFrames[attackFrame];
+            Sprite[] frames = activeAttackFrames ?? attackFrames;
+            if (spriteRenderer != null) spriteRenderer.sprite = frames[attackFrame];
         }
 
         private void ShowIdleFrame()

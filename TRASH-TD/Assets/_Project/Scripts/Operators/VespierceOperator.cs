@@ -126,7 +126,7 @@ namespace TrashTD.Operators
                 attackTimer = Mathf.Max(0f, attackInterval - timeUntilImpact);
             }
 
-            anim.BeginAttack(timeUntilImpact);
+            anim.BeginAttack(timeUntilImpact, facing);
         }
 
         public override void Attack(EnemyBase target)
@@ -142,7 +142,7 @@ namespace TrashTD.Operators
             int attackPower = isIsolated
                 ? Mathf.RoundToInt(currentATK * Mathf.Max(1f, data.isolatedAttackMultiplier))
                 : CurrentATK;
-            Vector3 projectileStart = transform.position + Vector3.up * AttackEffectYOffset;
+            Vector3 projectileStart = GetAttackEffectStart();
             Vector3 projectileEnd = GetFixedAttackEffectEnd(projectileStart);
 
             if (isIsolated)
@@ -173,9 +173,26 @@ namespace TrashTD.Operators
                 () => ApplyAttackDamage(target, attackPower));
         }
 
+        /// <summary>
+        /// Where the thrust's effects start: a hair below his centre for the side thrust (the blade is held low), his
+        /// centre for the up and down thrusts (the blade runs along his body's axis).
+        /// </summary>
+        private Vector3 GetAttackEffectStart()
+        {
+            bool vertical = facing == OperatorFacing.Up || facing == OperatorFacing.Down;
+            return vertical ? transform.position : transform.position + Vector3.up * AttackEffectYOffset;
+        }
+
         private Vector3 GetFixedAttackEffectEnd(Vector3 start)
         {
-            Vector3 direction = facing == OperatorFacing.Right ? Vector3.right : Vector3.left;
+            Vector3 direction;
+            switch (facing)
+            {
+                case OperatorFacing.Right: direction = Vector3.right; break;
+                case OperatorFacing.Up: direction = Vector3.up; break;
+                case OperatorFacing.Down: direction = Vector3.down; break;
+                default: direction = Vector3.left; break;
+            }
             GridManager gridManager = FindAnyObjectByType<GridManager>();
             float range = gridManager != null ? gridManager.CellSize : 1f;
             return start + direction * range;

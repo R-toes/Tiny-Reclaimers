@@ -322,11 +322,14 @@ namespace TrashTD.Tests
                 0.0001f);
         }
 
-        [TestCase(OperatorFacing.Left, -1f)]
-        [TestCase(OperatorFacing.Right, 1f)]
+        [TestCase(OperatorFacing.Left, -1f, 0f)]
+        [TestCase(OperatorFacing.Right, 1f, 0f)]
+        [TestCase(OperatorFacing.Up, 0f, 1f)]
+        [TestCase(OperatorFacing.Down, 0f, -1f)]
         public void AttackProjectile_TravelsFixedDistanceInFacingDirectionWithoutHoming(
             OperatorFacing facing,
-            float expectedDirection)
+            float expectedDirectionX,
+            float expectedDirectionY)
         {
             vespierceData.projectileOrigin = new Vector2(-0.34f, 0.28f);
             vespierce.SetFacing(facing);
@@ -361,11 +364,16 @@ namespace TrashTD.Tests
                 Assert.IsNotNull(targetPositionField);
                 Assert.IsNull(targetEnemyField.GetValue(attackProjectile));
 
-                Vector3 expectedStart = vespierce.transform.position + Vector3.down * (2f / 32f);
-                Vector3 expectedEnd = expectedStart + Vector3.right * expectedDirection;
+                // The side thrust is held a hair below his centre; the up and down thrusts run along his body's axis
+                bool vertical = facing == OperatorFacing.Up || facing == OperatorFacing.Down;
+                Vector3 expectedStart = vertical
+                    ? vespierce.transform.position
+                    : vespierce.transform.position + Vector3.down * (2f / 32f);
+                Vector3 expectedEnd = expectedStart + new Vector3(expectedDirectionX, expectedDirectionY, 0f);
                 Assert.AreEqual(expectedStart, attackProjectile.transform.position);
                 Assert.AreEqual(expectedEnd, (Vector3)targetPositionField.GetValue(attackProjectile));
-                Assert.AreEqual(expectedStart.y, expectedEnd.y);
+                if (vertical) Assert.AreEqual(expectedStart.x, expectedEnd.x);
+                else Assert.AreEqual(expectedStart.y, expectedEnd.y);
                 Assert.AreNotEqual(attacker.VisualPosition, expectedEnd);
             }
             finally

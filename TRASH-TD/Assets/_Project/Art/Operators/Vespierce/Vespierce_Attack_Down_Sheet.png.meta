@@ -1,0 +1,485 @@
+fileFormatVersion: 2
+guid: 789f8ba949d73eba173cf85b9e855068
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -425520127672601736
+    second: Vespierce_Attack_Down_Sheet_0
+  - first:
+      213: -6508755004158662722
+    second: Vespierce_Attack_Down_Sheet_1
+  - first:
+      213: -278440993782464590
+    second: Vespierce_Attack_Down_Sheet_2
+  - first:
+      213: 994667636093549247
+    second: Vespierce_Attack_Down_Sheet_3
+  - first:
+      213: 410237205584301752
+    second: Vespierce_Attack_Down_Sheet_4
+  - first:
+      213: 6228255182711319398
+    second: Vespierce_Attack_Down_Sheet_5
+  - first:
+      213: -8425990564946025195
+    second: Vespierce_Attack_Down_Sheet_6
+  - first:
+      213: -2857739073073587460
+    second: Vespierce_Attack_Down_Sheet_7
+  - first:
+      213: 243694477017648389
+    second: Vespierce_Attack_Down_Sheet_8
+  - first:
+      213: 202349158641505825
+    second: Vespierce_Attack_Down_Sheet_9
+  - first:
+      213: 3647447715955339523
+    second: Vespierce_Attack_Down_Sheet_10
+  - first:
+      213: 830110905820472525
+    second: Vespierce_Attack_Down_Sheet_11
+  - first:
+      213: -8363536333328164996
+    second: Vespierce_Attack_Down_Sheet_12
+  - first:
+      213: -458058632256988858
+    second: Vespierce_Attack_Down_Sheet_13
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.555556}
+  spritePixelsToUnits: 32
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Vespierce_Attack_Down_Sheet_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 40
+        height: 72
+      alignment: 9
+      pivot: {x: 0.5, y: 0.555556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 873bb49c2bf381af0800000000000000
+      internalID: -425520127672601736
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Vespierce_Attack_Down_Sheet_1
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 0
+        width: 40
+        height: 72
+      alignment: 9
+      pivot: {x: 0.5, y: 0.555556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eb7a31ffec14ca5a0800000000000000
+      internalID: -6508755004158662722
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Vespierce_Attack_Down_Sheet_2
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 0
+        width: 40
+        height: 72
+      alignment: 9
+      pivot: {x: 0.5, y: 0.555556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2bf70b23467c22cf0800000000000000
+      internalID: -278440993782464590
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Vespierce_Attack_Down_Sheet_3
+      rect:
+        serializedVersion: 2
+        x: 120
+        y: 0
+        width: 40
+        height: 72
+      alignment: 9
+      pivot: {x: 0.5, y: 0.555556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fbafeeee1f4cdcd00800000000000000
+      internalID: 994667636093549247
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Vespierce_Attack_Down_Sheet_4
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 0
+        width: 40
+        height: 72
+      alignment: 9
+      pivot: {x: 0.5, y: 0.555556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8be4080a09471b500800000000000000
+      internalID: 410237205584301752
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Vespierce_Attack_Down_Sheet_5
+      rect:
+        serializedVersion: 2
+        x: 200
+        y: 0
+        width: 40
+        height: 72
+      alignment: 9
+      pivot: {x: 0.5, y: 0.555556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 66b6ef707153f6650800000000000000
+      internalID: 6228255182711319398
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Vespierce_Attack_Down_Sheet_6
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 0
+        width: 40
+        height: 72
+      alignment: 9
+      pivot: {x: 0.5, y: 0.555556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5156997593ed01b80800000000000000
+      internalID: -8425990564946025195
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Vespierce_Attack_Down_Sheet_7
+      rect:
+        serializedVersion: 2
+        x: 280
+        y: 0
+        width: 40
+        height: 72
+      alignment: 9
+      pivot: {x: 0.5, y: 0.555556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cfad1b834754758d0800000000000000
+      internalID: -2857739073073587460
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Vespierce_Attack_Down_Sheet_8
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 0
+        width: 40
+        height: 72
+      alignment: 9
+      pivot: {x: 0.5, y: 0.555556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 50d8c50f5d6c16300800000000000000
+      internalID: 243694477017648389
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Vespierce_Attack_Down_Sheet_9
+      rect:
+        serializedVersion: 2
+        x: 360
+        y: 0
+        width: 40
+        height: 72
+      alignment: 9
+      pivot: {x: 0.5, y: 0.555556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1261d69dc73eec200800000000000000
+      internalID: 202349158641505825
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Vespierce_Attack_Down_Sheet_10
+      rect:
+        serializedVersion: 2
+        x: 400
+        y: 0
+        width: 40
+        height: 72
+      alignment: 9
+      pivot: {x: 0.5, y: 0.555556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 301f3566f565e9230800000000000000
+      internalID: 3647447715955339523
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Vespierce_Attack_Down_Sheet_11
+      rect:
+        serializedVersion: 2
+        x: 440
+        y: 0
+        width: 40
+        height: 72
+      alignment: 9
+      pivot: {x: 0.5, y: 0.555556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dc46b918875258b00800000000000000
+      internalID: 830110905820472525
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Vespierce_Attack_Down_Sheet_12
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 0
+        width: 40
+        height: 72
+      alignment: 9
+      pivot: {x: 0.5, y: 0.555556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c77d6e94400ceeb80800000000000000
+      internalID: -8363536333328164996
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Vespierce_Attack_Down_Sheet_13
+      rect:
+        serializedVersion: 2
+        x: 520
+        y: 0
+        width: 40
+        height: 72
+      alignment: 9
+      pivot: {x: 0.5, y: 0.555556}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6495502d916a4a9f0800000000000000
+      internalID: -458058632256988858
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 9549c7c4eb8feb5f86c69c8bbed5eece
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries:
+      - key: SpriteEditor.SliceSettings
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":40.0,"y":72.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.555556},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":1,"keepEmptyRects":false,"isAlternate":false}'
+    nameFileIdTable:
+      Vespierce_Attack_Down_Sheet_0: -425520127672601736
+      Vespierce_Attack_Down_Sheet_1: -6508755004158662722
+      Vespierce_Attack_Down_Sheet_10: 3647447715955339523
+      Vespierce_Attack_Down_Sheet_11: 830110905820472525
+      Vespierce_Attack_Down_Sheet_12: -8363536333328164996
+      Vespierce_Attack_Down_Sheet_13: -458058632256988858
+      Vespierce_Attack_Down_Sheet_2: -278440993782464590
+      Vespierce_Attack_Down_Sheet_3: 994667636093549247
+      Vespierce_Attack_Down_Sheet_4: 410237205584301752
+      Vespierce_Attack_Down_Sheet_5: 6228255182711319398
+      Vespierce_Attack_Down_Sheet_6: -8425990564946025195
+      Vespierce_Attack_Down_Sheet_7: -2857739073073587460
+      Vespierce_Attack_Down_Sheet_8: 243694477017648389
+      Vespierce_Attack_Down_Sheet_9: 202349158641505825
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

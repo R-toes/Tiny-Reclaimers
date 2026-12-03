@@ -310,6 +310,10 @@ namespace TrashTD.Editor
                     animation = prefabContents.AddComponent<VespierceSpriteAnimation>();
 
                 animation.Configure(idleFrames, attackFrames);
+                // The up and down thrusts are optional: without their sheets he plays the side thrust
+                Sprite[] attackUpFrames = LoadSpriteFrames("Vespierce_Attack_Up_Sheet.png", "Vespierce_Attack_Up_Sheet", VespierceSpriteAnimation.AttackFrameCount);
+                Sprite[] attackDownFrames = LoadSpriteFrames("Vespierce_Attack_Down_Sheet.png", "Vespierce_Attack_Down_Sheet", VespierceSpriteAnimation.AttackFrameCount);
+                animation.ConfigureDirectionalAttacks(attackUpFrames, attackDownFrames);
                 spriteRenderer.sprite = idleFrames[0];
                 PrefabUtility.SaveAsPrefabAsset(prefabContents, path);
             }
