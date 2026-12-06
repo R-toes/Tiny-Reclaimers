@@ -123,9 +123,11 @@ namespace TrashTD.Systems
         }
 
         /// <summary>
-        /// Attempts to deploy the specified deck card to the given grid coordinates.
+        /// Attempts to deploy the specified deck card to the given grid coordinates. The deploy effect is only a visual
+        /// (the operator is live at once); it is switched off when a saved run puts everyone back at once.
         /// </summary>
-        public bool TryDeployOperator(DraftCard card, Vector2Int gridPos, OperatorFacing facing, out OperatorBase deployedInstance)
+        public bool TryDeployOperator(DraftCard card, Vector2Int gridPos, OperatorFacing facing, out OperatorBase deployedInstance,
+            bool playEffect = true)
         {
             deployedInstance = null;
 
@@ -184,6 +186,7 @@ namespace TrashTD.Systems
             opComp.IsBurning = opComp.HeatStacks >= 5;
             deployedOperators.Add(opComp);
             opComp.ApplyFacingVisuals();
+            if (playEffect) TrashTD.Combat.UnitDropFx.Play(opComp.BodyRenderer, TrashTD.Combat.UnitDropFx.GetImpactStrength(opComp.OperatorClass));
             OperatorUpgradeBadge.Show(opComp);
             if (TrashTD.Combat.StageCombatModifiers.IsHeatHazardActive)
             {
@@ -481,6 +484,8 @@ namespace TrashTD.Systems
 
             deployedOperators.Remove(op);
             OnOperatorRetreated?.Invoke(op);
+            // A copy of the sprite plays the recall, so the operator itself can go at once
+            TrashTD.Combat.UnitSummonFx.PlayRecall(op.BodyRenderer, op.IsCopiedFromFramiliar);
             op.Retreat();
             Destroy(op.gameObject);
             PlayerDeck.Instance?.AddReturnedCard(returnedCard);

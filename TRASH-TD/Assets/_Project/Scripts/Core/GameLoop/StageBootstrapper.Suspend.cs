@@ -158,7 +158,7 @@ namespace TrashTD.Core.GameLoop
                 }
 
                 var card = new DraftCard(data, (OperatorRarity)saved.rarity, 0, saved.heat, saved.hp);
-                if (!operatorManager.TryDeployOperator(card, new Vector2Int(saved.x, saved.y), (OperatorFacing)saved.facing, out _))
+                if (!operatorManager.TryDeployOperator(card, new Vector2Int(saved.x, saved.y), (OperatorFacing)saved.facing, out _, playEffect: false))
                     Debug.LogWarning("Continue: could not place " + data.operatorName + " at (" + saved.x + ", " + saved.y + ").");
             }
 

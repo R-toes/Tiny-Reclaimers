@@ -77,6 +77,9 @@ namespace TrashTD.Operators
         public virtual int CurrentRES => currentRES;
         public OperatorRarity CurrentRarity => currentRarity;
         public OperatorFacing Facing => facing;
+
+        /// <summary>The operator's body sprite renderer (the one its animation draws), for effects that copy it.</summary>
+        public SpriteRenderer BodyRenderer => spriteRenderer != null ? spriteRenderer : GetComponentInChildren<SpriteRenderer>();
         public OperatorClass OperatorClass => data.operatorClass;
         public virtual bool CanReceiveHealing => data == null || !data.cannotBeHealed;
         public virtual bool CanHitAir => data != null && (data.position == OperatorPosition.Ranged || data.position == OperatorPosition.Any || data.operatorClass == OperatorClass.Caster);
