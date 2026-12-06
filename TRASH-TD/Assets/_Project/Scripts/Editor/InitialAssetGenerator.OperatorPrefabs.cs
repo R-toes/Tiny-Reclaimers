@@ -140,7 +140,8 @@ namespace TrashTD.Editor
             return prefab;
         }
 
-        private static GameObject CreateEchosquirePrefab(Sprite[] idleFrames, Sprite[] attackFrames)
+        private static GameObject CreateEchosquirePrefab(Sprite[] idleFrames, Sprite[] attackFrames,
+            Sprite[] attackUpFrames, Sprite[] attackDownFrames)
         {
             const string prefabName = "Prefab_OP_Echosquire";
             string path = $"{OperatorPrefabFolder}/{prefabName}.prefab";
@@ -150,7 +151,7 @@ namespace TrashTD.Editor
                 var contents = PrefabUtility.LoadPrefabContents(path);
                 try
                 {
-                    ConfigureEchosquirePrefab(contents, idleFrames, attackFrames);
+                    ConfigureEchosquirePrefab(contents, idleFrames, attackFrames, attackUpFrames, attackDownFrames);
                     return PrefabUtility.SaveAsPrefabAsset(contents, path);
                 }
                 finally
@@ -161,14 +162,15 @@ namespace TrashTD.Editor
 
             var go = new GameObject(prefabName);
             go.AddComponent<EchosquireOperator>();
-            ConfigureEchosquirePrefab(go, idleFrames, attackFrames);
+            ConfigureEchosquirePrefab(go, idleFrames, attackFrames, attackUpFrames, attackDownFrames);
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
             Object.DestroyImmediate(go);
             return prefab;
         }
 
-        private static void ConfigureEchosquirePrefab(GameObject prefab, Sprite[] idleFrames, Sprite[] attackFrames)
+        private static void ConfigureEchosquirePrefab(GameObject prefab, Sprite[] idleFrames, Sprite[] attackFrames,
+            Sprite[] attackUpFrames, Sprite[] attackDownFrames)
         {
             var spriteRenderer = prefab.GetComponent<SpriteRenderer>();
             if (spriteRenderer == null) spriteRenderer = prefab.AddComponent<SpriteRenderer>();
@@ -181,6 +183,7 @@ namespace TrashTD.Editor
             var animation = prefab.GetComponent<EchosquireSpriteAnimation>();
             if (animation == null) animation = prefab.AddComponent<EchosquireSpriteAnimation>();
             animation.Configure(idleFrames, attackFrames);
+            animation.ConfigureDirectionalAttacks(attackUpFrames, attackDownFrames);
         }
 
         private static GameObject CreateQihouPrefab(Sprite[] frames, Sprite[] attackFrames)

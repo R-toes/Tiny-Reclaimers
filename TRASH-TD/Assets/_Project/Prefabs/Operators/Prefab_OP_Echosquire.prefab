@@ -139,4 +139,26 @@ MonoBehaviour:
   - {fileID: -7741109047117711701, guid: bb1d1317284a493aa9b36cae2d6f8502, type: 3}
   - {fileID: 4662877692184907558, guid: bb1d1317284a493aa9b36cae2d6f8502, type: 3}
   - {fileID: -1953135051299375961, guid: bb1d1317284a493aa9b36cae2d6f8502, type: 3}
+  attackUpFrames:
+  - {fileID: 5409802757778625403, guid: cab4c3d24fecaf579219eb5882d5126a, type: 3}
+  - {fileID: 1955809981544678088, guid: cab4c3d24fecaf579219eb5882d5126a, type: 3}
+  - {fileID: -4243623957296460351, guid: cab4c3d24fecaf579219eb5882d5126a, type: 3}
+  - {fileID: 5581089975537362071, guid: cab4c3d24fecaf579219eb5882d5126a, type: 3}
+  - {fileID: 1098886939813631158, guid: cab4c3d24fecaf579219eb5882d5126a, type: 3}
+  - {fileID: 2339487292271711811, guid: cab4c3d24fecaf579219eb5882d5126a, type: 3}
+  - {fileID: 6357028826880711210, guid: cab4c3d24fecaf579219eb5882d5126a, type: 3}
+  - {fileID: 3791085698358653774, guid: cab4c3d24fecaf579219eb5882d5126a, type: 3}
+  - {fileID: -3886414875887620743, guid: cab4c3d24fecaf579219eb5882d5126a, type: 3}
+  - {fileID: -2162011299022629167, guid: cab4c3d24fecaf579219eb5882d5126a, type: 3}
+  attackDownFrames:
+  - {fileID: 5340494821599913284, guid: c5796dddda8cd4e74cc9dd76e2cc8a96, type: 3}
+  - {fileID: 8768368837218438475, guid: c5796dddda8cd4e74cc9dd76e2cc8a96, type: 3}
+  - {fileID: 8610030134817513049, guid: c5796dddda8cd4e74cc9dd76e2cc8a96, type: 3}
+  - {fileID: 5703480014536840030, guid: c5796dddda8cd4e74cc9dd76e2cc8a96, type: 3}
+  - {fileID: -3859461555347252579, guid: c5796dddda8cd4e74cc9dd76e2cc8a96, type: 3}
+  - {fileID: 8374573917556780912, guid: c5796dddda8cd4e74cc9dd76e2cc8a96, type: 3}
+  - {fileID: -2904916172966704503, guid: c5796dddda8cd4e74cc9dd76e2cc8a96, type: 3}
+  - {fileID: 673016496232340175, guid: c5796dddda8cd4e74cc9dd76e2cc8a96, type: 3}
+  - {fileID: 2210941361850264631, guid: c5796dddda8cd4e74cc9dd76e2cc8a96, type: 3}
+  - {fileID: -4135194328734245625, guid: c5796dddda8cd4e74cc9dd76e2cc8a96, type: 3}
   idleFrameDuration: 0.125

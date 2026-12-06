@@ -30,6 +30,13 @@ namespace TrashTD.Operators
             }
         }
 
+        /// <summary>
+        /// The slash's shot leaves from the side art's blade (the data's offset, mirrored for Right). In the up and down
+        /// drawings the blade runs along his body's centre line, so the shot starts from his centre instead.
+        /// </summary>
+        public override Vector3 ProjectileOrigin =>
+            facing == OperatorFacing.Up || facing == OperatorFacing.Down ? transform.position : base.ProjectileOrigin;
+
         public override bool CanReceiveHealing => false;
         public override int CurrentATK => Mathf.RoundToInt(currentATK * LowHealthStatMultiplier);
         public override int CurrentDEF => Mathf.RoundToInt(base.CurrentDEF * LowHealthStatMultiplier);
@@ -94,7 +101,7 @@ namespace TrashTD.Operators
                 attackTimer = Mathf.Max(0f, attackInterval - timeUntilImpact);
             }
 
-            anim.BeginAttack(timeUntilImpact);
+            anim.BeginAttack(timeUntilImpact, facing);
         }
 
         protected override void OnDeployed()

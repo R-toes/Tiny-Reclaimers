@@ -41,7 +41,17 @@ namespace TrashTD.Editor
             else
             {
                 var echosquireFrameOne = echosquireIdleFrames[0];
-                var echosquirePrefab = CreateEchosquirePrefab(echosquireIdleFrames, echosquireAttackFrames);
+                // The up and down slashes are optional: without their sheets he plays the side slash
+                Sprite[] echosquireAttackUpFrames = LoadSpriteFrames(
+                    "Echosquire_Attack_Up_Sheet.png",
+                    "Echosquire_Attack_Up_Sheet",
+                    EchosquireSpriteAnimation.AttackFrameCount);
+                Sprite[] echosquireAttackDownFrames = LoadSpriteFrames(
+                    "Echosquire_Attack_Down_Sheet.png",
+                    "Echosquire_Attack_Down_Sheet",
+                    EchosquireSpriteAnimation.AttackFrameCount);
+                var echosquirePrefab = CreateEchosquirePrefab(
+                    echosquireIdleFrames, echosquireAttackFrames, echosquireAttackUpFrames, echosquireAttackDownFrames);
                 var echosquire = CreateOperator(
                     "OP_Guard_Echosquire",
                     "Echosquire",
