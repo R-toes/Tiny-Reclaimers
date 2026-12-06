@@ -1,10 +1,13 @@
-"""Builds the pictures and GIFs the README shows, from the game's own art, into Docs/media/.
+"""Builds the pictures and GIFs the README shows into Docs/media/.
 
     python Tools/make_readme_media.py
 
-Needs Pillow (pip install pillow). Nothing here is a screenshot of the running game: the images are composed from the
-sprite sheets, stage art, logo and class icons in TRASH-TD/Assets, so they stay true to the art. When the art changes,
-run this again. To use real gameplay footage instead, drop a capture into Docs/media/ and point the README at it.
+Needs Pillow (pip install pillow). Two kinds of picture come out of here:
+  * real gameplay screenshots, kept at full size in Docs/media/source/ and shrunk to the JPEGs the README uses
+    (card draft, Reclaimers' Intel, the stage map, the stage strip) plus gameplay.gif, a slideshow of them;
+  * pictures composed from the game's sprite sheets, logo and class icons in TRASH-TD/Assets (hero.gif, roster.gif,
+    bestiary.gif), so they stay true to the art.
+Add or replace a screenshot in Docs/media/source/ and run this again.
 """
 import os
 import shutil
@@ -20,6 +23,7 @@ ASSETS = os.path.join(ROOT, 'TRASH-TD', 'Assets')
 ART = os.path.join(ASSETS, '_Project', 'Art')
 UI = os.path.join(ASSETS, 'Resources', 'UI')
 OUT = os.path.join(ROOT, 'Docs', 'media')
+SOURCE = os.path.join(OUT, 'source')
 FONT = os.path.join(ASSETS, 'Resources', 'Fonts', 'PressStart2P-Regular.ttf')
 
 GOLD = (255, 204, 51)
@@ -179,46 +183,49 @@ def vignette(img, strength=0.55):
 
 # ---------------------------------------------------------------- the pictures
 
+def hero_backdrop(w, h):
+    """Near-black with a green glow behind the logo, a faint grid and CRT scanlines."""
+    img = Image.new('RGBA', (w, h))
+    px = img.load()
+    for y in range(h):
+        for x in range(w):
+            dx = (x - w / 2) / (w / 2)
+            dy = (y - h * 0.46) / (h / 2)
+            glow = max(0.0, 1.0 - (dx * dx * 0.7 + dy * dy * 1.3))
+            px[x, y] = (int(6 + 10 * glow), int(11 + 40 * glow), int(10 + 26 * glow), 255)
+    d = ImageDraw.Draw(img)
+    for gx in range(0, w, 48):
+        d.line((gx, 0, gx, h), fill=(80, 230, 140, 9))
+    for gy in range(0, h, 48):
+        d.line((0, gy, w, gy), fill=(80, 230, 140, 9))
+    for sy in range(0, h, 4):
+        d.line((0, sy, w, sy), fill=(0, 0, 0, 38))
+    return vignette(img, 0.7)
+
+
 def make_hero():
-    w, h = 1280, 500
-    backdrop = load(os.path.join(ART, 'Levels', 'Level 3', 'Level3 Complete.png'))
-    base = cover(scale(backdrop, 4), w, h)
-    base = vignette(darken(base, 0.62), 0.6)
+    w, h = 1280, 420
+    base = hero_backdrop(w, h)
 
     logo_sheet = load(os.path.join(UI, 'Tiny Reclaimers Logo Wide animation.png'))
     logo_frames = [logo_sheet.crop((i * 320, 0, i * 320 + 320, 79)) for i in range(16)]
 
-    left = [('Castiel', 'Castiel/Castiel-Sheet.png', 12), ('Echosquire', 'Echosquire/Echosquire-Sheet.png', 8),
-            ('Coalesce', 'Coalesce/Coalesce-Sheet.png', 4), ('Vespierce', 'Vespierce/Vespierce-Sheet.png', 8)]
-    left = [operator_frames(rel, n) for _, rel, n in left]
-    right = [enemy_by_name(n) for n in ['Robozombie', 'Exploding Bug', 'Junkernaut', 'Smog Caster']]
-    boss = enemy_by_name('Eradicator')
+    # a few specks of green drifting up, like the dust in the wasteland air
+    specks = [((i * 211) % w, (i * 97) % h, 1 + i % 3, 14 + (i * 7) % 18) for i in range(46)]
 
     ticks = 16
-    ground = h - 22
     out = []
     for t in range(ticks):
         frame = base.copy()
         d = ImageDraw.Draw(frame)
+        for sx, sy, size, rise in specks:
+            y = (sy - t * rise) % h
+            d.rectangle((sx, y, sx + size, y + size), fill=(80, 230, 140, 70 + 20 * size))
 
-        # soft ground shadows
-        for i in range(4):
-            for cx in (86 + i * 118, w - 86 - i * 118):
-                d.ellipse((cx - 44, ground - 10, cx + 44, ground + 6), fill=(0, 0, 0, 90))
-        d.ellipse((w / 2 - 90, ground - 12, w / 2 + 90, ground + 8), fill=(0, 0, 0, 100))
-
-        for i, frames in enumerate(left):
-            paste_bottom_center(frame, scale(pick(frames, t, ticks), 4), 86 + i * 118, ground + 14)
-        for i, frames in enumerate(right):
-            sprite = pick(frames, t, ticks)
-            paste_bottom_center(frame, scale(sprite, 4), w - 86 - i * 118, ground + 14)
-        paste_bottom_center(frame, scale(pick(boss, t, ticks), 2.5), w / 2, ground + 14)
-
-        logo = scale(logo_frames[t], 3.1)
-        frame.alpha_composite(logo, ((w - logo.width) // 2, 26))
+        logo = scale(logo_frames[t], 3.4)
+        frame.alpha_composite(logo, ((w - logo.width) // 2, 62))
         d = ImageDraw.Draw(frame)
-        text(d, (w / 2, 282), 'DRAFT   DEPLOY   DEFEND', 20, WHITE, 'mm')
-        text(d, (w / 2, 314), 'A CARD-DRAFT TOWER DEFENSE', 11, GOLD, 'mm')
+        text(d, (w / 2, 62 + logo.height + 42), 'A CARD-DRAFT TOWER DEFENSE', 16, GREEN, 'mm')
         out.append(frame)
     save_gif(out, os.path.join(OUT, 'hero.gif'), 110)
 
@@ -287,75 +294,94 @@ def make_bestiary():
     save_gif(out, os.path.join(OUT, 'bestiary.gif'), 120)
 
 
-def make_invasion():
-    w, h = 1280, 360
-    backdrop = load(os.path.join(ART, 'Levels', 'Level 3', 'Level3 Complete.png'))
-    base = darken(cover(scale(backdrop, 4), w, h), 0.35)
-    ground_y = h - 40
+def shot(name, w=1280, h=720):
+    """A source screenshot, cropped to 16:9 (the screenshots differ by a few pixels) and sized to w x h."""
+    path = os.path.join(SOURCE, name + '.png')
+    if not os.path.exists(path):
+        return None
+    img = Image.open(path).convert('RGB')
+    f = max(w / img.width, h / img.height)
+    big = img.resize((round(img.width * f), round(img.height * f)), Image.LANCZOS)
+    x, y = (big.width - w) // 2, (big.height - h) // 2
+    return big.crop((x, y, x + w, y + h))
 
-    ground_cast = ['Trash Bag', 'Robozombie', 'Sand Plastic', 'Junkernaut', 'Spoilcupine', 'Exploding Bug', 'Sand Hulk',
-                   'Tick-Torque', 'Smog Caster', 'Eradicator', 'Gooelist', 'Drum Rat']
-    air_cast = ['Skyshard', 'Talon Rat', 'Acid Flyer', 'Robodrone', 'Occuship']
-    ticks = 32
-    margin = 220
-    span = w + 2 * margin
 
-    marchers = []
-    for i, name in enumerate(ground_cast):
-        fast = name in ('Exploding Bug', 'Trash Bag')
-        marchers.append((enemy_by_name(name), (i * span / len(ground_cast)) + 40, 2 if fast else 1, False, name))
-    for i, name in enumerate(air_cast):
-        marchers.append((enemy_by_name(name), (i * span / len(air_cast)) + 160, 2 if name == 'Talon Rat' else 1, True, name))
+def save_jpg(img, name):
+    path = os.path.join(OUT, name)
+    img.convert('RGB').save(path, quality=90, optimize=True, progressive=True)
+    print('wrote', os.path.relpath(path, ROOT), '%.0f KB' % (os.path.getsize(path) / 1024))
 
-    out = []
-    for t in range(ticks):
-        frame = base.copy()
-        d = ImageDraw.Draw(frame)
-        for frames, x0, k, flying, name in sorted(marchers, key=lambda m: m[3]):
-            x = (x0 - k * span * t / ticks) % span - margin
-            sprite = frames[int((t % 8) / 8 * len(frames)) % len(frames)]
-            factor = 3 if sprite.width <= 32 else 2.5
-            big = scale(sprite, factor)
-            if flying:
-                bob = int(6 * (1 if (t // 4) % 2 else -1))
-                d.ellipse((x - 20, ground_y - 6, x + 20, ground_y + 4), fill=(0, 0, 0, 90))
-                frame.alpha_composite(big, (int(x - big.width / 2), 70 + bob)) if -big.width < x < w + big.width else None
-            else:
-                d.ellipse((x - big.width * 0.35, ground_y - 8, x + big.width * 0.35, ground_y + 6), fill=(0, 0, 0, 110))
-                if -big.width < x < w + big.width:
-                    frame.alpha_composite(big, (int(x - big.width / 2), int(ground_y - big.height + 8)))
-        frame = vignette(frame, 0.45)
-        d = ImageDraw.Draw(frame)
-        text(d, (24, 24), 'WAVE INCOMING', 16, (255, 110, 100))
-        out.append(frame)
-    save_gif(out, os.path.join(OUT, 'invasion.gif'), 85)
+
+def make_stills():
+    for name, out in [('card-draft', 'card-draft.jpg'), ('reclaimers-intel', 'reclaimers-intel.jpg'),
+                      ('act1-stage-map', 'campaign-map.jpg')]:
+        img = shot(name)
+        if img is not None:
+            save_jpg(img, out)
+
+
+def caption_bar(img, number, name):
+    """A small stage tag in the corner, in the game's own font."""
+    d = ImageDraw.Draw(img, 'RGBA')
+    w = img.width
+    d.rectangle((0, img.height - 44, w, img.height), fill=(6, 10, 10, 200))
+    d.rectangle((0, img.height - 44, 6, img.height), fill=GREEN + (255,))
+    text(d, (22, img.height - 33), number, 9, GOLD, shadow=False)
+    text(d, (22, img.height - 17), name.upper(), 12, WHITE, shadow=False)
+
+
+def make_gameplay():
+    """A slideshow of real in-game screenshots (preparation HUD, then two waves in progress), crossfading."""
+    slides = [('prep-the-pale', 'STAGE 06', 'The Pale'),
+              ('wave-blackwater-facilities', 'STAGE 01', 'Blackwater Facilities'),
+              ('wave-nerc-works-plant', 'STAGE 04', 'NERC Works Plant')]
+    w, h = 800, 450
+    images = []
+    for name, number, title in slides:
+        img = shot(name, w, h)
+        if img is None:
+            print('skipping gameplay.gif: missing', name)
+            return
+        caption_bar(img, number, title)
+        images.append(img)
+
+    hold_ms, fade_ms, fade_steps = 2600, 80, 4
+    frames, durations = [], []
+    for i, img in enumerate(images):
+        frames.append(img)
+        durations.append(hold_ms)
+        nxt = images[(i + 1) % len(images)]
+        for k in range(1, fade_steps + 1):
+            frames.append(Image.blend(img, nxt, k / (fade_steps + 1)))
+            durations.append(fade_ms)
+    out = [f.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG) for f in frames]
+    path = os.path.join(OUT, 'gameplay.gif')
+    out[0].save(path, save_all=True, append_images=out[1:], duration=durations, loop=0, disposal=1, optimize=False)
+    print('wrote', os.path.relpath(path, ROOT), '%.0f KB' % (os.path.getsize(path) / 1024))
 
 
 def make_stages():
-    stages = [
-        ('Level 1/level1 complete.png', 'STAGE 01', 'Blackwater Facilities', 'Mist and rain'),
-        ('Level 2/level2 complete.png', 'STAGE 02', 'Milestone 9', 'Scrap thrown across the field'),
-        ('Level 3/Level3 Complete.png', 'STAGE 03', 'Railyard Drain', 'Sandstorm'),
-        ('Level 4/Level 4 Complete.png', 'STAGE 04', 'NERC Works Plant', 'Factory heat'),
-        ('Level 5/Level 5 complete.png', 'STAGE 05', 'New Calder Basin', 'Highway traffic'),
-        ('Level 6/level 6 complete.png', 'STAGE 06', 'The Pale', 'Acid rain'),
-    ]
-    tw, th, gap = 416, 270, 12
-    w, h = tw * 3 + gap * 4, th * 2 + gap * 3
-    img = Image.new('RGBA', (w, h), BG)
+    """One real in-game frame per stage, side by side. Stages without a screenshot are left out."""
+    stages = [('wave-blackwater-facilities', 'STAGE 01', 'Blackwater Facilities', 'Mist and rain'),
+              ('wave-nerc-works-plant', 'STAGE 04', 'NERC Works Plant', 'Factory heat'),
+              ('prep-the-pale', 'STAGE 06', 'The Pale', 'Acid rain')]
+    tiles = [(shot(n, 640, 360), num, name, hazard) for n, num, name, hazard in stages]
+    tiles = [t for t in tiles if t[0] is not None]
+    if not tiles:
+        return
+    tw, th, gap, strip = 640, 360, 10, 74
+    w = tw * len(tiles) + gap * (len(tiles) + 1)
+    h = th + strip + gap * 2
+    img = Image.new('RGB', (w, h), BG)
     d = ImageDraw.Draw(img)
-    for i, (rel, num, name, hazard) in enumerate(stages):
-        x = gap + (i % 3) * (tw + gap)
-        y = gap + (i // 3) * (th + gap)
-        art = cover(load(os.path.join(ART, 'Levels', rel.replace('/', os.sep))), tw, th)
-        img.alpha_composite(art, (x, y))
-        d.rectangle((x, y + th - 66, x + tw, y + th), fill=(8, 10, 14, 215))
-        d = ImageDraw.Draw(img)
-        text(d, (x + 12, y + th - 58), num, 9, GOLD, shadow=False)
-        text(d, (x + 12, y + th - 40), name.upper(), 12, WHITE, shadow=False)
-        text(d, (x + 12, y + th - 18), hazard.upper(), 8, GREEN, shadow=False)
-        d.rectangle((x, y, x + tw - 1, y + th - 1), outline=(70, 78, 92))
-    save_png(img, os.path.join(OUT, 'stages.png'))
+    for i, (art, num, name, hazard) in enumerate(tiles):
+        x = gap + i * (tw + gap)
+        img.paste(art, (x, gap))
+        d.rectangle((x - 1, gap - 1, x + tw, gap + th), outline=(70, 78, 92))
+        text(d, (x + 8, gap + th + 12), num, 9, GOLD, shadow=False)
+        text(d, (x + 8, gap + th + 30), name.upper(), 13, WHITE, shadow=False)
+        text(d, (x + 8, gap + th + 52), hazard.upper(), 8, GREEN, shadow=False)
+    save_jpg(img, 'stages.jpg')
 
 
 def main():
@@ -363,10 +389,9 @@ def main():
     make_hero()
     make_roster()
     make_bestiary()
-    make_invasion()
+    make_stills()
+    make_gameplay()
     make_stages()
-    shutil.copyfile(os.path.join(ART, 'Levels', 'Act 1 Stage Selector Map.png'), os.path.join(OUT, 'campaign-map.png'))
-    print('copied campaign-map.png')
 
 
 if __name__ == '__main__':
