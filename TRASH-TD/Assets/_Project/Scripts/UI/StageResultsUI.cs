@@ -14,11 +14,10 @@ using static TrashTD.UI.UiKit;
 namespace TrashTD.UI
 {
     /// <summary>
-    /// Stage results as a "mission debrief" card in the terminal style (GDD 1.4.6 & 1.9).
-    /// Victory: STAGE CLEARED, three stars that stamp in with their rule (CLEARED / LIVES 50%+ / NO LEAKS), a scan
-    /// sweep and pixel sparks. Defeat: SIGNAL LOST in red with static and glitching, plus an after-action report
-    /// (wave reached, hostiles still in play, top leaker). Buttons: NEXT STAGE (victory, when there is one) /
-    /// RETRY / STAGE SELECT. Built in code on its own canvas; runs on unscaled time (the game is stopped).
+    /// Stage results (GDD 1.4.6 & 1.9). Victory is a "mission debrief" card in the terminal style: STAGE CLEARED, three
+    /// stars that stamp in with their rule (CLEARED / LIVES 50%+ / NO LEAKS), a scan sweep and pixel sparks, with the buttons
+    /// NEXT STAGE (when there is one) / RETRY / STAGE SELECT. Defeat is the full-screen <see cref="SignalLostScreen"/>,
+    /// which this class creates and shows. Built in code on its own canvas; runs on unscaled time (the game is stopped).
     /// Any click or key during the intro skips to the end; ENTER presses the highlighted button, R retries.
     /// </summary>
     public class StageResultsUI : MonoBehaviour
@@ -30,12 +29,6 @@ namespace TrashTD.UI
         private static readonly Color VictoryHeader = new Color(0.030f, 0.090f, 0.055f, 1f);
         private static readonly Color VictoryPanel = new Color(0.010f, 0.028f, 0.018f, 1f);
         private static readonly Color VictoryButton = new Color(0.035f, 0.090f, 0.060f, 1f);
-        private static readonly Color DefeatAccent = new Color(0.95f, 0.33f, 0.36f, 1f);
-        private static readonly Color DefeatBright = new Color(1f, 0.55f, 0.50f, 1f);
-        private static readonly Color DefeatCard = new Color(0.045f, 0.014f, 0.016f, 0.98f);
-        private static readonly Color DefeatHeader = new Color(0.10f, 0.030f, 0.034f, 1f);
-        private static readonly Color DefeatPanel = new Color(0.030f, 0.008f, 0.010f, 1f);
-        private static readonly Color DefeatButton = new Color(0.10f, 0.035f, 0.035f, 1f);
         private static readonly Color StarGold = new Color(1f, 0.82f, 0.30f, 1f);
         private static readonly Color StarOff = new Color(1f, 1f, 1f, 0.14f);
         private static readonly Color LabelDim = new Color(0.62f, 0.68f, 0.72f, 1f);
@@ -84,10 +77,8 @@ namespace TrashTD.UI
         private Text headerTitle;
         private Text headerStage;
         private Text titleText;
-        private Text titleGhost;
         private Text subtitleText;
         private Image ruleImage;
-        private RawImage noiseImage;
         private Image sweepImage;
         private Image panelImage;
         private Outline panelOutline;
@@ -96,9 +87,6 @@ namespace TrashTD.UI
         private readonly Image[] starPills = new Image[3];
         private readonly Outline[] starPillOutlines = new Outline[3];
         private readonly Text[] starLabels = new Text[3];
-        private RectTransform insightRoot;
-        private Text insightHeader;
-        private Text insightText;
         private Button nextButton;
         private Button retryButton;
         private Button selectButton;
@@ -108,19 +96,16 @@ namespace TrashTD.UI
         private RectTransform sparksRoot;
         private readonly List<Spark> sparks = new List<Spark>();
 
-        // --- Leaks per enemy type (for the defeat report), counted while the stage runs ---
-        private readonly Dictionary<string, int> leaksByEnemy = new Dictionary<string, int>();
-        private EnemyManager trackedEnemyManager;
+        private SignalLostScreen signalLost;
+        private Transform canvasRoot;
 
         // --- Result state ---
-        private bool isVictory;
         private int starCount;
         private StageData nextStage;
         private string fullTitle = string.Empty;
         private Coroutine showRoutine;
         private bool skipRequested;
         private bool introDone;
-        private float glitchTimer;
         private readonly bool[] starStamped = new bool[3];
 
         private void Awake()
@@ -136,9 +121,6 @@ namespace TrashTD.UI
                 GameManager.Instance.OnStageVictory += ShowVictory;
                 GameManager.Instance.OnStageDefeat += ShowDefeat;
             }
-
-            trackedEnemyManager = EnemyManager.Instance;
-            if (trackedEnemyManager != null) trackedEnemyManager.OnEnemyReachedExit += HandleEnemyLeaked;
         }
 
         private void OnDestroy()
@@ -148,37 +130,29 @@ namespace TrashTD.UI
                 GameManager.Instance.OnStageVictory -= ShowVictory;
                 GameManager.Instance.OnStageDefeat -= ShowDefeat;
             }
-
-            if (trackedEnemyManager != null) trackedEnemyManager.OnEnemyReachedExit -= HandleEnemyLeaked;
-        }
-
-        private void HandleEnemyLeaked(EnemyBase enemy)
-        {
-            string enemyName = enemy != null && enemy.Data != null ? enemy.Data.enemyName : "UNKNOWN";
-            leaksByEnemy.TryGetValue(enemyName, out int count);
-            leaksByEnemy[enemyName] = count + 1;
         }
 
         // ─────────────────────────────────────────────────────
         //  Show
         // ─────────────────────────────────────────────────────
 
-        public void ShowVictory(int stars) => ShowResults(true, Mathf.Clamp(stars, 1, 3));
+        public void ShowVictory(int stars) => ShowResults(Mathf.Clamp(stars, 1, 3));
 
-        public void ShowDefeat() => ShowResults(false, 0);
-
-        private void ShowResults(bool victory, int stars)
+        /// <summary>Defeat is the full-screen SIGNAL LOST (see <see cref="SignalLostScreen"/>), not a card.</summary>
+        public void ShowDefeat()
         {
-            isVictory = victory;
+            if (signalLost == null) signalLost = SignalLostScreen.Create(canvasRoot, OnRetryClicked, OnStageSelectClicked);
+            signalLost.Show();
+        }
+
+        private void ShowResults(int stars)
+        {
             starCount = stars;
             GameManager manager = GameManager.Instance;
             // The tutorial's victory waits for Coalesce's outro; TutorialDirector shows it when it's over
-            if (victory && manager != null && manager.IsTutorial && TutorialDirector.Instance != null && !TutorialDirector.Instance.IsFinished) return;
+            if (manager != null && manager.IsTutorial && TutorialDirector.Instance != null && !TutorialDirector.Instance.IsFinished) return;
 
-            WaveManager waveManager = FindAnyObjectByType<WaveManager>();
             StageData stage = manager != null ? manager.CurrentStage : null;
-
-            ApplyTheme();
 
             // Header: MISSION DEBRIEF | STAGE 03 // RAILYARD DRAIN // HARD
             string mapName = stage != null && !string.IsNullOrEmpty(stage.mapName) ? stage.mapName.ToUpperInvariant() : "UNKNOWN SECTOR";
@@ -192,16 +166,11 @@ namespace TrashTD.UI
                 : (stageNumber > 0 ? TrashTD.Core.GameLoop.ActCatalog.FormatStageLabel(stage.stageId) + " // " : string.Empty) + $"{mapName} // <color={difficultyColor}>{difficulty}</color>";
 
             // Title + subtitle
-            fullTitle = victory ? "STAGE CLEARED" : "SIGNAL LOST";
+            fullTitle = "STAGE CLEARED";
             titleText.text = string.Empty;
-            titleGhost.text = string.Empty;
-            bool timedOut = !victory && stage != null && stage.timeLimit > 0f && manager != null
-                && manager.ElapsedTime >= stage.timeLimit && manager.CurrentLifePoints > 0;
-            subtitleText.text = victory ? $"{mapName} SECURED" : timedOut ? "MISSION FAILED  -  TIME LIMIT REACHED" : "MISSION FAILED  -  ALL LIVES LOST";
+            subtitleText.text = $"{mapName} SECURED";
 
-            // Stars (victory) or after-action report (defeat), in the same framed panel
-            starsRoot.gameObject.SetActive(victory);
-            insightRoot.gameObject.SetActive(!victory);
+            // Stars in the framed panel
             for (int i = 0; i < 3; i++)
             {
                 starStamped[i] = false;
@@ -211,22 +180,8 @@ namespace TrashTD.UI
                 starPillOutlines[i].effectColor = new Color(0f, 0f, 0f, 0f);
             }
 
-            if (!victory)
-            {
-                int totalWaves = waveManager != null ? waveManager.TotalWaves : 0;
-                int waveIndex = manager != null ? manager.GetCurrentWaveIndex() : 0;
-                int reached = totalWaves > 0 ? Mathf.Clamp(waveIndex + 1, 1, totalWaves) : waveIndex + 1;
-                int inPlay = (EnemyManager.Instance != null ? EnemyManager.Instance.ActiveEnemyCount : 0)
-                    + (waveManager != null ? waveManager.PendingSpawnCount : 0);
-                string topLeaker = GetTopLeaker(out int topLeaks);
-                insightText.text =
-                    $"> REACHED WAVE {reached:00}" + (totalWaves > 0 ? $" / {totalWaves:00}" : string.Empty) + "\n" +
-                    $"> {inPlay} HOSTILES STILL IN PLAY\n" +
-                    (topLeaks > 0 ? $"> MOST LEAKS: {topLeaker.ToUpperInvariant()} ({topLeaks})" : "> NO LEAKS RECORDED");
-            }
-
             // Buttons: NEXT STAGE (victory, if any) / RETRY / STAGE SELECT
-            nextStage = victory ? FindNextStage(stage) : null;
+            nextStage = FindNextStage(stage);
             // NEXT STAGE keeps the difficulty, so it only shows when that difficulty is open there (StageProgress)
             if (nextStage != null && manager != null && !StageProgress.IsUnlocked(nextStage.stageId, manager.CurrentDifficulty)) nextStage = null;
             activeButtons.Clear();
@@ -234,7 +189,7 @@ namespace TrashTD.UI
             activeButtons.Add(retryButton);
             activeButtons.Add(selectButton);
             nextButton.gameObject.SetActive(nextStage != null);
-            primaryButton = victory ? (nextStage != null ? nextButton : selectButton) : retryButton;
+            primaryButton = nextStage != null ? nextButton : selectButton;
             LayoutButtons();
             hintText.text = "[ENTER] " + ButtonLabel(primaryButton) + "      [R] RETRY";
 
@@ -252,28 +207,22 @@ namespace TrashTD.UI
             return "STAGE SELECT";
         }
 
-        private Color Accent => isVictory ? VictoryAccent : DefeatAccent;
-        private Color Bright => isVictory ? VictoryBright : DefeatBright;
-
         private void ApplyTheme()
         {
-            Color accent = Accent;
-            Color bright = Bright;
+            Color accent = VictoryAccent;
+            Color bright = VictoryBright;
 
-            cardImage.color = isVictory ? VictoryCard : DefeatCard;
+            cardImage.color = VictoryCard;
             cardOutline.effectColor = new Color(accent.r, accent.g, accent.b, 0.55f);
-            headerImage.color = isVictory ? VictoryHeader : DefeatHeader;
+            headerImage.color = VictoryHeader;
             headerLine.color = new Color(accent.r, accent.g, accent.b, 0.55f);
             headerDot.color = bright;
             foreach (Image bracket in brackets) bracket.color = bright;
             headerTitle.color = bright;
             titleText.color = bright;
             ruleImage.color = new Color(accent.r, accent.g, accent.b, 0.7f);
-            panelImage.color = isVictory ? VictoryPanel : DefeatPanel;
+            panelImage.color = VictoryPanel;
             panelOutline.effectColor = new Color(accent.r, accent.g, accent.b, 0.3f);
-            insightHeader.color = accent;
-            noiseImage.gameObject.SetActive(!isVictory);
-            sweepImage.gameObject.SetActive(isVictory);
             sweepImage.color = new Color(bright.r, bright.g, bright.b, 0f);
 
             foreach (Button button in new[] { nextButton, retryButton, selectButton })
@@ -281,21 +230,6 @@ namespace TrashTD.UI
                 MenuButtonFeedback feedback = button.GetComponent<MenuButtonFeedback>();
                 feedback.glowColor = new Color(bright.r, bright.g, bright.b, 0.9f);
             }
-        }
-
-        private string GetTopLeaker(out int leaks)
-        {
-            string top = string.Empty;
-            leaks = 0;
-            foreach (KeyValuePair<string, int> pair in leaksByEnemy)
-            {
-                if (pair.Value > leaks)
-                {
-                    leaks = pair.Value;
-                    top = pair.Key;
-                }
-            }
-            return top;
         }
 
         private static int GetStageNumber(StageData stage) => stage != null ? StageProgress.GetStageNumber(stage.stageId) : 0;
@@ -314,9 +248,9 @@ namespace TrashTD.UI
         //  Animation (unscaled time; a click or key skips to the end)
         // ─────────────────────────────────────────────────────
 
-        private float PanelStart => isVictory ? 1.0f : 0.95f;
-        private float ButtonsStart => isVictory ? 2.05f : 1.45f;
-        private float EndTime => ButtonsStart + 0.45f;
+        private const float PanelStart = 1.0f;
+        private const float ButtonsStart = 2.05f;
+        private const float EndTime = ButtonsStart + 0.45f;
 
         private IEnumerator ShowRoutine()
         {
@@ -355,7 +289,6 @@ namespace TrashTD.UI
             if (titleText.text != shown)
             {
                 titleText.text = shown;
-                titleGhost.text = shown;
                 if (chars > 0 && chars < fullTitle.Length) PlaySfx(SfxId.UiHover, 0.35f, 1.4f);
             }
 
@@ -367,52 +300,38 @@ namespace TrashTD.UI
             float panelK = Mathf.Clamp01((t - PanelStart * 0.85f) / 0.3f);
             panelImage.color = new Color(panelImage.color.r, panelImage.color.g, panelImage.color.b, panelK);
 
-            if (isVictory)
+            // Scan line sweeps down the card
+            float sweepK = Mathf.Clamp01((t - 0.2f) / 0.7f);
+            sweepImage.rectTransform.anchoredPosition = new Vector2(0f, -Mathf.Lerp(HeaderHeight, CardHeight - 6f, EaseInOut(sweepK)));
+            Color s = sweepImage.color;
+            s.a = sweepK > 0f && sweepK < 1f ? 0.55f : 0f;
+            sweepImage.color = s;
+
+            // Stars stamp in one by one, each with its rule pill
+            for (int i = 0; i < 3; i++)
             {
-                // Scan line sweeps down the card
-                float sweepK = Mathf.Clamp01((t - 0.2f) / 0.7f);
-                sweepImage.rectTransform.anchoredPosition = new Vector2(0f, -Mathf.Lerp(HeaderHeight, CardHeight - 6f, EaseInOut(sweepK)));
-                Color s = sweepImage.color;
-                s.a = sweepK > 0f && sweepK < 1f ? 0.55f : 0f;
-                sweepImage.color = s;
+                float start = PanelStart + 0.1f + i * 0.3f;
+                float k = Mathf.Clamp01((t - start) / 0.25f);
+                bool met = i < starCount;
+                Color starColor = met ? StarGold : StarOff;
+                starImages[i].color = new Color(starColor.r, starColor.g, starColor.b, starColor.a * k);
+                starImages[i].rectTransform.localScale = Vector3.one * Mathf.Lerp(2.4f, 1f, EaseOutBack(k));
 
-                // Stars stamp in one by one, each with its rule pill
-                for (int i = 0; i < 3; i++)
+                Color pillLine = met ? StarGold : LabelDim;
+                starPills[i].color = new Color(0f, 0f, 0f, 0.35f * k);
+                starPillOutlines[i].effectColor = new Color(pillLine.r, pillLine.g, pillLine.b, (met ? 0.8f : 0.25f) * k);
+                Color labelColor = met ? StarGold : LabelDim;
+                starLabels[i].color = new Color(labelColor.r, labelColor.g, labelColor.b, (met ? 1f : 0.5f) * k);
+
+                if (k > 0f && !starStamped[i])
                 {
-                    float start = PanelStart + 0.1f + i * 0.3f;
-                    float k = Mathf.Clamp01((t - start) / 0.25f);
-                    bool met = i < starCount;
-                    Color starColor = met ? StarGold : StarOff;
-                    starImages[i].color = new Color(starColor.r, starColor.g, starColor.b, starColor.a * k);
-                    starImages[i].rectTransform.localScale = Vector3.one * Mathf.Lerp(2.4f, 1f, EaseOutBack(k));
-
-                    Color pillLine = met ? StarGold : LabelDim;
-                    starPills[i].color = new Color(0f, 0f, 0f, 0.35f * k);
-                    starPillOutlines[i].effectColor = new Color(pillLine.r, pillLine.g, pillLine.b, (met ? 0.8f : 0.25f) * k);
-                    Color labelColor = met ? StarGold : LabelDim;
-                    starLabels[i].color = new Color(labelColor.r, labelColor.g, labelColor.b, (met ? 1f : 0.5f) * k);
-
-                    if (k > 0f && !starStamped[i])
+                    starStamped[i] = true;
+                    if (!skipRequested)
                     {
-                        starStamped[i] = true;
-                        if (!skipRequested)
-                        {
-                            PlaySfx(met ? SfxId.UiConfirm : SfxId.UiClick, met ? 0.9f : 0.5f, met ? 1f + 0.12f * i : 0.7f);
-                            if (met) BurstSparks(starImages[i].rectTransform.position, StarGold, 14);
-                        }
+                        PlaySfx(met ? SfxId.UiConfirm : SfxId.UiClick, met ? 0.9f : 0.5f, met ? 1f + 0.12f * i : 0.7f);
+                        if (met) BurstSparks(starImages[i].rectTransform.position, StarGold, 14);
                     }
                 }
-            }
-            else
-            {
-                // Static floods in, then settles to a faint crawl (Update keeps it moving)
-                float noise = Mathf.Lerp(0.6f, 0.1f, Mathf.Clamp01((t - 0.15f) / 0.9f));
-                noiseImage.color = new Color(1f, 1f, 1f, noise);
-
-                float insightK = Mathf.Clamp01((t - PanelStart) / 0.35f);
-                insightText.color = new Color(BodyText.r, BodyText.g, BodyText.b, insightK);
-                Color accent = Accent;
-                insightHeader.color = new Color(accent.r, accent.g, accent.b, insightK);
             }
 
             // Buttons rise in
@@ -435,32 +354,9 @@ namespace TrashTD.UI
             UpdateSparks(dt);
 
             // Header status dot blinks
-            Color bright = Bright;
+            Color bright = VictoryBright;
             headerDot.color = new Color(bright.r, bright.g, bright.b, Mathf.Repeat(Time.unscaledTime * 1.5f, 1f) < 0.6f ? 1f : 0.25f);
-
-            if (!isVictory)
-            {
-                // Static crawl and recurring glitch bursts on the title
-                Rect uv = noiseImage.uvRect;
-                uv.x = Random.value;
-                uv.y = Random.value;
-                noiseImage.uvRect = uv;
-                if (introDone) noiseImage.color = new Color(1f, 1f, 1f, 0.08f + Random.value * 0.05f);
-
-                glitchTimer -= dt;
-                bool burst = glitchTimer < 0.12f;
-                if (glitchTimer <= 0f) glitchTimer = Random.Range(1.4f, 3.2f);
-                bool glitching = burst || !introDone;
-                Vector2 jitter = glitching ? new Vector2(Random.Range(-7f, 7f), Random.Range(-2f, 2f)) : Vector2.zero;
-                titleText.rectTransform.anchoredPosition = new Vector2(jitter.x * 0.4f, -TitleCenterY + jitter.y);
-                titleGhost.rectTransform.anchoredPosition = new Vector2(-jitter.x - 4f, -TitleCenterY + 2f);
-                titleGhost.color = new Color(0.3f, 0.95f, 1f, glitching ? 0.6f : 0.18f);
-            }
-            else
-            {
-                titleText.rectTransform.anchoredPosition = new Vector2(0f, -TitleCenterY);
-                titleGhost.color = new Color(0f, 0f, 0f, 0f);
-            }
+            titleText.rectTransform.anchoredPosition = new Vector2(0f, -TitleCenterY);
 
             if (primaryButton != null && introDone)
             {
@@ -599,6 +495,7 @@ namespace TrashTD.UI
         private void BuildUI()
         {
             var canvasObject = new GameObject("StageResultsCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            canvasRoot = canvasObject.transform;
             Canvas canvas = canvasObject.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 300;
@@ -626,14 +523,7 @@ namespace TrashTD.UI
             cardOutline.effectDistance = new Vector2(2f, -2f);
             AddCornerBrackets(card, 28f, 3f, -8f);
 
-            // Static noise (defeat) and the scan sweep (victory), under the content
-            noiseImage = new GameObject("Static", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
-            noiseImage.transform.SetParent(card, false);
-            SetStretch(noiseImage.rectTransform);
-            noiseImage.texture = GetNoiseTexture();
-            noiseImage.uvRect = new Rect(0f, 0f, CardWidth / 128f, CardHeight / 128f);
-            noiseImage.raycastTarget = false;
-
+            // The scan sweep, under the content
             sweepImage = CreateImage(card, "ScanSweep", Color.clear);
             sweepImage.rectTransform.anchorMin = new Vector2(0f, 1f);
             sweepImage.rectTransform.anchorMax = new Vector2(1f, 1f);
@@ -655,9 +545,7 @@ namespace TrashTD.UI
             headerStage = CreateText(headerImage.rectTransform, string.Empty, 12, TextAnchor.MiddleRight, LabelDim);
             PlaceTopLeft(headerStage.rectTransform, CardWidth - ContentX - 520f, 0f, 520f, HeaderHeight);
 
-            // Title (+ cyan ghost for the defeat glitch), subtitle and a short accent rule
-            titleGhost = CreateText(card, string.Empty, 52, TextAnchor.MiddleCenter, Color.clear);
-            PlaceCentered(titleGhost.rectTransform, TitleCenterY, CardWidth, 66f);
+            // Title, subtitle and a short accent rule
             titleText = CreateText(card, string.Empty, 52, TextAnchor.MiddleCenter, VictoryBright);
             PlaceCentered(titleText.rectTransform, TitleCenterY, CardWidth, 66f);
             var titleShadow = titleText.gameObject.AddComponent<Shadow>();
@@ -668,7 +556,7 @@ namespace TrashTD.UI
             ruleImage = CreateImage(card, "Rule", VictoryAccent);
             PlaceCentered(ruleImage.rectTransform, RuleY, 160f, 2f);
 
-            // Framed panel shared by the stars (victory) and the after-action report (defeat)
+            // Framed panel holding the stars
             panelImage = CreateImage(card, "ResultPanel", VictoryPanel);
             PlaceTopLeft(panelImage.rectTransform, ContentX, PanelTop, ContentWidth, PanelHeight);
             panelOutline = panelImage.gameObject.AddComponent<Outline>();
@@ -700,15 +588,6 @@ namespace TrashTD.UI
                 starLabels[i] = label;
             }
 
-            insightRoot = CreateRect(panelImage.rectTransform, "AfterAction");
-            SetStretch(insightRoot);
-            insightHeader = CreateText(insightRoot, "// AFTER-ACTION REPORT", 12, TextAnchor.MiddleLeft, DefeatAccent);
-            PlaceTopLeft(insightHeader.rectTransform, 32f, 22f, ContentWidth - 64f, 22f);
-            insightText = CreateText(insightRoot, string.Empty, 14, TextAnchor.UpperLeft, BodyText);
-            insightText.lineSpacing = 1.6f;
-            insightText.verticalOverflow = VerticalWrapMode.Overflow;
-            PlaceTopLeft(insightText.rectTransform, 32f, 60f, ContentWidth - 64f, PanelHeight - 76f);
-
             // Buttons (laid out per result in LayoutButtons) and the key hint
             nextButton = CreateButton(card, "NextStageButton", "NEXT STAGE", OnNextClicked);
             retryButton = CreateButton(card, "RetryButton", "RETRY", OnRetryClicked);
@@ -719,6 +598,8 @@ namespace TrashTD.UI
 
             sparksRoot = CreateRect(root.transform, "Sparks");
             SetStretch(sparksRoot);
+
+            ApplyTheme();
         }
 
         /// <summary>
@@ -727,8 +608,8 @@ namespace TrashTD.UI
         /// </summary>
         private void LayoutButtons()
         {
-            Color accent = Accent;
-            Color idle = isVictory ? VictoryButton : DefeatButton;
+            Color accent = VictoryAccent;
+            Color idle = VictoryButton;
             int count = activeButtons.Count;
             float width = (ContentWidth - ButtonGap * (count - 1)) / count;
             for (int i = 0; i < count; i++)
@@ -790,29 +671,6 @@ namespace TrashTD.UI
             const float c3 = c1 + 1f;
             t = Mathf.Clamp01(t);
             return 1f + c3 * Mathf.Pow(t - 1f, 3f) + c1 * Mathf.Pow(t - 1f, 2f);
-        }
-
-        private static Texture2D noiseTexture;
-
-        private static Texture2D GetNoiseTexture()
-        {
-            if (noiseTexture != null) return noiseTexture;
-            const int size = 64;
-            noiseTexture = new Texture2D(size, size, TextureFormat.RGBA32, false)
-            {
-                filterMode = FilterMode.Point,
-                wrapMode = TextureWrapMode.Repeat
-            };
-            var pixels = new Color32[size * size];
-            var random = new System.Random(1337);
-            for (int i = 0; i < pixels.Length; i++)
-            {
-                byte v = (byte)random.Next(0, 256);
-                pixels[i] = new Color32(v, v, v, (byte)(random.Next(0, 3) == 0 ? 255 : 0));
-            }
-            noiseTexture.SetPixels32(pixels);
-            noiseTexture.Apply();
-            return noiseTexture;
         }
 
         private void AddCornerBrackets(RectTransform target, float length, float thickness, float inset, bool register = true)

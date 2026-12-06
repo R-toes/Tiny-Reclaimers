@@ -636,9 +636,8 @@ namespace TrashTD.UI
             Stretch(panelObject.GetComponent<RectTransform>());
             panelObject.GetComponent<Image>().color = new Color(0.01f, 0.012f, 0.02f, 0.86f);
 
-            // Centered card: the 256x256 pause menu panel art drawn at 2x, grown by one indicator row (see
-            // BuildPauseCardArt). Its header screen spans y 37..101 (title), a divider sits at y 103, and the body
-            // screen spans y 104..251 (buttons), with four indicator rows (LED on the left, a slot on the right).
+            // Centered card: the 256x256 pause menu panel art drawn at 2x, made taller by repeating a plain band (see
+            // BuildPauseCardArt). One screen holds the title block at the top and the four button rows under it.
             var card = new GameObject("PauseCard", typeof(RectTransform), typeof(Image));
             card.transform.SetParent(panelObject.transform, false);
             RectTransform cardRect = card.GetComponent<RectTransform>();
@@ -673,7 +672,7 @@ namespace TrashTD.UI
                     PausePx(side * (ruleInner + 18f), PauseSubtitleRowPx), new Vector2(0.5f, 1f), new Vector2(36f, 2f), new Vector2(0.5f, 0.5f));
             }
 
-            // Body screen: one row per indicator light, all the same width on the card's centre line.
+            // Button rows, all the same width on the card's centre line.
             // Row 2 is Retry plus the square Settings button (added by AudioSettingsUI in Awake, see PauseSettingsX).
             CreatePauseButtonLayout(card.transform, "ResumeButton", "RESUME", "icon_play",
                 ButtonContainerType.Primary, 0f, PauseRow1Px, PauseRowWidth);
@@ -686,7 +685,7 @@ namespace TrashTD.UI
             return panelObject;
         }
 
-        /// <summary>A pause button's layout: frame, icon and label, positioned on its indicator row. Wired by CreatePausePanel.</summary>
+        /// <summary>A pause button's layout: frame, icon and label, positioned on its row. Wired by CreatePausePanel.</summary>
         private static Button CreatePauseButtonLayout(Transform parent, string objectName, string label, string iconName,
             ButtonContainerType containerType, float x, float rowPx, float width)
         {
@@ -751,20 +750,23 @@ namespace TrashTD.UI
         private const float PauseArtPixels = 256f;
         private const float PauseCardScale = 2f;
 
-        // The card repeats one 34 px band of the art (y 146..180, holding one LED and one slot) below itself,
-        // so the body screen gets a fourth indicator row: 256 + 34 = 290 art px tall.
+        // The card repeats one 34 px band of the plain middle of the art (y 146..180) twice more below itself, so the
+        // screen is taller and the four buttons have room: 256 + 2 x 34 = 324 art px tall.
         private const float PauseBandTopPx = 146f;
         private const float PauseBandBottomPx = 180f;
-        private const float PauseCardHeightPx = PauseArtPixels + PauseBandBottomPx - PauseBandTopPx;
+        private const int PauseBandRepeats = 2;
+        private const float PauseBandHeightPx = PauseBandBottomPx - PauseBandTopPx;
+        private const float PauseCardHeightPx = PauseArtPixels + PauseBandRepeats * PauseBandHeightPx;
 
-        // Pause card layout. Rows are in art pixels from the top: the header block is centred in the header
-        // screen (y 37..101); the button rows sit on the body's indicator lights (y 129 / 163 / 197 / 231).
-        private const float PauseTitleRowPx = 58f;
-        private const float PauseSubtitleRowPx = 86f;
-        private const float PauseRow1Px = 129f;
-        private const float PauseRow2Px = 163f;
-        private const float PauseRow3Px = 197f;
-        private const float PauseRow4Px = 231f;
+        // Pause card layout. Rows are in art pixels from the top: the title block sits under the top hazard stripe,
+        // the four button rows are 38 px apart (a 28 px gap between buttons) and the last one clears the divider
+        // above the lights, which the repeated bands moved down to y 276.
+        private const float PauseTitleRowPx = 64f;
+        private const float PauseSubtitleRowPx = 92f;
+        private const float PauseRow1Px = 136f;
+        private const float PauseRow2Px = 174f;
+        private const float PauseRow3Px = 212f;
+        private const float PauseRow4Px = 250f;
         private const float PauseRowWidth = 324f;     // canvas units: clears the LEDs (x 40) and slots (x 214) evenly
         private const float PauseButtonHeight = 48f;  // 24 art px
         private const float PauseRowGap = 12f;
@@ -777,8 +779,8 @@ namespace TrashTD.UI
         private static Vector2 PausePx(float x, float yFromTop) => new Vector2(x, -yFromTop * PauseCardScale);
 
         /// <summary>
-        /// Draws the pause art on the card in three strips: art y 0..180, the 146..180 band again, then 180..256.
-        /// Returns false when the texture is missing.
+        /// Draws the pause art on the card: art y 0..180, the 146..180 band repeated <see cref="PauseBandRepeats"/> times,
+        /// then 180..256. Returns false when the texture is missing.
         /// </summary>
         private static bool BuildPauseCardArt(RectTransform card)
         {
@@ -788,9 +790,11 @@ namespace TrashTD.UI
 
             card.GetComponent<Image>().color = Color.clear;
             AddPauseArtStrip(card, texture, "PauseArtTop", 0f, PauseBandBottomPx, 0f);
-            AddPauseArtStrip(card, texture, "PauseArtBand", PauseBandTopPx, PauseBandBottomPx, PauseBandBottomPx);
+            for (int i = 0; i < PauseBandRepeats; i++)
+                AddPauseArtStrip(card, texture, i == 0 ? "PauseArtBand" : "PauseArtBand" + (i + 1), PauseBandTopPx, PauseBandBottomPx,
+                    PauseBandBottomPx + i * PauseBandHeightPx);
             AddPauseArtStrip(card, texture, "PauseArtBottom", PauseBandBottomPx, PauseArtPixels,
-                PauseBandBottomPx + PauseBandBottomPx - PauseBandTopPx);
+                PauseBandBottomPx + PauseBandRepeats * PauseBandHeightPx);
             return true;
         }
 

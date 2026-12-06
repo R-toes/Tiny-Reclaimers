@@ -412,7 +412,7 @@ namespace TrashTD.UI
                             StyleButton(button, ButtonContainerType.Secondary, new Color(0.4f, 1f, 0.65f, 1f), 1.04f);
                             ApplyPauseButtonLook(button, "INTEL", "icon_info");
                         },
-                        // Full-width row 3, on the card's extra indicator row
+                        // Full-width row 3, under Retry
                         rect => SetPosition(rect, PausePx(0f, PauseRow3Px), new Vector2(0.5f, 1f), new Vector2(PauseRowWidth, PauseButtonHeight), new Vector2(0.5f, 0.5f)));
                 }
             }

@@ -8,7 +8,7 @@ namespace TrashTD.UI
     /// repainted about 15 times a second: a wavy surface that never quite sits still, bubbles rising through the liquid, dark
     /// flecks drifting up, and a rock from side to side (<see cref="Slosh"/>) when a life is lost. The level it shows is set by
     /// <see cref="SetLevel"/>; the HUD eases that value, so the liquid drains smoothly. Uses the same three greens as the tube
-    /// art (UI/bars/tube_liquid) and unscaled time, so it keeps moving while the game is paused.
+    /// art (the old UI/bars/tube_liquid sprite) and unscaled time, so it keeps moving while the game is paused.
     ///
     /// The texture is upright (row 0 is the bottom of the tube, the column axis runs across it); the tube's own rotation turns
     /// it so the liquid fills from the left.
