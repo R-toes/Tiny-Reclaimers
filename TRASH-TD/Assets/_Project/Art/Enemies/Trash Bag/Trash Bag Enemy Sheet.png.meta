@@ -11,6 +11,9 @@ TextureImporter:
   - first:
       213: -4562411033135256672
     second: Trash Bag Enemy Sheet_2
+  - first:
+      213: -1752345420006312662
+    second: Trash Bag Enemy Sheet_3
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -186,6 +189,28 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: Trash Bag Enemy Sheet_3
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 0
+        width: 32
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 344a99202a4706cd0800000000000000
+      internalID: -1752345420006312662
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -205,6 +230,7 @@ TextureImporter:
       Trash Bag Enemy Sheet_0: -7898312646210637631
       Trash Bag Enemy Sheet_1: -335570222899557190
       Trash Bag Enemy Sheet_2: -4562411033135256672
+      Trash Bag Enemy Sheet_3: -1752345420006312662
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

@@ -21,11 +21,9 @@ namespace TrashTD.Enemies
             spriteRenderer = GetComponent<SpriteRenderer>();
             enemyBase = GetComponent<EnemyBase>();
 
-            if (frames == null || frames.Length != 3 ||
-                frames[0] == null || frames[1] == null || frames[2] == null ||
-                frameDuration <= 0f)
+            if (!HasValidFrames(frames) || frameDuration <= 0f)
             {
-                Debug.LogError($"{nameof(GruntSpriteAnimation)} requires three sprites and a positive frame duration.", this);
+                Debug.LogError($"{nameof(GruntSpriteAnimation)} requires at least two sprites (none missing) and a positive frame duration.", this);
                 enabled = false;
                 return;
             }
@@ -33,6 +31,15 @@ namespace TrashTD.Enemies
             currentFrame = 0;
             frameTimer = 0f;
             spriteRenderer.sprite = frames[currentFrame];
+        }
+
+        /// <summary>Any number of frames from two up: the Sludge Grunt sheet has four.</summary>
+        internal static bool HasValidFrames(Sprite[] frames)
+        {
+            if (frames == null || frames.Length < 2) return false;
+            for (int i = 0; i < frames.Length; i++)
+                if (frames[i] == null) return false;
+            return true;
         }
 
         private void Update()

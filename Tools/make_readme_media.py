@@ -80,7 +80,7 @@ OPERATORS = {
 
 # name: (file under Art/Enemies, frame width, frame height, frames, row, flying)
 ENEMIES = [
-    ('Trash Bag', 'Trash Bag/Trash Bag Enemy Sheet.png', 32, 32, 3, 0, False),
+    ('Trash Bag', 'Trash Bag/Trash Bag Enemy Sheet.png', 32, 32, 4, 0, False),
     ('Drum Rat', 'Drum Rat/Drum Rat Sheet.png', 32, 32, 3, 0, False),
     ('Robozombie', 'Robozombie/Robozombie Grunt Sheet.png', 32, 32, 8, 0, False),
     ('Sand Plastic', 'Sand Plastic/Sand Plastic Enemy Sheet.png', 32, 32, 8, 0, False),
