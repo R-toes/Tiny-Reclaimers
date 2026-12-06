@@ -1229,6 +1229,14 @@ Deploying and retreating an operator have their own effects, built in code with 
 - **Cost:** sprites are read through the GPU once and cached (`Cache`, up to 64 sprites), because the same few enemy sprites spawn over and over. No effect outside play mode, with a null graphics device, or if the sprite cannot be read. Scaled time, so it follows game speed and freezes while paused.
 - **Not yet watched in Play mode.** The red, the timings and the sparkle count are untuned; the walk animation differs from the frozen frame, so a stray bright pixel can stick out at the edge for a moment. Enemies built from several sprites (a main body plus parts) only get the overlay on the main body. `EnemySpawnInFxTests` check the duration, the body choice, that nothing is created in edit mode and that `SpawnEnemy` still spawns an enemy.
 
+### Lives tube liquid (2026-12-06)
+
+The green liquid in the top bar's lives tube is `LiquidTubeFill` (`Scripts/UI`), a `RawImage` that shows a 14x49 texture (one texel per art pixel of the tube's channel) repainted about 15 times a second, in the same three greens as the old `UI/bars/tube_liquid` art. Before, the level was a tiled sprite that grew in whole pixels, which read as a bar.
+- **What moves:** a wavy surface (two sine waves, a bright 2-row meniscus that follows it), bubbles rising and popping at the surface, dark flecks drifting up the body, a harder ripple while the level is falling, and a side-to-side rock (`Slosh`) when a life is lost (`OnLifeLost`; harder on the last life). The wave never fully stops, so the tube always looks alive.
+- **Wiring:** `CreateLivesTube` builds the `Liquid` child as a `RawImage` over the whole channel; `ApplyLivesLiquid` only calls `SetLevel`. The HUD still eases `livesDisplayed` toward the real value, so draining is smooth. Runs on unscaled time, so it keeps moving while the game is paused.
+- **Unused art:** `UI/bars/tube_liquid.png` and `tube_surface.png` are no longer loaded; `tube_frame.png` still is. They can be deleted once the new look is approved.
+- **Not yet watched in Play mode.** The wobble size, bubble count and rock strength are untuned guesses (checked only by a preview render and `LiquidTubeFillTests`, which cover the shape maths: empty, full, half, no holes, tilt, never outside the tube).
+
 ## Android (touch) version (2026-11-20)
 
 The same landscape game runs on Android phones and tablets; touch replaces the mouse and keyboard. **It has only been compiled and tested with simulated input so far (no phone, and no Android Build Support installed on the dev machines): treat a first run on a real phone as untested.**

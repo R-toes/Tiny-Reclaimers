@@ -267,7 +267,7 @@ namespace TrashTD.UI
         private RectTransform livesTubeRect;
         private Image livesTubeFrame;
         private RectTransform livesLiquidRect;
-        private GameObject livesSurface;
+        private LiquidTubeFill livesLiquid;
         private Image dangerFlashImage;
         private SurveillanceOverlayUI surveillanceOverlay;
         private Image topBarBgAnimImage;

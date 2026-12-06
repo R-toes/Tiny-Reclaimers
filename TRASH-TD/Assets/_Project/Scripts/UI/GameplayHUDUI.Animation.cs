@@ -74,6 +74,7 @@ namespace TrashTD.UI
             dangerFlashTime = 0f;
             lifeFlashTime = 0f;
             Punch(livesTubeRect);
+            if (livesLiquid != null) livesLiquid.Slosh(gameManager != null && gameManager.CurrentLifePoints <= 0 ? 1.4f : 1f);
             PlaySfx(lifeLostClip, 1f);
 
             // Screen shake (harder on the last life) and feed interference on the surveillance overlay

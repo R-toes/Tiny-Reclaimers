@@ -630,56 +630,18 @@ namespace TrashTD.UI
             if (frameSprite != null) livesTubeFrame.sprite = frameSprite;
             else livesTubeFrame.color = new Color(0.1f, 0.12f, 0.15f, 1f);
 
-            var liquid = new GameObject("Liquid", typeof(RectTransform), typeof(Image));
+            // The liquid is a small texture repainted by LiquidTubeFill (wavy surface, bubbles, slosh), covering the whole channel
+            var liquid = new GameObject("Liquid", typeof(RectTransform), typeof(RawImage));
             liquid.transform.SetParent(root.transform, false);
             livesLiquidRect = liquid.GetComponent<RectTransform>();
             SetPosition(livesLiquidRect, new Vector2(TubeInnerX, TubeInnerBottom) * LivesTubePixelScale, Vector2.zero,
                 new Vector2(TubeInnerWidth, TubeInnerHeight) * LivesTubePixelScale, Vector2.zero);
-            Image liquidImage = liquid.GetComponent<Image>();
-            liquidImage.raycastTarget = false;
-            Sprite liquidSprite = LoadWholeTextureSprite("UI/bars/tube_liquid");
-            if (liquidSprite != null)
-            {
-                liquidImage.sprite = liquidSprite;
-                liquidImage.type = Image.Type.Tiled;
-                liquidImage.pixelsPerUnitMultiplier = 1f / LivesTubePixelScale;
-            }
-            else
-            {
-                liquidImage.color = LifeColor;
-            }
-
-            // Bright meniscus on the liquid's leading edge
-            livesSurface = new GameObject("Surface", typeof(RectTransform), typeof(Image));
-            livesSurface.transform.SetParent(liquid.transform, false);
-            var surfaceRect = livesSurface.GetComponent<RectTransform>();
-            surfaceRect.anchorMin = new Vector2(0f, 1f);
-            surfaceRect.anchorMax = new Vector2(1f, 1f);
-            surfaceRect.pivot = new Vector2(0.5f, 1f);
-            surfaceRect.sizeDelta = new Vector2(0f, 3f * LivesTubePixelScale);
-            surfaceRect.anchoredPosition = Vector2.zero;
-            Image surfaceImage = livesSurface.GetComponent<Image>();
-            surfaceImage.raycastTarget = false;
-            Sprite surfaceSprite = LoadWholeTextureSprite("UI/bars/tube_surface");
-            if (surfaceSprite != null)
-            {
-                surfaceImage.sprite = surfaceSprite;
-            }
-            else
-            {
-                Destroy(livesSurface);
-                livesSurface = null;
-            }
+            livesLiquid = LiquidTubeFill.Attach(liquid);
         }
 
         private void ApplyLivesLiquid(float ratio)
         {
-            if (livesLiquidRect == null) return;
-
-            float height = Mathf.Round(Mathf.Clamp01(ratio) * TubeInnerHeight) * LivesTubePixelScale;
-            livesLiquidRect.sizeDelta = new Vector2(TubeInnerWidth * LivesTubePixelScale, height);
-            livesLiquidRect.gameObject.SetActive(height > 0f);
-            if (livesSurface != null) livesSurface.SetActive(height >= 3f * LivesTubePixelScale);
+            if (livesLiquid != null) livesLiquid.SetLevel(ratio);
         }
     }
 }
