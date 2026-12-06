@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="Docs/media/hero.gif" alt="Tiny Reclaimers: a card-draft tower defense" width="100%">
+<img src="Docs/media/hero-logo.gif" alt="Tiny Reclaimers: a card-draft tower defense" width="100%">
 
 <br>
 
@@ -24,7 +24,7 @@
 Every run is different because every draft is. A lucky pull of three copies fuses into a stronger operator, an unlucky one makes you rethink the whole line.
 
 <p align="center">
-  <img src="Docs/media/gameplay.gif" alt="Gameplay: the preparation HUD on The Pale, then waves in progress at Blackwater Facilities and the NERC Works Plant" width="100%">
+  <img src="Docs/media/gameplay.gif" alt="Gameplay: the card draft, the preparation HUD on The Pale, waves in progress at Blackwater Facilities and the NERC Works Plant, and the Reclaimers' Intel almanac" width="100%">
 </p>
 
 ## Features
@@ -53,11 +53,6 @@ Every run is different because every draft is. A lucky pull of three copies fuse
 </tr>
 </table>
 
-<p align="center">
-  <img src="Docs/media/card-draft.jpg" alt="The card draft: three operator cards, one selected, with its stats, range and ability" width="100%">
-  <br><sub>The draft: three cards, one per class, and the full stats, range and ability of the one you are weighing.</sub>
-</p>
-
 If enough enemies reach the exit, the signal is lost and the stage ends. Clear every wave to win.
 
 ## Meet the operators
@@ -75,11 +70,6 @@ If enough enemies reach the exit, the signal is lost and the stage ends. Clear e
 | **Medic** | Healer | Ranged | Restores health to allies in range |
 | **Specialist** | Utility | Flexible | Odd tools that do not fit another class, such as the mimic Framiliar |
 
-<p align="center">
-  <img src="Docs/media/reclaimers-intel.jpg" alt="Reclaimers' Intel: the in-game almanac, showing Lockburn's stats, range and skills" width="100%">
-  <br><sub>Reclaimers' Intel, the in-game almanac: stats at every star level, the attack range and the full skill text of every operator.</sub>
-</p>
-
 ## The invasion
 
 <p align="center">
@@ -91,15 +81,15 @@ Ground enemies follow the path and fight whatever blocks them. Fliers ignore blo
 ## The stages
 
 <p align="center">
-  <img src="Docs/media/stages.jpg" alt="In-game: Blackwater Facilities, the NERC Works Plant and The Pale" width="100%">
+  <img src="Docs/media/stages.png" alt="The six stages of Act 1" width="100%">
 </p>
 
 Act 1 of the campaign is playable: six stages across the NERC Development Zone, picked from a terminal-style map.
 
 <p align="center">
-  <img src="Docs/media/campaign-map.jpg" alt="The Act 1 stage map" width="100%">
+  <img src="Docs/media/campaign-map.png" alt="The Act 1 stage map" width="70%">
 </p>
 
 **Where it is going:** acts 2 and 3 already exist as "coming soon" placeholders on the world map (12 more stages are planned).
 
-<sub>The gameplay, draft, almanac and stage pictures are screenshots of the running game. The hero, operator and enemy animations are composed from the game's sprite sheets and logo by <code>Tools/make_readme_media.py</code>.</sub>
+<sub>The gameplay slideshow is made from screenshots of the running game. The hero, operator, enemy and stage pictures are composed from the game's sprite sheets, stage art and logo by <code>Tools/make_readme_media.py</code>.</sub>

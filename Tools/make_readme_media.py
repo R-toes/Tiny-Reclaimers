@@ -3,10 +3,9 @@
     python Tools/make_readme_media.py
 
 Needs Pillow (pip install pillow). Two kinds of picture come out of here:
-  * real gameplay screenshots, kept at full size in Docs/media/source/ and shrunk to the JPEGs the README uses
-    (card draft, Reclaimers' Intel, the stage map, the stage strip) plus gameplay.gif, a slideshow of them;
-  * pictures composed from the game's sprite sheets, logo and class icons in TRASH-TD/Assets (hero.gif, roster.gif,
-    bestiary.gif), so they stay true to the art.
+  * gameplay.gif, a slideshow of real gameplay screenshots kept at full size in Docs/media/source/;
+  * pictures composed from the game's sprite sheets, stage art, logo and class icons in TRASH-TD/Assets (hero-logo.gif,
+    roster.gif, bestiary.gif, stages.png), so they stay true to the art.
 Add or replace a screenshot in Docs/media/source/ and run this again.
 """
 import os
@@ -227,7 +226,7 @@ def make_hero():
         d = ImageDraw.Draw(frame)
         text(d, (w / 2, 62 + logo.height + 42), 'A CARD-DRAFT TOWER DEFENSE', 16, GREEN, 'mm')
         out.append(frame)
-    save_gif(out, os.path.join(OUT, 'hero.gif'), 110)
+    save_gif(out, os.path.join(OUT, 'hero-logo.gif'), 110)
 
 
 def make_roster():
@@ -312,14 +311,6 @@ def save_jpg(img, name):
     print('wrote', os.path.relpath(path, ROOT), '%.0f KB' % (os.path.getsize(path) / 1024))
 
 
-def make_stills():
-    for name, out in [('card-draft', 'card-draft.jpg'), ('reclaimers-intel', 'reclaimers-intel.jpg'),
-                      ('act1-stage-map', 'campaign-map.jpg')]:
-        img = shot(name)
-        if img is not None:
-            save_jpg(img, out)
-
-
 def caption_bar(img, number, name):
     """A small stage tag in the corner, in the game's own font."""
     d = ImageDraw.Draw(img, 'RGBA')
@@ -331,10 +322,12 @@ def caption_bar(img, number, name):
 
 
 def make_gameplay():
-    """A slideshow of real in-game screenshots (preparation HUD, then two waves in progress), crossfading."""
-    slides = [('prep-the-pale', 'STAGE 06', 'The Pale'),
+    """A slideshow of real in-game screenshots (the card draft, the preparation HUD, two waves in progress, the almanac), crossfading."""
+    slides = [('card-draft', 'DRAFT', 'Choose your card'),
+              ('prep-the-pale', 'STAGE 06', 'The Pale'),
               ('wave-blackwater-facilities', 'STAGE 01', 'Blackwater Facilities'),
-              ('wave-nerc-works-plant', 'STAGE 04', 'NERC Works Plant')]
+              ('wave-nerc-works-plant', 'STAGE 04', 'NERC Works Plant'),
+              ('reclaimers-intel', 'ALMANAC', "Reclaimers' Intel")]
     w, h = 800, 450
     images = []
     for name, number, title in slides:
@@ -345,7 +338,7 @@ def make_gameplay():
         caption_bar(img, number, title)
         images.append(img)
 
-    hold_ms, fade_ms, fade_steps = 2600, 80, 4
+    hold_ms, fade_ms, fade_steps = 2600, 90, 3
     frames, durations = [], []
     for i, img in enumerate(images):
         frames.append(img)
@@ -361,27 +354,30 @@ def make_gameplay():
 
 
 def make_stages():
-    """One real in-game frame per stage, side by side. Stages without a screenshot are left out."""
-    stages = [('wave-blackwater-facilities', 'STAGE 01', 'Blackwater Facilities', 'Mist and rain'),
-              ('wave-nerc-works-plant', 'STAGE 04', 'NERC Works Plant', 'Factory heat'),
-              ('prep-the-pale', 'STAGE 06', 'The Pale', 'Acid rain')]
-    tiles = [(shot(n, 640, 360), num, name, hazard) for n, num, name, hazard in stages]
-    tiles = [t for t in tiles if t[0] is not None]
-    if not tiles:
-        return
-    tw, th, gap, strip = 640, 360, 10, 74
-    w = tw * len(tiles) + gap * (len(tiles) + 1)
-    h = th + strip + gap * 2
-    img = Image.new('RGB', (w, h), BG)
+    stages = [
+        ('Level 1/level1 complete.png', 'STAGE 01', 'Blackwater Facilities', 'Mist and rain'),
+        ('Level 2/level2 complete.png', 'STAGE 02', 'Milestone 9', 'Scrap thrown across the field'),
+        ('Level 3/Level3 Complete.png', 'STAGE 03', 'Railyard Drain', 'Sandstorm'),
+        ('Level 4/Level 4 Complete.png', 'STAGE 04', 'NERC Works Plant', 'Factory heat'),
+        ('Level 5/Level 5 complete.png', 'STAGE 05', 'New Calder Basin', 'Highway traffic'),
+        ('Level 6/level 6 complete.png', 'STAGE 06', 'The Pale', 'Acid rain'),
+    ]
+    tw, th, gap = 416, 270, 12
+    w, h = tw * 3 + gap * 4, th * 2 + gap * 3
+    img = Image.new('RGBA', (w, h), BG)
     d = ImageDraw.Draw(img)
-    for i, (art, num, name, hazard) in enumerate(tiles):
-        x = gap + i * (tw + gap)
-        img.paste(art, (x, gap))
-        d.rectangle((x - 1, gap - 1, x + tw, gap + th), outline=(70, 78, 92))
-        text(d, (x + 8, gap + th + 12), num, 9, GOLD, shadow=False)
-        text(d, (x + 8, gap + th + 30), name.upper(), 13, WHITE, shadow=False)
-        text(d, (x + 8, gap + th + 52), hazard.upper(), 8, GREEN, shadow=False)
-    save_jpg(img, 'stages.jpg')
+    for i, (rel, num, name, hazard) in enumerate(stages):
+        x = gap + (i % 3) * (tw + gap)
+        y = gap + (i // 3) * (th + gap)
+        art = cover(load(os.path.join(ART, 'Levels', rel.replace('/', os.sep))), tw, th)
+        img.alpha_composite(art, (x, y))
+        d.rectangle((x, y + th - 66, x + tw, y + th), fill=(8, 10, 14, 215))
+        d = ImageDraw.Draw(img)
+        text(d, (x + 12, y + th - 58), num, 9, GOLD, shadow=False)
+        text(d, (x + 12, y + th - 40), name.upper(), 12, WHITE, shadow=False)
+        text(d, (x + 12, y + th - 18), hazard.upper(), 8, GREEN, shadow=False)
+        d.rectangle((x, y, x + tw - 1, y + th - 1), outline=(70, 78, 92))
+    save_png(img, os.path.join(OUT, 'stages.png'))
 
 
 def main():
@@ -389,9 +385,10 @@ def main():
     make_hero()
     make_roster()
     make_bestiary()
-    make_stills()
     make_gameplay()
     make_stages()
+    shutil.copyfile(os.path.join(ART, 'Levels', 'Act 1 Stage Selector Map.png'), os.path.join(OUT, 'campaign-map.png'))
+    print('copied campaign-map.png')
 
 
 if __name__ == '__main__':
