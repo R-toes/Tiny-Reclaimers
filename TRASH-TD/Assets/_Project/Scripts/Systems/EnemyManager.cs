@@ -198,6 +198,9 @@ namespace TrashTD.Systems
             activeEnemies.Add(enemyComp);
             OnEnemySpawned?.Invoke(enemyComp);
 
+            // A visual only: the enemy is already walking, the overlay follows it
+            TrashTD.Combat.EnemySpawnInFx.Play(enemyObj);
+
             // Unlocks the enemy's Reclaimers' Intel file and logs the stage under SIGHTED AT
             TrashTD.Core.GameLoop.EnemyIntelProgress.RecordEncounter(enemyData, TrashTD.Core.GameLoop.GameManager.Instance?.CurrentStage);
 
