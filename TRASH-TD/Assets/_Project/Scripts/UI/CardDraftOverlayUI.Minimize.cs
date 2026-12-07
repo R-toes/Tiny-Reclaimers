@@ -275,6 +275,17 @@ namespace TrashTD.UI
             return new string('★', stars) + "<color=#3C424D>" + new string('☆', 5 - stars) + "</color>";
         }
 
+        /// <summary>
+        /// The stars on a card: only the ones it has. While they pop in, the rest are there but invisible, so the
+        /// row is centred from the start and the stars don't slide as they appear.
+        /// </summary>
+        private static string BuildCardStars(int shown, int stars)
+        {
+            stars = Mathf.Clamp(stars, 0, 5);
+            shown = Mathf.Clamp(shown, 0, stars);
+            return new string('★', shown) + "<color=#00000000>" + new string('★', stars - shown) + "</color>";
+        }
+
         private static Color GetClassColor(OperatorClass opClass)
         {
             switch (opClass)

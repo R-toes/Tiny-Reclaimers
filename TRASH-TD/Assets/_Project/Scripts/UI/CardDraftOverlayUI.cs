@@ -18,8 +18,8 @@ namespace TrashTD.UI
 {
     /// <summary>
     /// Runtime-built fullscreen card draft overlay.
-    /// Left: 3 portrait-focused cards in a rarity-coloured frame (class and position header, portrait window,
-    /// name plate, rarity stars). Cards are dealt face-down (a sealed "reclaimer file" back) after a shuffle
+    /// Left: 3 cards laid out like futuristic ID cards in their rarity colour (name plate and class gem, photo
+    /// window, stars, type line, role, ID strip). Cards are dealt face-down (a "reclaimer file" back) after a shuffle
     /// animation and only flip to their front when the player clicks them.
     /// Right: a detail panel for the selected card (name, class / position / damage-type chips,
     /// stats and passive/ability text).
@@ -37,7 +37,6 @@ namespace TrashTD.UI
         // --- Colors ---
         private static readonly Color BG_OVERLAY = new Color(0.02f, 0.03f, 0.05f, 1f);
         private static readonly Color CARD_BG = new Color(0.08f, 0.10f, 0.14f, 1f);
-        private static readonly Color PORTRAIT_BG = new Color(0.06f, 0.07f, 0.10f, 1f);
         private static readonly Color PANEL_BG = new Color(0.045f, 0.055f, 0.075f, 0.96f);
         private static readonly Color TILE_BG = new Color(0.07f, 0.085f, 0.115f, 1f);
         private static readonly Color CONFIRM_COLOR = new Color(0.18f, 0.55f, 0.34f, 1f);
@@ -57,6 +56,8 @@ namespace TrashTD.UI
         private static readonly Color BACK_BG = new Color(0.020f, 0.045f, 0.032f, 1f);
         private static readonly Color HAZARD_YELLOW = new Color(0.98f, 0.80f, 0.18f, 1f);
         private static readonly Color HAZARD_INK = new Color(0.07f, 0.06f, 0.03f, 1f);
+        private static readonly Color CARD_INK = new Color(0.035f, 0.035f, 0.05f, 1f);   // card outlines
+        private static readonly Color PLATE_BG = new Color(0.12f, 0.15f, 0.21f, 1f);     // steel name and data plates
 
         // Range preview tiles use the same colours as the in-game placement preview (StageBootstrapper).
         private static readonly Color RANGE_TILE_COLOR = new Color(0.15f, 1f, 0.28f, 1f);
@@ -64,17 +65,23 @@ namespace TrashTD.UI
         private static readonly Color EMPTY_TILE_COLOR = new Color(1f, 1f, 1f, 0.22f);
 
         // --- Layout (reference resolution 1920x1080, positions relative to screen center) ---
-        private const float CardWidth = 360f;
-        private const float CardHeight = 640f;
+        private const float CardWidth = 390f;
+        private const float CardHeight = 570f;
         private const float CardSpacing = 30f;
-        private const float PortraitMargin = 20f;
-        private const float PortraitTop = 64f;
-        private const float PortraitHeight = 376f;
-        private const float PortraitPadding = 18f;
+        private const float ArtMargin = 27f;           // the art window inside a card
+        private const float ArtTop = 84f;
+        private const float ArtWidth = CardWidth - ArtMargin * 2f;
+        private const float ArtHeight = 288f;
+        private const float PortraitPadding = 12f;
+        private const float PortraitRaise = 8f;        // px the operator sits above the art's centre
+        private const float CardGroundHeight = 56f;
+        private const string CardEmblemPath = "UI/Tiny Reclaimers Emblem Dim";
+        private const float EmblemSize = 214f;         // the card back's emblem, at its pixel size
+        private const float EmblemRaise = 14f;         // above the card's centre
         private const float ColumnCenterX = -285f;   // card column (left side)
         private const float PanelCenterX = 650f;     // detail panel (right side)
         private const float PanelWidth = 500f;
-        private const float ContentCenterY = -10f;    // cards/panel span y 230..870 from the top (1080 reference)
+        private const float ContentCenterY = -10f;    // panel spans y 230..870 from the top, cards 265..835 (1080 reference)
 
         // Header, in pixels from the top edge: title, then the wave counter, both centred over the card column
         private const float TitleCenterY = -124f;      // y 94..154
@@ -134,8 +141,8 @@ namespace TrashTD.UI
 
         // Pixel-art portraits are scaled by whole numbers (when they fit) inside this area.
         private static readonly Vector2 PortraitFitArea = new Vector2(
-            CardWidth - PortraitMargin * 2f - PortraitPadding * 2f,
-            PortraitHeight - PortraitPadding * 2f);
+            ArtWidth - PortraitPadding * 2f,
+            ArtHeight - PortraitPadding * 2f);
 
         // Optional data members probed on OperatorData by name (see FindStringMember).
         // Add your own field names here if they differ.
@@ -180,8 +187,6 @@ namespace TrashTD.UI
         private GameObject[] cardPanels = new GameObject[3];
         private RectTransform[] cardRects = new RectTransform[3];
         private Button[] cardButtonsArr = new Button[3];
-        private Image[] cardBackgrounds = new Image[3];
-        private Image[] portraitBgImages = new Image[3];
         private Image[] portraitImages = new Image[3];
         private Text[] nameTexts = new Text[3];
         private Text[] rarityTexts = new Text[3];
@@ -189,12 +194,13 @@ namespace TrashTD.UI
         // --- Card polish ---
         private CanvasGroup[] cardGroups = new CanvasGroup[3];
         private MenuButtonFeedback[] cardFeedbacks = new MenuButtonFeedback[3];
-        private Image[] cardAccents = new Image[3];
-        private Outline[] portraitFrames = new Outline[3];
-        private Image[] classBadgeBackgrounds = new Image[3];
+        private Image[] cardDims = new Image[3];
         private Image[] classBadgeIcons = new Image[3];
         private Text[] portraitFallbackTexts = new Text[3];
-        private Text[] selectHintTexts = new Text[3];
+        private GameObject[] selectedRibbons = new GameObject[3];
+        private Text[] roleTexts = new Text[3];
+        private RawImage[] signalImages = new RawImage[3];
+        private Image[] hologramImages = new Image[3];
 
         // --- Card faces (front = the operator card, back = face-down side) ---
         private GameObject[] cardFronts = new GameObject[3];
@@ -214,26 +220,20 @@ namespace TrashTD.UI
         {
             public Image image;
             public float alpha;
+            public float shade;
         }
 
         private readonly List<TintedPart>[] cardRarityParts = new List<TintedPart>[3];
-        private Image[] portraitGlows = new Image[3];
-        private Image[] namePlates = new Image[3];
         private Text[] classNameTexts = new Text[3];
         private Text[] positionTexts = new Text[3];
         private RectTransform[] shineRects = new RectTransform[3];
-        private RectTransform[] backScanLines = new RectTransform[3];
         private Image[] backEmblems = new Image[3];
-        private Text[] backHints = new Text[3];
         private float[] cardLifts = new float[3];
         private float[] shineStarts = { -10f, -10f, -10f };
         private float[] nextShineTimes = new float[3];
         private int[] cardStarCounts = new int[3];
         private Coroutine[] starPopRoutines = new Coroutine[3];
         private int pickedCardIndex = -1;
-        private Sprite glowSprite;
-        private Sprite stripeSprite;
-        private Sprite gridSprite;
 
         // --- Detail panel ---
         private sealed class Chip

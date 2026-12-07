@@ -130,9 +130,7 @@ namespace TrashTD.UI
 
             SceneManager.activeSceneChanged -= HandleActiveSceneChanged;
 
-            DestroyGeneratedSprite(glowSprite);
-            DestroyGeneratedSprite(stripeSprite);
-            DestroyGeneratedSprite(gridSprite);
+            DestroyCardSprites();
         }
 
 #if UNITY_EDITOR || DEBUG
@@ -406,24 +404,20 @@ namespace TrashTD.UI
                 Color rarityColor = GetRarityColor(starCount);
                 cardRarityColors[i] = rarityColor;
 
-                // Name + rarity (the only text on the card)
+                // Name, role, signal and rarity stars
                 nameTexts[i].text = opData.operatorName;
-                rarityTexts[i].text = BuildStarString(starCount);
+                roleTexts[i].text = GetOperatorDescription(opData);
+                signalImages[i].texture = GetSignalTexture(opData.operatorName);
+                signalImages[i].color = Color.Lerp(rarityColor, Color.white, 0.35f);
+                rarityTexts[i].text = BuildCardStars(starCount, starCount);
                 rarityTexts[i].color = rarityColor;
 
-                // Rarity tint: frame, notches, name tick, portrait backdrop/glow/frame
+                // Rarity tint: border, card stock and art
                 cardStarCounts[i] = starCount;
                 TintRarityParts(i, rarityColor);
-                cardAccents[i].color = rarityColor;
-                namePlates[i].color = Color.Lerp(new Color(0.03f, 0.035f, 0.05f, 1f), rarityColor, 0.16f);
-                portraitBgImages[i].color = Color.Lerp(PORTRAIT_BG, rarityColor, 0.14f);
-                portraitGlows[i].color = new Color(rarityColor.r, rarityColor.g, rarityColor.b, 0.38f);
-                portraitFrames[i].effectColor = new Color(rarityColor.r, rarityColor.g, rarityColor.b, 0.6f);
-                classBadgeBackgrounds[i].color = Color.clear;
                 classBadgeIcons[i].sprite = GameplayHUDUI.GetClassIconSprite(opData.operatorClass);
-                classBadgeIcons[i].color = Color.white;
 
-                // Header: class and position
+                // Type line: class and position
                 classNameTexts[i].text = opData.operatorClass.ToString().ToUpper();
                 classNameTexts[i].color = GetClassColor(opData.operatorClass);
                 bool isMelee = opData.position == OperatorPosition.Melee;
@@ -510,16 +504,11 @@ namespace TrashTD.UI
                 if (cardFeedbacks[i] == null) continue;
 
                 bool selected = i == selectedCardIndex;
-                Color baseColor = selected
-                    ? Color.Lerp(CARD_BG, cardRarityColors[i], 0.22f)
-                    : (anySelected ? Color.Lerp(CARD_BG, Color.black, 0.3f) : CARD_BG);
-
-                cardFeedbacks[i].SetBaseColor(baseColor);
                 cardFeedbacks[i].glowAlways = selected;
                 cardFeedbacks[i].restScale = selected ? 1.03f : (anySelected ? 0.97f : 1f);
 
-                selectHintTexts[i].text = selected ? "✓ SELECTED" : "CLICK TO SELECT";
-                selectHintTexts[i].color = selected ? ACCENT_BRIGHT : new Color(STAT_LABEL_COLOR.r, STAT_LABEL_COLOR.g, STAT_LABEL_COLOR.b, 0.6f);
+                selectedRibbons[i].SetActive(selected);
+                cardDims[i].enabled = anySelected && !selected;
             }
         }
     }

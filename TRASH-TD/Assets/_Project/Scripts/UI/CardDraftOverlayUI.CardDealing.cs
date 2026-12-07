@@ -443,7 +443,7 @@ namespace TrashTD.UI
                 {
                     StopCoroutine(starPopRoutines[i]);
                     starPopRoutines[i] = null;
-                    rarityTexts[i].text = BuildStarString(cardStarCounts[i]);
+                    rarityTexts[i].text = BuildCardStars(cardStarCounts[i], cardStarCounts[i]);
                     rarityTexts[i].rectTransform.localScale = Vector3.one;
                 }
             }
@@ -451,8 +451,8 @@ namespace TrashTD.UI
 
         /// <summary>
         /// Idle motion once the hand is dealt: face-down cards float out of step, the selected card lifts,
-        /// revealed portraits bob a pixel at a time, 3★+ cards catch a shine now and then, and the backs
-        /// scan and pulse.
+        /// revealed portraits bob a pixel at a time their signals scroll and holograms shift colour, 3★+ cards catch a shine now and then, and the backs'
+        /// emblem glows pulse.
         /// </summary>
         private void AnimateCards()
         {
@@ -474,24 +474,20 @@ namespace TrashTD.UI
                 if (cardRevealed[i])
                 {
                     float speed = i == selectedCardIndex ? 4f : 2.4f;
-                    portraitImages[i].rectTransform.anchoredPosition = new Vector2(0f, Mathf.Round(Mathf.Sin(time * speed + i) * 3f));
+                    portraitImages[i].rectTransform.anchoredPosition = new Vector2(0f, PortraitRaise + Mathf.Round(Mathf.Sin(time * speed + i) * 3f));
                     if (cardStarCounts[i] >= 3 && time >= nextShineTimes[i]) StartShine(i);
+                    signalImages[i].uvRect = new Rect(Mathf.Repeat(time * 0.22f + i * 0.37f, 1f), 0f, 1f, 1f);
+                    hologramImages[i].color = Color.HSVToRGB(Mathf.Repeat(time * 0.12f + i * 0.31f, 1f), 0.45f, 1f);
                 }
                 else
                 {
-                    if (backScanLines[i] != null)
-                    {
-                        backScanLines[i].anchoredPosition = new Vector2(0f, -16f - Mathf.Repeat(time * 140f + i * 210f, CardHeight - 32f));
-                    }
-
                     if (backEmblems[i] != null)
                     {
                         Color emblem = backEmblems[i].color;
-                        emblem.a = 0.08f + 0.07f * (0.5f + 0.5f * Mathf.Sin(time * 2.2f + i));
+                        emblem.a = 0.14f + 0.22f * (0.5f + 0.5f * Mathf.Sin(time * 2.2f + i));
                         backEmblems[i].color = emblem;
                     }
 
-                    if (backHints[i] != null) backHints[i].enabled = Mathf.Repeat(time + i * 0.3f, 1.1f) < 0.8f;
                 }
 
                 UpdateShine(i, time);
@@ -525,12 +521,12 @@ namespace TrashTD.UI
             Text text = rarityTexts[index];
             RectTransform rect = text.rectTransform;
 
-            text.text = BuildStarString(0);
+            text.text = BuildCardStars(0, stars);
             yield return new WaitForSecondsRealtime(0.08f);
 
             for (int s = 1; s <= stars; s++)
             {
-                text.text = BuildStarString(s);
+                text.text = BuildCardStars(s, stars);
                 float t = 0f;
                 while (t < StarPopInterval)
                 {

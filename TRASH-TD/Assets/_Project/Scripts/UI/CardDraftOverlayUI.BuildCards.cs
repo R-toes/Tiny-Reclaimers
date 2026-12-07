@@ -16,7 +16,7 @@ using static TrashTD.UI.UiKit;
 
 namespace TrashTD.UI
 {
-    // Building the developer picker and the cards (faces, backs and generated textures).
+    // Building the developer picker and the cards (faces and backs; their textures are in CardArt).
     public partial class CardDraftOverlayUI
     {
 #if UNITY_EDITOR || DEBUG
@@ -190,6 +190,12 @@ namespace TrashTD.UI
         }
 #endif
 
+        /// <summary>
+        /// A draft card laid out like a futuristic ID card (positions are pixels from the top-left of the 390x570 card):
+        /// rarity border with a lanyard slot and vents, name plate with the class gem and a data chip, photo window
+        /// with the stars on its lower edge, type line, role field with a barcode, and a signal trace and seal. Stats are left
+        /// to the details panel.
+        /// </summary>
         private void BuildCard(Transform parent, int index)
         {
             // Card root. Anchored to the container's center; its position is driven by
@@ -204,7 +210,10 @@ namespace TrashTD.UI
             cardRect.anchoredPosition = Vector2.zero;
             cardRects[index] = cardRect;
 
+            // The root is covered by whichever face is showing; its outline is the hover / selection glow.
             var cardImg = cardObj.GetComponent<Image>();
+            cardImg.sprite = GetCardShapeSprite();
+            cardImg.type = Image.Type.Sliced;
             cardImg.color = CARD_BG;
 
             var cardBtn = cardObj.GetComponent<Button>();
@@ -217,267 +226,361 @@ namespace TrashTD.UI
             cardGroups[index] = cardObj.GetComponent<CanvasGroup>();
 
             cardPanels[index] = cardObj;
-            cardBackgrounds[index] = cardImg;
             cardRarityParts[index] = new List<TintedPart>();
 
             // The front of the card lives under one container so the whole face can be shown/hidden when the
-            // card flips. It is masked so the shine sweep stays on the card.
-            var front = new GameObject($"Front_{index}", typeof(RectTransform), typeof(RectMask2D));
-            front.transform.SetParent(cardObj.transform, false);
-            StretchFill(front.GetComponent<RectTransform>());
-            cardFronts[index] = front;
+            // card flips. It is the card's dark outer edge, and masks the shine sweep to the card's shape.
+            Image frontImage = CreateShape(cardObj.transform, $"Front_{index}", CARD_INK, GetCardShapeSprite());
+            StretchFill(frontImage.rectTransform);
+            frontImage.gameObject.AddComponent<Mask>();
+            Transform front = frontImage.transform;
+            cardFronts[index] = frontImage.gameObject;
 
-            // --- Rarity frame: outer line, faint inner line and corner notches (recoloured per card) ---
-            AddRarityParts(index, CreateFrame(front.transform, 6f, 3f, Color.white), 0.9f);
-            AddRarityParts(index, CreateFrame(front.transform, 14f, 1f, Color.white), 0.3f);
-            foreach (Image notch in CreateCornerNotches(front.transform, 6f, 12f, Color.white))
-            {
-                AddRarityPart(index, notch, 1f);
-            }
+            // --- Rarity border with a bevel, and the card stock inside it ---
+            Image border = CreateShape(front, "Border", Color.white, GetCardShapeSprite());
+            PlaceTopLeft(border, 4f, 4f, CardWidth - 8f, CardHeight - 8f);
+            AddRarityPart(index, border, 1f, -0.12f);
 
-            // --- Header: class icon and name on the left, position on the right ---
-            var classBadge = new GameObject($"ClassBadge_{index}", typeof(RectTransform), typeof(Image));
-            classBadge.transform.SetParent(front.transform, false);
-            PlaceTopLeft(classBadge.transform, 22f, 20f, 34f, 34f);
-            classBadgeBackgrounds[index] = classBadge.GetComponent<Image>();
-            classBadgeBackgrounds[index].raycastTarget = false;
-            classBadgeBackgrounds[index].color = Color.clear;
+            Image[] bevel = CreateBevel(border.transform); // top, bottom, left, right
+            AddRarityPart(index, bevel[0], 1f, 0.55f);
+            AddRarityPart(index, bevel[1], 1f, -0.55f);
+            AddRarityPart(index, bevel[2], 1f, 0.55f);
+            AddRarityPart(index, bevel[3], 1f, -0.55f);
+            AddRarityPart(index, AddCardHardware(front), 1f, 0.55f);
 
-            var classIconObject = new GameObject($"ClassIcon_{index}", typeof(RectTransform), typeof(Image));
-            classIconObject.transform.SetParent(classBadge.transform, false);
-            classBadgeIcons[index] = classIconObject.GetComponent<Image>();
-            classBadgeIcons[index].preserveAspect = true;
-            classBadgeIcons[index].raycastTarget = false;
-            classBadgeIcons[index].color = Color.white;
-            StretchFill(classBadgeIcons[index].rectTransform);
+            Image stock = CreateShape(front, "Stock", Color.white, GetPlateShapeSprite());
+            PlaceTopLeft(stock, 16f, 16f, CardWidth - 32f, CardHeight - 32f);
+            AddRarityPart(index, stock, 1f, -0.8f);
 
-            classNameTexts[index] = MakeText(front.transform, $"ClassName_{index}", "", 16, TextAnchor.MiddleLeft, CLASS_COLOR);
-            classNameTexts[index].fontStyle = FontStyle.Bold;
-            StretchTopRT(classNameTexts[index], 64f, 120f, 22f, 30f);
+            BuildCardArt(front, index);
+            BuildCardNameBanner(front, index);
 
-            positionTexts[index] = MakeText(front.transform, $"Position_{index}", "", 14, TextAnchor.MiddleRight, RANGED_COLOR);
-            positionTexts[index].fontStyle = FontStyle.Bold;
-            StretchTopRT(positionTexts[index], 180f, 24f, 22f, 30f);
+            // --- Rarity stars, set into the lower edge of the art ---
+            Image starEdge = CreateShape(front, "StarEdge", CARD_INK, GetPlateShapeSprite());
+            PlaceTopLeft(starEdge, (CardWidth - 232f) * 0.5f, 354f, 232f, 36f);
+            Image starPlate = CreateShape(starEdge.transform, "StarPlate", Color.white, GetPlateShapeSprite());
+            PlaceTopLeft(starPlate, 3f, 3f, 226f, 30f);
+            AddRarityPart(index, starPlate, 1f, -0.72f);
 
-            // --- Portrait window: rarity-tinted backdrop, faint grid, a glow behind the operator and a floor ---
-            var portraitBg = new GameObject($"PortraitBg_{index}", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
-            portraitBg.transform.SetParent(front.transform, false);
-            StretchTopRT(portraitBg.transform, PortraitMargin, PortraitMargin, PortraitTop, PortraitHeight);
-            portraitBgImages[index] = portraitBg.GetComponent<Image>();
-            portraitBgImages[index].color = PORTRAIT_BG;
-            portraitBgImages[index].raycastTarget = false;
+            rarityTexts[index] = MakeText(front, $"Rarity_{index}", "", 24, TextAnchor.MiddleCenter, STAR_COLOR);
+            PlaceTopLeft(rarityTexts[index], (CardWidth - 232f) * 0.5f, 354f, 232f, 36f);
 
-            // Rarity-colored frame around the portrait
-            portraitFrames[index] = portraitBg.AddComponent<Outline>();
-            portraitFrames[index].effectDistance = new Vector2(2f, -2f);
-            portraitFrames[index].effectColor = new Color(1f, 1f, 1f, 0.15f);
+            // --- Type line: class on the left, position on the right ---
+            Image typeLine = CreateShape(front, "TypeLine", CARD_INK, GetPlateShapeSprite());
+            PlaceTopLeft(typeLine, 23f, 394f, CardWidth - 46f, 32f);
 
-            Image grid = CreatePlainImage(portraitBg.transform, "Grid", new Color(1f, 1f, 1f, 0.05f));
-            grid.sprite = GetGridSprite();
-            grid.type = Image.Type.Tiled;
-            StretchFill(grid.rectTransform);
+            classNameTexts[index] = MakeText(typeLine.transform, $"ClassName_{index}", "", 14, TextAnchor.MiddleLeft, CLASS_COLOR);
+            StretchTopRT(classNameTexts[index], 14f, 14f, 0f, 32f);
 
-            portraitGlows[index] = CreatePlainImage(portraitBg.transform, "Glow", Color.clear);
-            portraitGlows[index].sprite = GetGlowSprite();
-            PositionRT(portraitGlows[index], new Vector2(0f, -30f), new Vector2(0.5f, 0.5f), new Vector2(340f, 320f));
+            positionTexts[index] = MakeText(typeLine.transform, $"Position_{index}", "", 14, TextAnchor.MiddleRight, RANGED_COLOR);
+            StretchTopRT(positionTexts[index], 14f, 14f, 0f, 32f);
 
-            Image floor = CreatePlainImage(portraitBg.transform, "Floor", new Color(0f, 0f, 0f, 0.35f));
-            RectTransform floorRect = floor.rectTransform;
-            floorRect.anchorMin = new Vector2(0f, 0f);
-            floorRect.anchorMax = new Vector2(1f, 0f);
-            floorRect.pivot = new Vector2(0.5f, 0f);
-            floorRect.offsetMin = Vector2.zero;
-            floorRect.offsetMax = new Vector2(0f, 64f);
+            // --- Role field with a barcode ---
+            Image textBox = CreateShape(front, "TextBox", PLATE_BG, GetPlateShapeSprite());
+            PlaceTopLeft(textBox, 23f, 432f, CardWidth - 46f, 68f);
+            Image roleBar = CreatePlainImage(textBox.transform, "Accent", Color.white);
+            PlaceTopLeft(roleBar, 0f, 10f, 4f, 48f);
+            AddRarityPart(index, roleBar, 1f);
 
-            Image floorLine = CreatePlainImage(portraitBg.transform, "FloorLine", Color.white);
-            RectTransform floorLineRect = floorLine.rectTransform;
-            floorLineRect.anchorMin = new Vector2(0f, 0f);
-            floorLineRect.anchorMax = new Vector2(1f, 0f);
-            floorLineRect.pivot = new Vector2(0.5f, 0f);
-            floorLineRect.offsetMin = new Vector2(0f, 64f);
-            floorLineRect.offsetMax = new Vector2(0f, 66f);
-            AddRarityPart(index, floorLine, 0.45f);
+            Text roleLabel = MakeText(textBox.transform, "RoleLabel", "ROLE", 8, TextAnchor.UpperLeft, STAT_LABEL_COLOR);
+            PlaceTopLeft(roleLabel, 14f, 10f, 120f, 12f);
 
-            // Placeholder initial (shown when the operator has no portrait art)
-            portraitFallbackTexts[index] = MakeText(portraitBg.transform, $"PortraitFallback_{index}", "?", 140,
-                TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.10f));
-            portraitFallbackTexts[index].fontStyle = FontStyle.Bold;
-            StretchFill(portraitFallbackTexts[index].rectTransform);
+            roleTexts[index] = MakeText(textBox.transform, $"Role_{index}", "", 14, TextAnchor.MiddleLeft, STAT_VALUE_COLOR);
+            roleTexts[index].lineSpacing = 1.3f;
+            roleTexts[index].resizeTextForBestFit = true;
+            roleTexts[index].resizeTextMinSize = 10;
+            roleTexts[index].resizeTextMaxSize = 14;
+            PlaceTopLeft(roleTexts[index], 14f, 24f, CardWidth - 46f - 14f - 76f, 36f);
 
-            // Portrait sprite: centered in the frame, size set per sprite in SetPortrait()
-            var portraitObj = new GameObject($"Portrait_{index}", typeof(RectTransform), typeof(Image));
-            portraitObj.transform.SetParent(portraitBg.transform, false);
-            var portraitRect = portraitObj.GetComponent<RectTransform>();
-            portraitRect.anchorMin = new Vector2(0.5f, 0.5f);
-            portraitRect.anchorMax = new Vector2(0.5f, 0.5f);
-            portraitRect.pivot = new Vector2(0.5f, 0.5f);
-            portraitRect.anchoredPosition = Vector2.zero;
-            portraitRect.sizeDelta = PortraitFitArea;
-            portraitImages[index] = portraitObj.GetComponent<Image>();
-            portraitImages[index].preserveAspect = false;
-            portraitImages[index].color = Color.white;
-            portraitImages[index].raycastTarget = false;
+            Image barcode = CreatePlainImage(textBox.transform, "Barcode", new Color(1f, 1f, 1f, 0.32f));
+            barcode.sprite = GetBarcodeSprite();
+            PlaceTopLeft(barcode, CardWidth - 46f - 68f, 14f, 56f, 40f);
 
-            // --- Name plate: a tinted band with a rarity tick on the left ---
-            namePlates[index] = CreatePlainImage(front.transform, $"NamePlate_{index}", CARD_BG);
-            StretchTopRT(namePlates[index], PortraitMargin, PortraitMargin, 452f, 52f);
-
-            var accent = CreatePlainImage(namePlates[index].transform, $"Accent_{index}", STAR_COLOR);
-            RectTransform accentRect = accent.rectTransform;
-            accentRect.anchorMin = new Vector2(0f, 0f);
-            accentRect.anchorMax = new Vector2(0f, 1f);
-            accentRect.pivot = new Vector2(0f, 0.5f);
-            accentRect.offsetMin = Vector2.zero;
-            accentRect.offsetMax = new Vector2(6f, 0f);
-            cardAccents[index] = accent;
-
-            nameTexts[index] = MakeText(namePlates[index].transform, $"Name_{index}", "", 26,
-                TextAnchor.MiddleCenter, Color.white);
-            nameTexts[index].fontStyle = FontStyle.Bold;
-            nameTexts[index].resizeTextForBestFit = true;
-            nameTexts[index].resizeTextMinSize = 14;
-            nameTexts[index].resizeTextMaxSize = 26;
-            RectTransform nameRect = nameTexts[index].rectTransform;
-            nameRect.anchorMin = Vector2.zero;
-            nameRect.anchorMax = Vector2.one;
-            nameRect.offsetMin = new Vector2(16f, 0f);
-            nameRect.offsetMax = new Vector2(-10f, 0f);
-
-            // --- Rarity stars ---
-            rarityTexts[index] = MakeText(front.transform, $"Rarity_{index}", "", 30,
-                TextAnchor.MiddleCenter, STAR_COLOR);
-            StretchTopRT(rarityTexts[index], 14f, 14f, 510f, 42f);
-
-            Image divider = CreatePlainImage(front.transform, "Divider", new Color(1f, 1f, 1f, 0.08f));
-            StretchTopRT(divider, 40f, 40f, 560f, 1f);
-
-            // --- Select hint / selected badge, and the hotkey ---
-            selectHintTexts[index] = MakeText(front.transform, $"SelectHint_{index}", "CLICK TO SELECT", 13,
-                TextAnchor.MiddleCenter, STAT_LABEL_COLOR);
-            selectHintTexts[index].fontStyle = FontStyle.Bold;
-            StretchTopRT(selectHintTexts[index], 14f, 14f, 570f, 24f);
-
-            var keyText = MakeText(front.transform, $"Key_{index}", $"KEY [ {index + 1} ]", 11, TextAnchor.MiddleCenter,
-                new Color(STAT_LABEL_COLOR.r, STAT_LABEL_COLOR.g, STAT_LABEL_COLOR.b, 0.45f));
-            StretchTopRT(keyText, 14f, 14f, 598f, 18f);
+            BuildCardIdStrip(front, index);
 
             // --- Shine sweep: a slanted light band that crosses the face (on reveal, and now and then on 3★+) ---
-            Image shine = CreatePlainImage(front.transform, $"Shine_{index}", new Color(1f, 1f, 1f, 0.16f));
+            Image shine = CreatePlainImage(front, $"Shine_{index}", new Color(1f, 1f, 1f, 0.16f));
             PositionRT(shine, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(70f, CardHeight * 1.5f));
             shine.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -18f);
             shineRects[index] = shine.rectTransform;
             shine.gameObject.SetActive(false);
 
+            // Shade over a card while another one is selected
+            cardDims[index] = CreatePlainImage(front, $"Dim_{index}", new Color(0f, 0f, 0f, 0.35f));
+            StretchFill(cardDims[index].rectTransform);
+            cardDims[index].enabled = false;
+
             // --- The back of the card (shown until the player clicks it) ---
             BuildCardBack(cardObj.transform, index);
 
+            // --- "SELECTED" ribbon straddling the card's top edge, clear of the art ---
+            Image ribbon = CreateShape(cardObj.transform, $"SelectedRibbon_{index}", CARD_INK, GetPlateShapeSprite());
+            PlaceTopLeft(ribbon, (CardWidth - 196f) * 0.5f, -16f, 196f, 32f);
+            Image ribbonFill = CreateShape(ribbon.transform, "Fill", ACCENT_BRIGHT, GetPlateShapeSprite());
+            PlaceTopLeft(ribbonFill, 3f, 3f, 190f, 26f);
+            Text selected = MakeText(ribbonFill.transform, "Label", "✓ SELECTED", 13, TextAnchor.MiddleCenter, CARD_INK);
+            StretchFill(selected.rectTransform);
+            selectedRibbons[index] = ribbon.gameObject;
+            ribbon.gameObject.SetActive(false);
+
             // Brief color flash that plays when the card turns over
-            var flash = new GameObject($"Flash_{index}", typeof(RectTransform), typeof(Image));
-            flash.transform.SetParent(cardObj.transform, false);
-            StretchFill(flash.GetComponent<RectTransform>());
-            cardFlashes[index] = flash.GetComponent<Image>();
-            cardFlashes[index].color = new Color(1f, 1f, 1f, 0f);
-            cardFlashes[index].raycastTarget = false;
+            cardFlashes[index] = CreateShape(cardObj.transform, $"Flash_{index}", new Color(1f, 1f, 1f, 0f), GetCardShapeSprite());
+            StretchFill(cardFlashes[index].rectTransform);
 
             // Cards start face-down
             cardFronts[index].SetActive(false);
         }
 
         /// <summary>
-        /// Card back, a sealed reclaimer file: dark plate with a faint grid, hazard-striped bands top and bottom,
-        /// double frame with corner notches, a "TR" diamond emblem that pulses, a scan line and a blinking hint.
-        /// It looks the same for every card, so it never gives away the rarity.
+        /// The illustration: a rarity-coloured sky, a scanner reticle, the industrial zone's skyline, the ground and the
+        /// operator standing on its shadow, framed by corner brackets like an ID photo being scanned.
+        /// </summary>
+        private void BuildCardArt(Transform front, int index)
+        {
+            Image artEdge = CreatePlainImage(front, "ArtEdge", CARD_INK);
+            PlaceTopLeft(artEdge, ArtMargin - 4f, ArtTop - 4f, ArtWidth + 8f, ArtHeight + 8f);
+
+            Image art = CreatePlainImage(front, $"Art_{index}", Color.white);
+            art.gameObject.AddComponent<RectMask2D>();
+            PlaceTopLeft(art, ArtMargin, ArtTop, ArtWidth, ArtHeight);
+            AddRarityPart(index, art, 1f, -0.68f);
+
+            Image sky = CreatePlainImage(art.transform, "Horizon", Color.white);
+            sky.sprite = GetHorizonSprite();
+            StretchFill(sky.rectTransform);
+            AddRarityPart(index, sky, 0.65f);
+
+            Image reticle = CreatePlainImage(art.transform, "Reticle", Color.white);
+            reticle.sprite = GetReticleSprite();
+            StretchFill(reticle.rectTransform);
+            AddRarityPart(index, reticle, 0.5f, 0.45f);
+
+            Image glow = CreatePlainImage(art.transform, "Glow", Color.white);
+            glow.sprite = GetGlowSprite();
+            PositionRT(glow, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(320f, 300f));
+            AddRarityPart(index, glow, 0.55f, 0.2f);
+
+            Image skyline = CreatePlainImage(art.transform, "Skyline", Color.white);
+            skyline.sprite = GetSkylineSprite();
+            PositionRT(skyline, new Vector2(0f, CardGroundHeight + 40f), new Vector2(0.5f, 0f), new Vector2(ArtWidth, 80f));
+            AddRarityPart(index, skyline, 0.9f, -0.78f);
+
+            Image ground = CreatePlainImage(art.transform, "Ground", Color.white);
+            PositionRT(ground, new Vector2(0f, CardGroundHeight * 0.5f), new Vector2(0.5f, 0f), new Vector2(ArtWidth, CardGroundHeight));
+            AddRarityPart(index, ground, 1f, -0.78f);
+
+            Image groundEdge = CreatePlainImage(art.transform, "GroundEdge", Color.white);
+            PositionRT(groundEdge, new Vector2(0f, CardGroundHeight - 2f), new Vector2(0.5f, 0f), new Vector2(ArtWidth, 4f));
+            AddRarityPart(index, groundEdge, 1f, -0.2f);
+
+            Image shadow = CreatePlainImage(art.transform, "Shadow", new Color(0f, 0f, 0f, 0.5f));
+            shadow.sprite = GetShadowSprite();
+            PositionRT(shadow, new Vector2(0f, 36f), new Vector2(0.5f, 0f), new Vector2(176f, 32f));
+
+            // Placeholder initial (shown when the operator has no portrait art)
+            portraitFallbackTexts[index] = MakeText(art.transform, $"PortraitFallback_{index}", "?", 140,
+                TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.10f));
+            StretchFill(portraitFallbackTexts[index].rectTransform);
+
+            // Portrait sprite: centered in the art, size set per sprite in SetPortrait()
+            Image portrait = CreatePlainImage(art.transform, $"Portrait_{index}", Color.white);
+            PositionRT(portrait, new Vector2(0f, PortraitRaise), new Vector2(0.5f, 0.5f), PortraitFitArea);
+            portraitImages[index] = portrait;
+
+            // Corner brackets over the photo
+            for (int c = 0; c < 4; c++)
+            {
+                var corner = new Vector2(c & 1, (c & 2) >> 1);
+                var inward = new Vector2(corner.x > 0.5f ? -1f : 1f, corner.y > 0.5f ? -1f : 1f);
+                for (int arm = 0; arm < 2; arm++)
+                {
+                    var size = arm == 0 ? new Vector2(24f, 4f) : new Vector2(4f, 24f);
+                    Image bracket = CreatePlainImage(art.transform, $"Bracket_{c}_{arm}", Color.white);
+                    PositionRT(bracket, Vector2.Scale(inward, size * 0.5f + new Vector2(8f, 8f)), corner, size);
+                    AddRarityPart(index, bracket, 1f, 0.5f);
+                }
+            }
+        }
+
+        /// <summary>The name on a steel plate with a data chip, and the class icon in a gem over its left end.</summary>
+        private void BuildCardNameBanner(Transform front, int index)
+        {
+            Image bannerEdge = CreateShape(front, "NameEdge", CARD_INK, GetPlateShapeSprite());
+            PlaceTopLeft(bannerEdge, 23f, 23f, CardWidth - 46f, 52f);
+            Image banner = CreateShape(bannerEdge.transform, "NameBanner", PLATE_BG, GetPlateShapeSprite());
+            PlaceTopLeft(banner, 3f, 3f, CardWidth - 52f, 46f);
+            Image bannerLine = CreatePlainImage(banner.transform, "Accent", Color.white);
+            PlaceTopLeft(bannerLine, 8f, 43f, CardWidth - 68f, 3f);
+            AddRarityPart(index, bannerLine, 1f);
+
+            Text nameLabel = MakeText(banner.transform, "NameLabel", "OPERATOR", 8, TextAnchor.UpperLeft, STAT_LABEL_COLOR);
+            PlaceTopLeft(nameLabel, 52f, 7f, 120f, 12f);
+
+            nameTexts[index] = MakeText(banner.transform, $"Name_{index}", "", 20, TextAnchor.MiddleLeft, STAT_VALUE_COLOR);
+            nameTexts[index].resizeTextForBestFit = true;
+            nameTexts[index].resizeTextMinSize = 12;
+            nameTexts[index].resizeTextMaxSize = 20;
+            PlaceTopLeft(nameTexts[index], 52f, 18f, CardWidth - 52f - 52f - 48f, 24f);
+
+            Image chip = CreatePlainImage(banner.transform, "Chip", Color.white);
+            chip.sprite = GetChipSprite();
+            PlaceTopLeft(chip, CardWidth - 52f - 42f, 10f, 32f, 24f);
+
+            Image gemEdge = CreateShape(front, "GemEdge", CARD_INK, GetCardShapeSprite());
+            PlaceTopLeft(gemEdge, 8f, 18f, 62f, 62f);
+            Image gemRing = CreateShape(gemEdge.transform, "GemRing", Color.white, GetCardShapeSprite());
+            PlaceTopLeft(gemRing, 3f, 3f, 56f, 56f);
+            AddRarityPart(index, gemRing, 1f, 0.2f);
+            Image gemCore = CreateShape(gemRing.transform, "GemCore", CARD_INK, GetPlateShapeSprite());
+            PlaceTopLeft(gemCore, 5f, 5f, 46f, 46f);
+
+            classBadgeIcons[index] = CreatePlainImage(gemCore.transform, $"ClassIcon_{index}", Color.white);
+            classBadgeIcons[index].preserveAspect = true;
+            PlaceTopLeft(classBadgeIcons[index], 5f, 5f, 36f, 36f);
+        }
+
+        /// <summary>
+        /// The foot of the ID card: the operator's live signal and a holographic globe seal. Operators are creatures
+        /// and machines, so nothing here may assume they have hands.
+        /// </summary>
+        private void BuildCardIdStrip(Transform front, int index)
+        {
+            Image field = CreateShape(front, "SignalField", CARD_INK, GetPlateShapeSprite());
+            PlaceTopLeft(field, 23f, 506f, 297f, 42f);
+            Text label = MakeText(field.transform, "Label", "SIGNAL", 8, TextAnchor.MiddleLeft, STAT_LABEL_COLOR);
+            PlaceTopLeft(label, 12f, 0f, 60f, 42f);
+
+            var trace = new GameObject($"Signal_{index}", typeof(RectTransform), typeof(RawImage));
+            trace.transform.SetParent(field.transform, false);
+            signalImages[index] = trace.GetComponent<RawImage>(); // scrolls in AnimateCards
+            signalImages[index].raycastTarget = false;
+            PlaceTopLeft(signalImages[index], 70f, 6f, SignalWidth * 2f, SignalHeight * 2f);
+
+            Image seal = CreateShape(front, "SealBox", CARD_INK, GetPlateShapeSprite());
+            PlaceTopLeft(seal, CardWidth - 23f - 42f, 506f, 42f, 42f);
+            hologramImages[index] = CreatePlainImage(seal.transform, "Hologram", Color.white); // colour shifts in AnimateCards
+            hologramImages[index].sprite = GetHologramSprite();
+            PlaceTopLeft(hologramImages[index], 4f, 4f, 34f, 34f);
+        }
+
+        /// <summary>
+        /// Card back: the same ID card shell as the front, circuit traces running out from the Tiny Reclaimers
+        /// emblem, screws, a RECLAIMER FILE plate and a barcode. It looks the same for every card, so it never
+        /// gives away the rarity.
         /// </summary>
         private void BuildCardBack(Transform card, int index)
         {
-            var back = new GameObject($"Back_{index}", typeof(RectTransform), typeof(Image));
-            back.transform.SetParent(card, false);
-            StretchFill(back.GetComponent<RectTransform>());
-            var backImage = back.GetComponent<Image>();
-            backImage.color = BACK_BG;
-            backImage.raycastTarget = false;
-            cardBacks[index] = back;
+            Image backImage = CreateShape(card, $"Back_{index}", CARD_INK, GetCardShapeSprite());
+            StretchFill(backImage.rectTransform);
+            Transform back = backImage.transform;
+            cardBacks[index] = backImage.gameObject;
 
-            Color frameColor = new Color(ACCENT_COLOR.r, ACCENT_COLOR.g, ACCENT_COLOR.b, 0.55f);
-            Color innerFrameColor = new Color(ACCENT_COLOR.r, ACCENT_COLOR.g, ACCENT_COLOR.b, 0.22f);
+            Color accentDark = Color.Lerp(ACCENT_COLOR, Color.black, 0.45f);
 
-            Image grid = CreatePlainImage(back.transform, "Grid", new Color(ACCENT_COLOR.r, ACCENT_COLOR.g, ACCENT_COLOR.b, 0.08f));
-            grid.sprite = GetGridSprite();
-            grid.type = Image.Type.Tiled;
-            StretchFill(grid.rectTransform);
+            Image border = CreateShape(back, "Border", accentDark, GetCardShapeSprite());
+            PlaceTopLeft(border, 4f, 4f, CardWidth - 8f, CardHeight - 8f);
+            Image[] bevel = CreateBevel(border.transform); // top, bottom, left, right
+            bevel[0].color = bevel[2].color = ACCENT_BRIGHT;
+            bevel[1].color = bevel[3].color = Color.Lerp(ACCENT_COLOR, Color.black, 0.75f);
+            AddCardHardware(back).color = ACCENT_BRIGHT;
 
-            // Hazard bands
-            for (int band = 0; band < 2; band++)
+            Image panel = CreateShape(back, "Panel", BACK_BG, GetPlateShapeSprite());
+            PlaceTopLeft(panel, 18f, 18f, CardWidth - 36f, CardHeight - 36f);
+
+            Image circuit = CreatePlainImage(panel.transform, "Circuit", new Color(ACCENT_COLOR.r, ACCENT_COLOR.g, ACCENT_COLOR.b, 0.5f));
+            circuit.sprite = GetCircuitSprite();
+            StretchFill(circuit.rectTransform);
+
+            for (int c = 0; c < 4; c++)
             {
-                Image stripes = CreatePlainImage(back.transform, band == 0 ? "HazardTop" : "HazardBottom", new Color(1f, 1f, 1f, 0.5f));
-                stripes.sprite = GetStripeSprite();
-                stripes.type = Image.Type.Tiled;
-                StretchTopRT(stripes, 16f, 16f, band == 0 ? 16f : CardHeight - 44f, 28f);
+                var corner = new Vector2(c & 1, (c & 2) >> 1);
+                Image screw = CreatePlainImage(panel.transform, $"Screw_{c}", Color.white);
+                screw.sprite = GetScrewSprite();
+                PositionRT(screw, new Vector2(corner.x > 0.5f ? -20f : 20f, corner.y > 0.5f ? -20f : 20f), corner, new Vector2(15f, 15f));
             }
 
-            CreateFrame(back.transform, 6f, 3f, frameColor);
-            CreateFrame(back.transform, 14f, 1f, innerFrameColor);
-            CreateCornerNotches(back.transform, 6f, 12f, frameColor);
+            // The glow behind the emblem pulses (see AnimateCards)
+            backEmblems[index] = CreatePlainImage(back, "EmblemGlow", new Color(ACCENT_COLOR.r, ACCENT_COLOR.g, ACCENT_COLOR.b, 0.25f));
+            backEmblems[index].sprite = GetGlowSprite();
+            PositionRT(backEmblems[index], new Vector2(0f, EmblemRaise), new Vector2(0.5f, 0.5f), new Vector2(380f, 380f));
 
-            // Diamond emblem (its fill pulses, see AnimateCards) with a smaller outline inside
-            var diamond = CreatePlainImage(back.transform, "Emblem", new Color(ACCENT_COLOR.r, ACCENT_COLOR.g, ACCENT_COLOR.b, 0.10f));
-            PositionRT(diamond, new Vector2(0f, 14f), new Vector2(0.5f, 0.5f), new Vector2(196f, 196f));
-            diamond.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-            CreateFrame(diamond.transform, 0f, 3f, frameColor);
-            CreateFrame(diamond.transform, 22f, 1f, innerFrameColor);
-            backEmblems[index] = diamond;
+            Sprite emblem = LoadUiSprite(CardEmblemPath, Vector4.zero);
+            if (emblem != null)
+            {
+                Image emblemImage = CreatePlainImage(back, "Emblem", Color.white);
+                emblemImage.sprite = emblem;
+                PositionRT(emblemImage, new Vector2(0f, EmblemRaise), new Vector2(0.5f, 0.5f), new Vector2(EmblemSize, EmblemSize));
+            }
+            else
+            {
+                Debug.LogError($"CardDraftOverlayUI: emblem sprite '{CardEmblemPath}' could not be loaded.");
+            }
 
-            var emblemText = MakeText(back.transform, "BackEmblem", "TR", 84, TextAnchor.MiddleCenter,
-                new Color(ACCENT_BRIGHT.r, ACCENT_BRIGHT.g, ACCENT_BRIGHT.b, 0.9f));
-            emblemText.fontStyle = FontStyle.Bold;
-            PositionRT(emblemText, new Vector2(0f, 14f), new Vector2(0.5f, 0.5f), new Vector2(260f, 120f));
+            Image titleEdge = CreateShape(back, "TitleEdge", CARD_INK, GetPlateShapeSprite());
+            PositionRT(titleEdge, new Vector2(0f, -211f), new Vector2(0.5f, 0.5f), new Vector2(268f, 44f));
+            Image title = CreateShape(titleEdge.transform, "TitlePlate", PLATE_BG, GetPlateShapeSprite());
+            PlaceTopLeft(title, 3f, 3f, 262f, 38f);
+            var fileText = MakeText(title.transform, "BackFile", "RECLAIMER FILE", 15, TextAnchor.MiddleCenter, ACCENT_BRIGHT);
+            StretchFill(fileText.rectTransform);
 
-            var fileText = MakeText(back.transform, "BackFile", "RECLAIMER FILE", 15, TextAnchor.MiddleCenter,
-                new Color(ACCENT_BRIGHT.r, ACCENT_BRIGHT.g, ACCENT_BRIGHT.b, 0.75f));
-            fileText.fontStyle = FontStyle.Bold;
-            PositionRT(fileText, new Vector2(0f, -136f), new Vector2(0.5f, 0.5f), new Vector2(300f, 24f));
-
-            var classifiedText = MakeText(back.transform, "BackClassified", "// CLASSIFIED //", 12, TextAnchor.MiddleCenter,
-                new Color(HAZARD_YELLOW.r, HAZARD_YELLOW.g, HAZARD_YELLOW.b, 0.7f));
-            PositionRT(classifiedText, new Vector2(0f, -162f), new Vector2(0.5f, 0.5f), new Vector2(300f, 20f));
-
-            // Hotkey label under the top band and the reveal hint above the bottom one
-            var keyText = MakeText(back.transform, "BackKey", $"[ {index + 1} ]", 14, TextAnchor.MiddleCenter,
-                new Color(STAT_LABEL_COLOR.r, STAT_LABEL_COLOR.g, STAT_LABEL_COLOR.b, 0.6f));
-            keyText.fontStyle = FontStyle.Bold;
-            StretchTopRT(keyText, 14f, 14f, 54f, 24f);
-
-            backHints[index] = MakeText(back.transform, "BackHint", "CLICK TO REVEAL", 14, TextAnchor.MiddleCenter,
-                new Color(ACCENT_BRIGHT.r, ACCENT_BRIGHT.g, ACCENT_BRIGHT.b, 0.8f));
-            backHints[index].fontStyle = FontStyle.Bold;
-            StretchTopRT(backHints[index], 14f, 14f, CardHeight - 82f, 26f);
-
-            // Scan line sweeping down the back, inside the frame (AnimateCards)
-            Image scan = CreatePlainImage(back.transform, "ScanLine", new Color(ACCENT_BRIGHT.r, ACCENT_BRIGHT.g, ACCENT_BRIGHT.b, 0.2f));
-            RectTransform scanRect = scan.rectTransform;
-            scanRect.anchorMin = new Vector2(0f, 1f);
-            scanRect.anchorMax = new Vector2(1f, 1f);
-            scanRect.pivot = new Vector2(0.5f, 0.5f);
-            scanRect.sizeDelta = new Vector2(0f, 3f);
-            backScanLines[index] = scanRect;
+            Image barcode = CreatePlainImage(back, "Barcode", new Color(ACCENT_COLOR.r, ACCENT_COLOR.g, ACCENT_COLOR.b, 0.6f));
+            barcode.sprite = GetBarcodeSprite();
+            PlaceTopLeft(barcode, (CardWidth - 112f) * 0.5f, CardHeight - 44f, 112f, 14f);
         }
 
-        private void AddRarityPart(int index, Image image, float alpha)
+        /// <summary>Highlight and shadow lines just inside a card border, stopping short of its cut corners.</summary>
+        private static Image[] CreateBevel(Transform border)
         {
-            cardRarityParts[index].Add(new TintedPart { image = image, alpha = alpha });
+            float width = CardWidth - 8f;
+            float height = CardHeight - 8f;
+            var lines = new[]
+            {
+                new Rect(22f, 5f, width - 44f, 3f), new Rect(22f, height - 8f, width - 44f, 3f),
+                new Rect(5f, 22f, 3f, height - 44f), new Rect(width - 8f, 22f, 3f, height - 44f)
+            };
+
+            var bevel = new Image[lines.Length];
+            for (int i = 0; i < lines.Length; i++)
+            {
+                bevel[i] = CreatePlainImage(border, $"Bevel_{i}", Color.white);
+                PlaceTopLeft(bevel[i], lines[i].x, lines[i].y, lines[i].width, lines[i].height);
+            }
+            return bevel;
         }
 
-        private void AddRarityParts(int index, Image[] images, float alpha)
+        /// <summary>
+        /// The ID card's hardware, cut into the border: a lanyard slot at the top and vent slits on both sides.
+        /// Returns the slot's lower lip, for the caller to colour.
+        /// </summary>
+        private static Image AddCardHardware(Transform face)
         {
-            foreach (Image image in images) AddRarityPart(index, image, alpha);
+            Image slot = CreatePlainImage(face, "LanyardSlot", CARD_INK);
+            PlaceTopLeft(slot, (CardWidth - 84f) * 0.5f, 5f, 84f, 10f);
+            Image lip = CreatePlainImage(face, "SlotLip", Color.white);
+            PlaceTopLeft(lip, (CardWidth - 76f) * 0.5f, 15f, 76f, 2f);
+
+            for (int vent = 0; vent < 6; vent++)
+            {
+                Image slit = CreatePlainImage(face, $"Vent_{vent}", CARD_INK);
+                PlaceTopLeft(slit, vent < 3 ? 8f : CardWidth - 16f, 432f + (vent % 3) * 14f, 8f, 8f);
+            }
+            return lip;
         }
 
-        /// <summary>Recolours a card's frame, notches and floor line in its rarity colour, keeping each part's alpha.</summary>
+        /// <param name="shade">-1 to 1: how far the rarity colour is pushed to black (negative) or white.</param>
+        private void AddRarityPart(int index, Image image, float alpha, float shade = 0f)
+        {
+            cardRarityParts[index].Add(new TintedPart { image = image, alpha = alpha, shade = shade });
+        }
+
+        /// <summary>Recolours a card's border, stock and art in its rarity colour, keeping each part's shade and alpha.</summary>
         private void TintRarityParts(int index, Color color)
         {
             foreach (TintedPart part in cardRarityParts[index])
             {
-                part.image.color = new Color(color.r, color.g, color.b, part.alpha);
+                Color tint = Color.Lerp(color, part.shade < 0f ? Color.black : Color.white, Mathf.Abs(part.shade));
+                tint.a = part.alpha;
+                part.image.color = tint;
             }
         }
 
@@ -488,6 +591,15 @@ namespace TrashTD.UI
             var image = obj.GetComponent<Image>();
             image.color = color;
             image.raycastTarget = false;
+            return image;
+        }
+
+        /// <summary>A plain image with stepped (pixel) rounded corners.</summary>
+        private static Image CreateShape(Transform parent, string name, Color color, Sprite shape)
+        {
+            Image image = CreatePlainImage(parent, name, color);
+            image.sprite = shape;
+            image.type = Image.Type.Sliced;
             return image;
         }
 
@@ -508,73 +620,6 @@ namespace TrashTD.UI
                 notches[c] = notch;
             }
             return notches;
-        }
-
-        // ============================
-        // Generated card textures (owned by this overlay and destroyed with it)
-        // ============================
-
-        private Sprite GetGlowSprite()
-        {
-            if (glowSprite == null)
-            {
-                glowSprite = CreateGeneratedSprite("Card Glow", 64, 64, FilterMode.Bilinear, (x, y) =>
-                {
-                    float dx = (x + 0.5f) / 32f - 1f;
-                    float dy = (y + 0.5f) / 32f - 1f;
-                    float a = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
-                    return new Color(1f, 1f, 1f, a * a);
-                });
-            }
-            return glowSprite;
-        }
-
-        private Sprite GetStripeSprite()
-        {
-            if (stripeSprite == null)
-            {
-                stripeSprite = CreateGeneratedSprite("Card Hazard Stripes", 16, 16, FilterMode.Point,
-                    (x, y) => (x + y) % 16 < 8 ? HAZARD_YELLOW : HAZARD_INK);
-            }
-            return stripeSprite;
-        }
-
-        private Sprite GetGridSprite()
-        {
-            if (gridSprite == null)
-            {
-                gridSprite = CreateGeneratedSprite("Card Grid", 16, 16, FilterMode.Point,
-                    (x, y) => x == 0 || y == 0 ? Color.white : Color.clear);
-            }
-            return gridSprite;
-        }
-
-        /// <summary>100 pixels per unit, so a Tiled Image repeats it at its pixel size on the 1080p canvas.</summary>
-        private static Sprite CreateGeneratedSprite(string name, int width, int height, FilterMode filter, Func<int, int, Color> pixel)
-        {
-            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
-            {
-                name = name,
-                filterMode = filter,
-                wrapMode = TextureWrapMode.Repeat
-            };
-
-            var pixels = new Color[width * height];
-            for (int y = 0; y < height; y++)
-            {
-                for (int x = 0; x < width; x++) pixels[y * width + x] = pixel(x, y);
-            }
-            texture.SetPixels(pixels);
-            texture.Apply();
-
-            return Sprite.Create(texture, new Rect(0f, 0f, width, height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
-        }
-
-        private static void DestroyGeneratedSprite(Sprite sprite)
-        {
-            if (sprite == null) return;
-            if (sprite.texture != null) Destroy(sprite.texture);
-            Destroy(sprite);
         }
 
         /// <summary>Hollow rectangle made of four thin strips, inset from the edges of its parent.</summary>
