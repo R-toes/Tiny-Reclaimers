@@ -5,11 +5,13 @@
 <br>
 
 ![Unity 6](https://img.shields.io/badge/Unity-6000.6-222c37?logo=unity&logoColor=white&style=for-the-badge)
-![Windows](https://img.shields.io/badge/Windows-playable-0078d4?logo=windows&logoColor=white&style=for-the-badge)
-![Android](https://img.shields.io/badge/Android-touch%20build-3ddc84?logo=android&logoColor=white&style=for-the-badge)
+[![Windows](https://img.shields.io/badge/Windows-playable-0078d4?logo=windows&logoColor=white&style=for-the-badge)](https://drive.google.com/drive/folders/1YtX5KcNIEQROxc2fS5jPfE72QeYPc2Sb?usp=drive_link)
+[![Android](https://img.shields.io/badge/Android-touch%20build-3ddc84?logo=android&logoColor=white&style=for-the-badge)](https://drive.google.com/drive/folders/1YtX5KcNIEQROxc2fS5jPfE72QeYPc2Sb?usp=drive_link)
 ![Act 1](https://img.shields.io/badge/Act%201-6%20stages-ffcc33?style=for-the-badge)
 
 ### Don't pick a squad. Draft one, wave by wave, and hold the line.
+
+### [▶ Download and play (Windows and Android)](https://drive.google.com/drive/folders/1YtX5KcNIEQROxc2fS5jPfE72QeYPc2Sb?usp=drive_link)
 
 [**Features**](#features) &nbsp;·&nbsp; [**How it plays**](#how-it-plays) &nbsp;·&nbsp; [**Operators**](#meet-the-operators) &nbsp;·&nbsp; [**Enemies**](#the-invasion) &nbsp;·&nbsp; [**Stages**](#the-stages)
 
