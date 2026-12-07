@@ -243,9 +243,8 @@ namespace TrashTD.UI
 
         /// <summary>
         /// "NEXT WAVE 08" tab hanging a little under the bar (centred under the hostiles screen) between waves:
-        /// each enemy type in the next wave with its count (first sprite frame + "x8"). One row of up to
-        /// NextWavePreviewMaxTypes types; with more, "+N MORE" makes the tab clickable, and a click expands it to
-        /// extra rows of the same size (and back).
+        /// each enemy type in the next wave with its count (first sprite frame + "x8"). A click opens the wave
+        /// details panel; a click on an enemy opens it on that enemy.
         /// </summary>
         private void CreateNextWavePreview()
         {
@@ -256,7 +255,6 @@ namespace TrashTD.UI
             // 10 px gap under the bar; the height follows the rows
             SetPosition(rect, new Vector2(0f, -NextWavePreviewGap), new Vector2(centerX, 0f), new Vector2(0f, 0f), new Vector2(0.5f, 1f));
             ApplyPanelContainer(nextWavePreview, PanelContainerType.Dark);
-            nextWavePreview.GetComponent<Image>().raycastTarget = false;
 
             // Stand out from the map: an amber rim and a drop shadow
             var rim = nextWavePreview.AddComponent<Outline>();
@@ -281,20 +279,22 @@ namespace TrashTD.UI
             nextWavePreviewButton = nextWavePreview.GetComponent<Button>();
             nextWavePreviewButton.targetGraphic = nextWavePreview.GetComponent<Image>();
             nextWavePreviewButton.transition = Selectable.Transition.ColorTint;
-            // Hover brightens an expandable tab; a tab that can't expand (not interactable) looks the same as normal
+            // Hover brightens the tab
             Color rest = new Color(0.88f, 0.88f, 0.88f, 1f);
             ColorBlock colors = nextWavePreviewButton.colors;
             colors.normalColor = rest;
             colors.highlightedColor = Color.white;
             colors.pressedColor = new Color(0.75f, 0.75f, 0.75f, 1f);
             colors.selectedColor = rest;
-            colors.disabledColor = rest;
             colors.colorMultiplier = 1f;
             colors.fadeDuration = 0.08f;
             nextWavePreviewButton.colors = colors;
             nextWavePreviewButton.navigation = new Navigation { mode = Navigation.Mode.None };
-            nextWavePreviewButton.onClick.AddListener(ToggleNextWavePreview);
-            nextWavePreviewButton.interactable = false;
+            nextWavePreviewButton.onClick.AddListener(() => OpenWaveDetails(-1));
+            // Grows a little on hover. No glow outline: that would take over the amber rim.
+            var tabFeedback = nextWavePreview.AddComponent<MenuButtonFeedback>();
+            tabFeedback.hoverScale = 1.03f;
+            tabFeedback.respondToFocus = false;
             nextWavePreview.SetActive(false);
         }
 
@@ -305,6 +305,7 @@ namespace TrashTD.UI
         private void RefreshNextWavePreview()
         {
             if (nextWavePreview == null) return;
+            CloseWaveDetails(); // its contents belong to the phase that just ended
 
             WaveData next = null;
             bool show = !IsSandbox && gameManager != null && waveManager != null
@@ -312,20 +313,13 @@ namespace TrashTD.UI
             if (show) next = waveManager.PeekNextWave();
             show = show && WaveManager.CountEnemies(next) > 0;
             nextWavePreview.SetActive(show);
-            if (!show)
-            {
-                nextWavePreviewExpanded = false;
-                return;
-            }
+            if (!show) return;
 
             int total = waveManager.TotalWaves;
             int number = gameManager.GetCurrentWaveIndex() + 1;
             bool final = total > 0 && number >= total;
             nextWaveTitle = final ? "FINAL WAVE" : $"NEXT WAVE {number:00}";
             nextWaveTitleColor = final ? LifeColor : DraftColor;
-            // A new wave starts collapsed
-            if (number != nextWavePreviewNumber) nextWavePreviewExpanded = false;
-            nextWavePreviewNumber = number;
 
             // Enemy types in spawn-list order, with their total counts
             nextWaveOrder.Clear();
@@ -344,16 +338,9 @@ namespace TrashTD.UI
             BuildNextWaveRows();
         }
 
-        private void ToggleNextWavePreview()
-        {
-            if (nextWaveOrder.Count <= NextWavePreviewMaxTypes) return;
-            nextWavePreviewExpanded = !nextWavePreviewExpanded;
-            BuildNextWaveRows();
-        }
-
         /// <summary>
-        /// Lays out the rows: the title and the first NextWavePreviewMaxTypes types, then (expanded) the rest in
-        /// rows of the same width. A "+N MORE" / "LESS" hint ends the last row when the tab can expand.
+        /// The tab's one row: the title, the first NextWavePreviewMaxTypes types and a hint that it opens the details
+        /// panel ("+N MORE" when some types don't fit).
         /// </summary>
         private void BuildNextWaveRows()
         {
@@ -365,41 +352,42 @@ namespace TrashTD.UI
             }
             nextWavePreviewItems.Clear();
 
-            bool expandable = nextWaveOrder.Count > NextWavePreviewMaxTypes;
-            if (!expandable) nextWavePreviewExpanded = false;
-            nextWavePreviewButton.interactable = expandable;
-            // Only an expandable tab takes clicks; otherwise clicks fall through to the map
-            nextWavePreview.GetComponent<Image>().raycastTarget = expandable;
-
-            int shown = nextWavePreviewExpanded ? nextWaveOrder.Count : Mathf.Min(nextWaveOrder.Count, NextWavePreviewMaxTypes);
+            int shown = Mathf.Min(nextWaveOrder.Count, NextWavePreviewMaxTypes);
             Transform row = CreateNextWaveRow();
             Text title = CreateText(row, "NextWaveLabel", nextWaveTitle, 12, TextAnchor.MiddleLeft);
             title.fontStyle = FontStyle.Bold;
             title.color = nextWaveTitleColor;
             title.raycastTarget = false;
-            var titleLayout = title.gameObject.AddComponent<LayoutElement>();
-            titleLayout.minWidth = 150f; // later rows indent past the title, so the icons line up in columns
+            title.gameObject.AddComponent<LayoutElement>().minWidth = 150f;
 
             for (int i = 0; i < shown; i++)
             {
-                if (i > 0 && i % NextWavePreviewMaxTypes == 0)
-                {
-                    row = CreateNextWaveRow();
-                    var indent = new GameObject("Indent", typeof(RectTransform), typeof(LayoutElement));
-                    indent.transform.SetParent(row, false);
-                    indent.GetComponent<LayoutElement>().minWidth = titleLayout.minWidth;
-                }
-                CreateNextWaveItem(row, nextWaveOrder[i], nextWaveCounts[nextWaveOrder[i]]);
+                GameObject item = CreateNextWaveItem(row, nextWaveOrder[i], nextWaveCounts[nextWaveOrder[i]]);
+                MakeNextWaveItemClickable(item, i);
             }
 
-            if (expandable)
-            {
-                string hint = nextWavePreviewExpanded ? "LESS" : $"+{nextWaveOrder.Count - shown} MORE";
-                Text more = CreateText(row, "More", hint, 11, TextAnchor.MiddleLeft);
-                more.fontStyle = FontStyle.Bold;
-                more.color = DraftColor;
-                more.raycastTarget = false;
-            }
+            string hint = nextWaveOrder.Count > shown ? $"+{nextWaveOrder.Count - shown} MORE" : "DETAILS";
+            Text more = CreateText(row, "More", hint, 11, TextAnchor.MiddleLeft);
+            more.fontStyle = FontStyle.Bold;
+            more.color = DraftColor;
+            more.raycastTarget = false;
+        }
+
+        /// <summary>An enemy on the tab is its own button: it pops on hover and opens the details on that enemy.</summary>
+        private void MakeNextWaveItemClickable(GameObject item, int index)
+        {
+            var hitArea = item.AddComponent<Image>();
+            hitArea.color = Color.clear;
+
+            var button = item.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            button.onClick.AddListener(() => OpenWaveDetails(index));
+
+            var feedback = item.AddComponent<MenuButtonFeedback>();
+            feedback.hoverScale = 1.18f;
+            feedback.respondToFocus = false;
+            feedback.Hovered = PlayHover;
         }
 
         private Transform CreateNextWaveRow()

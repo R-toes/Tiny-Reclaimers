@@ -53,6 +53,7 @@ namespace TrashTD.UI
             CreateCooldownToast(root);
             CreateHudHiddenHint();
             OperatorDeathNoticeUI.Create(root, operatorManager); // "OPERATOR DOWN" kill feed on the left
+            CreateWavePanel(root); // over the HUD, under the pause menu
             CreatePausePanel(root); // last, so it renders above everything else
         }
 

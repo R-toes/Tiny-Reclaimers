@@ -91,7 +91,8 @@ namespace TrashTD.Core.GameLoop
                 int deckSlotKey = GetDeckSlotHotkey(keyboard);
                 if (deckSlotKey >= 0)
                 {
-                    bool blockedByUi = (gameplayHudUI != null && (gameplayHudUI.IsPaused || gameplayHudUI.IsEnvironmentBriefingActive));
+                    bool blockedByUi = (gameplayHudUI != null && (gameplayHudUI.IsPaused || gameplayHudUI.IsEnvironmentBriefingActive ||
+                                        gameplayHudUI.IsWaveDetailsOpen));
                     if (!blockedByUi)
                     {
                         TryQuickDeployFromDeck(deckSlotKey);

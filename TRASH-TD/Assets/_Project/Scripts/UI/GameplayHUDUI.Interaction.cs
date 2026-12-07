@@ -656,6 +656,12 @@ namespace TrashTD.UI
                 return;
             }
 
+            if (IsWaveDetailsOpen)
+            {
+                CloseWaveDetails();
+                return;
+            }
+
             if (discardConfirmationPanel != null && discardConfirmationPanel.activeSelf)
             {
                 CancelDiscard();
@@ -796,6 +802,7 @@ namespace TrashTD.UI
         {
             var keyboard = Keyboard.current;
             HandleHudToggleKey(keyboard);
+            HandleWavePanelInput(keyboard);
             bool escapePressed = keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
 #if ENABLE_LEGACY_INPUT_MANAGER
             if (!escapePressed && Input.GetKeyDown(KeyCode.Escape)) escapePressed = true;
@@ -845,10 +852,11 @@ namespace TrashTD.UI
             return phase == StagePhase.Preparation && tutorialAllowsWaveStart;
         }
 
-        /// <summary>Space belongs to something else: a text field, the pause menu, a draft, a briefing, a menu, or a placement waiting for PLACE.</summary>
+        /// <summary>Space belongs to something else: a text field, the pause menu, a draft, a briefing, a menu, the wave details, or a placement waiting for PLACE.</summary>
         private bool IsStartWaveShortcutBlocked()
         {
             return IsPaused || IsTypingInTextField() || IsFramiliarCopyMenuOpen || IsEnvironmentBriefingActive ||
+                   IsWaveDetailsOpen ||
                    (draftOverlayUI != null && draftOverlayUI.IsShowing) ||
                    (placementControlsRoot != null && placementControlsRoot.activeSelf);
         }

@@ -102,13 +102,11 @@ namespace TrashTD.UI
         private GameObject nextWavePreview;
         private Button nextWavePreviewButton;
         private readonly List<GameObject> nextWavePreviewItems = new List<GameObject>();
-        // The next wave's enemy types (spawn-list order) and counts, kept so a click can re-lay the rows
+        // The next wave's enemy types (spawn-list order) and counts, shared by the tab and the details panel
         private readonly List<EnemyData> nextWaveOrder = new List<EnemyData>();
         private readonly Dictionary<EnemyData, int> nextWaveCounts = new Dictionary<EnemyData, int>();
         private string nextWaveTitle;
         private Color nextWaveTitleColor;
-        private bool nextWavePreviewExpanded;
-        private int nextWavePreviewNumber = -1;
         private Text phaseText;
         private Text squadCountText;
         private GameObject selectedOperatorLabelRoot;
@@ -458,6 +456,7 @@ namespace TrashTD.UI
             RefreshSelectedOperatorInfo();
             RefreshTouchCancelButton();
             AnimateEffectBadges();
+            AnimateWavePanel();
             UpdateAnimations(Time.unscaledDeltaTime, Time.unscaledTime);
         }
 
