@@ -143,7 +143,7 @@ namespace TrashTD.Operators
                 ? Mathf.RoundToInt(currentATK * Mathf.Max(1f, data.isolatedAttackMultiplier))
                 : CurrentATK;
             Vector3 projectileStart = GetAttackEffectStart();
-            Vector3 projectileEnd = GetFixedAttackEffectEnd(projectileStart);
+            Vector3 projectileEnd = GetFixedAttackEffectEnd(projectileStart, target.transform.position);
 
             if (isIsolated)
             {
@@ -183,7 +183,8 @@ namespace TrashTD.Operators
             return vertical ? transform.position : transform.position + Vector3.up * AttackEffectYOffset;
         }
 
-        private Vector3 GetFixedAttackEffectEnd(Vector3 start)
+        /// <summary>Straight ahead: one tile long, or two when the target is in the farther tile of his range.</summary>
+        private Vector3 GetFixedAttackEffectEnd(Vector3 start, Vector3 targetPosition)
         {
             Vector3 direction;
             switch (facing)
@@ -194,8 +195,9 @@ namespace TrashTD.Operators
                 default: direction = Vector3.left; break;
             }
             GridManager gridManager = FindAnyObjectByType<GridManager>();
-            float range = gridManager != null ? gridManager.CellSize : 1f;
-            return start + direction * range;
+            float tile = gridManager != null ? gridManager.CellSize : 1f;
+            float ahead = Vector3.Dot(targetPosition - transform.position, direction);
+            return start + direction * (ahead > tile * 1.5f ? tile * 2f : tile);
         }
 
         private void ApplyAttackDamage(EnemyBase target, int attackPower)

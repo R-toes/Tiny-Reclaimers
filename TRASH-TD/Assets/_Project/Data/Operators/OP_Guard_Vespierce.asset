@@ -28,6 +28,7 @@ MonoBehaviour:
   attackInterval: 1
   rangePattern:
   - {x: 1, y: 0}
+  - {x: 2, y: 0}
   damageType: 0
   drawTwoCardsOnDeath: 0
   bonusWhenIsolated: 1
