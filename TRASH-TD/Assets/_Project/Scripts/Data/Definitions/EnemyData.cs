@@ -106,6 +106,14 @@ namespace TrashTD.Data
         [Tooltip("Local offset for the enemy sprite without changing its path position")]
         public Vector3 visualOffset;
 
+        [Tooltip("Optional rare alternative look (cosmetic only): a walk cycle some spawns wear instead. " +
+                 "Each frame's pivot must sit on the body's centre, even when the frame is wider than usual.")]
+        public Sprite[] rareVariantFrames;
+
+        [Range(0f, 1f)]
+        [Tooltip("Chance that a spawn wears the rare look (0.05 = 1 in 20)")]
+        public float rareVariantChance = 0f;
+
         [Tooltip("Where shots and strikes leave the sprite (gun, mouth, talons...), in world units from the visible " +
                  "sprite's centre with the art facing right as drawn; mirrored when it faces left. Zero = sprite centre.")]
         public Vector2 projectileOrigin;

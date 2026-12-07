@@ -193,6 +193,12 @@ namespace TrashTD.Enemies
             }
         }
 
+        /// <summary>
+        /// Set for a look whose frames are wider than the body (the Sludge Grunt's arm): health bar, numbers and
+        /// projectiles then aim at the sprite's pivot, which sits on the body, instead of the frame's centre.
+        /// </summary>
+        public bool AnchorVisualsOnPivot { get; set; }
+
         public Vector3 VisualPosition
         {
             get
@@ -206,7 +212,7 @@ namespace TrashTD.Enemies
                     if (renderer != null && renderer.enabled && renderer.gameObject.activeInHierarchy &&
                         renderer.sprite != null)
                     {
-                        return renderer.bounds.center;
+                        return AnchorVisualsOnPivot ? renderer.transform.position : renderer.bounds.center;
                     }
                 }
 

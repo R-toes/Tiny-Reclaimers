@@ -33,6 +33,19 @@ namespace TrashTD.Enemies
             spriteRenderer.sprite = frames[currentFrame];
         }
 
+        /// <summary>Swaps in another walk cycle (the rare look) and shows its first frame. Ignores an unusable set.</summary>
+        public bool UseFrames(Sprite[] replacement)
+        {
+            if (!HasValidFrames(replacement)) return false;
+
+            frames = replacement;
+            currentFrame = 0;
+            frameTimer = 0f;
+            if (spriteRenderer == null) spriteRenderer = GetComponent<SpriteRenderer>();
+            spriteRenderer.sprite = frames[0];
+            return true;
+        }
+
         /// <summary>Any number of frames from two up: the Sludge Grunt sheet has four.</summary>
         internal static bool HasValidFrames(Sprite[] frames)
         {

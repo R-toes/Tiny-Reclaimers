@@ -195,6 +195,10 @@ namespace TrashTD.Systems
             enemyComp.OnDied += HandleEnemyDied;
             enemyComp.OnReachedExit += HandleEnemyReachedExit;
 
+            // Before the spawn-in effect, so the silhouette already has the right shape
+            if (HasRareLook(enemyData) && RollsRareLook(enemyData, UnityEngine.Random.value))
+                ApplyRareLook(enemyComp, enemyData);
+
             activeEnemies.Add(enemyComp);
             OnEnemySpawned?.Invoke(enemyComp);
 
@@ -205,6 +209,21 @@ namespace TrashTD.Systems
             TrashTD.Core.GameLoop.EnemyIntelProgress.RecordEncounter(enemyData, TrashTD.Core.GameLoop.GameManager.Instance?.CurrentStage);
 
             return enemyComp;
+        }
+
+        private static bool HasRareLook(EnemyData data) =>
+            data.rareVariantChance > 0f && GruntSpriteAnimation.HasValidFrames(data.rareVariantFrames);
+
+        /// <summary>Whether a spawn with this roll (0 to 1) wears the rare look.</summary>
+        internal static bool RollsRareLook(EnemyData data, float roll) =>
+            data != null && HasRareLook(data) && (roll < data.rareVariantChance || data.rareVariantChance >= 1f);
+
+        /// <summary>Dresses the enemy in the rare look. Cosmetic only: stats and behaviour stay as they are.</summary>
+        internal static void ApplyRareLook(EnemyBase enemy, EnemyData data)
+        {
+            GruntSpriteAnimation walk = enemy.GetComponent<GruntSpriteAnimation>();
+            if (walk != null && walk.enabled && walk.UseFrames(data.rareVariantFrames))
+                enemy.AnchorVisualsOnPivot = true;
         }
 
         private static void OffsetEnemyVisual(GameObject enemyObject, EnemyData enemyData)

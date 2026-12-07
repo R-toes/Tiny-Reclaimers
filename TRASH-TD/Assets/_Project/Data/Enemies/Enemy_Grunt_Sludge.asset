@@ -31,3 +31,9 @@ MonoBehaviour:
   abilityDescription: "No special abilities. Walks the path and attacks whatever blocks it."
   intelQuote: "*squelch*"
   intelLore: "A burst trash bag oozing green across the ground. Sludge Grunts are the most common thing in the Development Zone and the reason the Reclaimers exist. Alone, they're nothing. They are never alone."
+  rareVariantFrames:
+  - {fileID: 4690407897272184536, guid: fb7e747a60597da4cad0a628dc2c7cbd, type: 3}
+  - {fileID: 1795983043954782487, guid: fb7e747a60597da4cad0a628dc2c7cbd, type: 3}
+  - {fileID: -778048625425163850, guid: fb7e747a60597da4cad0a628dc2c7cbd, type: 3}
+  - {fileID: -3832178603568851923, guid: fb7e747a60597da4cad0a628dc2c7cbd, type: 3}
+  rareVariantChance: 0.05
