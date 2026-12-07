@@ -286,19 +286,6 @@ namespace TrashTD.UI
         private float bottomRightBgAnimTime;
         private int bottomRightBgAnimFrame = -1;
         private int currentSpeedSelectionIndex = -1;
-        private CanvasGroup phaseBannerGroup;
-        private RectTransform phaseBannerRect;
-        private RectTransform phaseBannerContent;
-        private Text phaseBannerTitle;
-        private Text phaseBannerTitleGhost;
-        private Text phaseBannerSubtitle;
-        private RawImage[] phaseBannerStripes;
-        private Image[] phaseBannerLights;
-        private RectTransform phaseBannerIcons;
-        private readonly List<GameObject> phaseBannerIconItems = new List<GameObject>();
-        private Color phaseBannerColor = Color.white;
-        private bool phaseBannerAlarm;
-        private bool phaseBannerGlitch;
         private RectTransform cooldownToastRect;
         private Vector2 cooldownToastShownPosition;
         private CanvasGroup cooldownToastGroup;
@@ -321,7 +308,6 @@ namespace TrashTD.UI
 
         // Animation state
         private AudioSource sfxSource;
-        private Coroutine bannerRoutine;
         private Coroutine pauseRoutine;
         private Color phaseColorTarget = PrepColor;
         private StagePhase lastPhase;

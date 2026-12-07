@@ -93,7 +93,7 @@ namespace TrashTD.UI
                 {
                     if (phase == StagePhase.Preparation)
                     {
-                        ShowPhaseBanner("PREPARATION", "DEPLOY YOUR SQUAD", PrepColor);
+                        ShowPhaseBanner("PREPARATION", PrepColor);
                         AudioManager.Instance?.PlaySfx(SfxId.GameplayPreparation);
                     }
                     else if (phase == StagePhase.WaveActive)
