@@ -368,6 +368,8 @@ namespace TrashTD.UI
             AttachDetailsScrollbar(selectedOperatorDetailsSkillScroll);
 
             BuildOperatorEffectsColumn(selectedOperatorDetailsPanel.transform);
+            DraggablePanel.Attach(selectedOperatorDetailsPanel, selectedOperatorEffectsRoot);
+            DraggablePanel.AddGrip(content, panelRect.sizeDelta.x * 0.5f);
             selectedOperatorDetailsPanel.SetActive(false);
         }
 

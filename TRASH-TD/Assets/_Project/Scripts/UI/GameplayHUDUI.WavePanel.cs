@@ -73,6 +73,8 @@ namespace TrashTD.UI
                 new Vector2(WavePanelWidth, WavePanelHeight), new Vector2(0.5f, 1f));
             ApplyPanelContainer(card, PanelContainerType.Dark);
             wavePanelGroup = card.GetComponent<CanvasGroup>();
+            DraggablePanel.Attach(card);
+            DraggablePanel.AddGrip(card.transform, WavePanelWidth * 0.5f);
             wavePanelRim = card.AddComponent<Outline>();
             wavePanelRim.effectDistance = new Vector2(2f, -2f);
 
@@ -84,6 +86,7 @@ namespace TrashTD.UI
             Button close = CreateButton(wavePanelCard, "CloseButton", "X", new Vector2(52f, 52f), ButtonContainerType.IconDark);
             SetPosition(close.GetComponent<RectTransform>(), new Vector2(-14f, -10f), new Vector2(1f, 1f), new Vector2(52f, 52f), new Vector2(1f, 1f));
             close.onClick.AddListener(CloseWaveDetails);
+            DraggablePanel.Hold(close.gameObject);
             StyleButton(close, ButtonContainerType.IconDark, Color.white, 1.08f);
 
             wavePanelList = CreateRect(wavePanelCard, "EnemyList");
@@ -267,6 +270,7 @@ namespace TrashTD.UI
                     ClearUiFocus();
                 });
                 AttachFeedback(button, Color.white, 1.02f);
+                DraggablePanel.Hold(row.gameObject);
 
                 // The bar down the left edge of the selected row
                 Image marker = CreateImage(row.rectTransform, "Marker", DraftColor);

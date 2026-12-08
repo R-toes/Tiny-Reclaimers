@@ -23,16 +23,16 @@ namespace TrashTD.UI
         private const float LockCentreY = 109f * DoorScale;
 
         // One timeline per bay, in seconds from its doors starting to close
-        private const float ShutterCloseTime = 0.28f;
-        private const float ShutterSealStart = ShutterCloseTime + 0.06f;
-        private const float ShutterSealTime = 0.16f;
-        private const float ShutterUnlockStart = ShutterSealStart + ShutterSealTime + 0.14f;
-        private const float ShutterUnlockTime = 0.14f;
+        private const float ShutterCloseTime = 0.35f;
+        private const float ShutterSealStart = ShutterCloseTime + 0.07f;
+        private const float ShutterSealTime = 0.2f;
+        private const float ShutterUnlockStart = ShutterSealStart + ShutterSealTime + 0.17f;
+        private const float ShutterUnlockTime = 0.17f;
         private const float ShutterOpenStart = ShutterUnlockStart + ShutterUnlockTime;
-        private const float ShutterOpenTime = 0.36f;
+        private const float ShutterOpenTime = 0.45f;
         private const float ShutterEnd = ShutterOpenStart + ShutterOpenTime;
-        private const float ShutterStagger = 0.07f;     // each bay starts this long after the one to its left
-        private const float ShutterFreshHold = 0.15f;   // a new draft opens on shut doors, then releases them
+        private const float ShutterStagger = 0.09f;     // each bay starts this long after the one to its left
+        private const float ShutterFreshHold = 0.2f;   // a new draft opens on shut doors, then releases them
 
         private sealed class Shutter
         {
