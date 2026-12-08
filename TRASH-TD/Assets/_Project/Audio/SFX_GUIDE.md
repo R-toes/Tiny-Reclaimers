@@ -78,8 +78,9 @@ A sound's volume = **category** × **group** × **its own file level** × the pl
 | `ButtonBack` | Back / close buttons. | – |
 | `ButtonConfirm` | A draft card is picked; confirming in the tutorial, Intel and results. | – |
 | `ButtonDenied` | Locked stage, card on cooldown, squad full, a tile the operator can't stand on. | – |
-| `CardShuffle` | Draft cards riffle-shuffle (each swap), and the draft-odds reels spinning. | ButtonHover |
-| `CardDeal` | Each draft card slides into place. | ButtonHover |
+| `CardShuffle` | The draft-odds reels spinning. | ButtonHover |
+| `ShutterClose` | A draft bay's shutter shuts (once per bay, on a reroll). | ButtonClick |
+| `ShutterOpen` | A draft bay's shutter releases and opens (once per bay). | ButtonClick |
 | `CardFlip` | A draft card flips face-up. | ButtonHover |
 | `Reroll` | Draft REROLL. | ButtonClick |
 | `CardDiscard` | A deck card is discarded (after confirming). | silent |

@@ -53,6 +53,8 @@ namespace TrashTD.UI
             public Lamp lamp;
             public GameObject clampRoot;
             public readonly RectTransform[] clamps = new RectTransform[4];
+            public Shutter shutter;
+            public bool reloading;          // the shutter owns the status and lamp until it has opened
         }
 
         private sealed class Switch
@@ -283,13 +285,14 @@ namespace TrashTD.UI
             }
         }
 
-        /// <summary>Each bay's name plate with its status lamp, and the clamps that lock onto the selected card.</summary>
+        /// <summary>Each bay's shutter, name plate with its status lamp, and the clamps that lock onto the selected card.</summary>
         private void BuildBayFronts(Transform container)
         {
             for (int i = 0; i < 3; i++)
             {
                 Bay bay = bays[i];
                 bay.front = CreateBayRoot(container, $"BayFront_{i}");
+                BuildShutter(bay, i);
 
                 var clampRoot = new GameObject("Clamps", typeof(RectTransform));
                 clampRoot.transform.SetParent(bay.front, false);
@@ -508,10 +511,13 @@ namespace TrashTD.UI
             Bay bay = bays[index];
             if (bay == null || bay.status == null) return;
 
-            Color color = !selected ? LAMP_AMBER : blocked ? LAMP_RED : ACCENT_BRIGHT;
-            bay.status.text = !selected ? "STANDBY" : blocked ? "BLOCKED" : "SELECTED";
-            bay.status.color = color;
-            bay.lamp.Set(color, true);
+            if (!bay.reloading) // the shutter shows its own status until it has opened
+            {
+                Color color = !selected ? LAMP_AMBER : blocked ? LAMP_RED : ACCENT_BRIGHT;
+                bay.status.text = !selected ? "STANDBY" : blocked ? "BLOCKED" : "SELECTED";
+                bay.status.color = color;
+                bay.lamp.Set(color, true);
+            }
             bay.selection.SetActive(selected);
             if (selected && !bay.clampRoot.activeSelf) SlideClamps(bay, 22f); // they close in from outside
             bay.clampRoot.SetActive(selected);

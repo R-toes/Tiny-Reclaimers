@@ -74,7 +74,9 @@ namespace TrashTD.Audio
         GameplayPreparation,
         GameplayHazardBriefing,
         Stage3Gust,
-        Stage4HeatBlast
+        Stage4HeatBlast,
+        UiShutterClose,
+        UiShutterOpen
     }
 
     /// <summary>
@@ -161,7 +163,9 @@ namespace TrashTD.Audio
             { SfxId.GameplayPreparation, "Gameplay/Preparation" },
             { SfxId.GameplayHazardBriefing, "Gameplay/HazardBriefing" },
             { SfxId.Stage3Gust, "Stages/Stage03/Gust" },
-            { SfxId.Stage4HeatBlast, "Stages/Stage04/HeatBlast" }
+            { SfxId.Stage4HeatBlast, "Stages/Stage04/HeatBlast" },
+            { SfxId.UiShutterClose, "UI/ShutterClose" },
+            { SfxId.UiShutterOpen, "UI/ShutterOpen" }
         };
 
         /// <summary>The Resources folder of a shared sound ("SFX/UI" for UiClick), or null for an unknown id.</summary>

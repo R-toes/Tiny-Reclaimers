@@ -434,6 +434,7 @@ namespace TrashTD.UI
             DestroyGeneratedSprite(lightConeSprite);
             DestroyGeneratedSprite(stripeSprite);
             DestroyGeneratedSprite(scanlineSprite);
+            DestroyShutterSprites();
         }
 
         private static void DestroyGeneratedSprite(Sprite sprite)

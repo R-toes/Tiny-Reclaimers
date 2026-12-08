@@ -16,11 +16,11 @@ using static TrashTD.UI.UiKit;
 
 namespace TrashTD.UI
 {
-    // The card faces: shuffle, deal, flip, reveal and rarity effects.
+    // The card faces: dealing a new hand (behind the shutters, see Shutters.cs), flip, reveal and rarity effects.
     public partial class CardDraftOverlayUI
     {
         // ============================
-        // Card Faces: shuffle, deal and flip
+        // Card Faces: deal and flip
         // ============================
 
         private void SetFaceVisual(int index, bool faceUp)
@@ -37,24 +37,30 @@ namespace TrashTD.UI
             }
         }
 
-        private void SetCardPose(int index, Vector2 position, float rotationZ)
+        private void SetCardAtRest(int index)
         {
-            cardRects[index].anchoredPosition = position;
-            cardRects[index].localRotation = Quaternion.Euler(0f, 0f, rotationZ);
+            cardRects[index].anchoredPosition = cardSlots[index];
+            cardRects[index].localRotation = Quaternion.identity;
+            cardFeedbacks[index].introScale = 1f;
+            cardFeedbacks[index].horizontalScale = 1f;
+            cardGroups[index].alpha = 1f;
+            cardLifts[index] = 0f;
         }
 
-        private static Vector2 StackPosition(int orderIndex, int count)
+        /// <summary>Puts every card in use in its slot and returns how many there are.</summary>
+        private int RestCards()
         {
-            float offset = (orderIndex - (count - 1) * 0.5f) * 4f;
-            return new Vector2(offset, -offset);
+            int count = 0;
+            for (int i = 0; i < 3; i++)
+            {
+                if (!cardPanels[i].activeSelf) continue;
+                SetCardAtRest(i);
+                count++;
+            }
+            return count;
         }
 
-        private void ApplySiblingOrder(List<int> bottomToTop)
-        {
-            for (int a = 0; a < bottomToTop.Count; a++) cardRects[bottomToTop[a]].SetAsLastSibling();
-        }
-
-        /// <summary>Puts every card face-down on one stack in the middle, hidden until the shuffle starts.</summary>
+        /// <summary>Puts every card face-down in its bay behind a shut shutter, ready for the new draft's offer.</summary>
         private void ResetCardsForNewDraft()
         {
             if (dealRoutine != null)
@@ -76,15 +82,11 @@ namespace TrashTD.UI
                 cardPanels[i].SetActive(true);
                 cardRevealed[i] = false;
                 SetFaceVisual(i, false);
-                cardRects[i].anchoredPosition = Vector2.zero;
-                cardRects[i].localRotation = Quaternion.identity;
-                cardFeedbacks[i].introScale = StackScale;
-                cardFeedbacks[i].horizontalScale = 1f;
-                cardGroups[i].alpha = 0f;
-                cardLifts[i] = 0f;
             }
 
             RecomputeSlots(); // all three bays, until the new hand says otherwise
+            RestCards();
+            PoseShutters(ShutterSealStart + ShutterSealTime, 0f, "LOADING");
             SetCardsInteractable(false);
         }
 
@@ -115,180 +117,7 @@ namespace TrashTD.UI
             offerApplied = false;
             for (int i = 0; i < 3; i++) cardLifts[i] = 0f;
             SetCardsInteractable(false);
-            dealRoutine = StartCoroutine(ShuffleDealRoutine());
-        }
-
-        /// <summary>
-        /// gather (flip back any revealed cards and slide them into a stack) -> fill with the new offer ->
-        /// riffle shuffle -> deal back out, still face-down.
-        /// </summary>
-        private IEnumerator ShuffleDealRoutine()
-        {
-            bool fresh = freshDraft;
-
-            var order = new List<int>(3); // draw order, bottom -> top
-            for (int i = 0; i < 3; i++) if (cardPanels[i].activeSelf) order.Add(i);
-
-            // --- 1. Gather into a stack (skipped for the first deal of a draft) ---
-            if (!fresh && order.Count > 0)
-            {
-                var startPos = new Vector2[3];
-                var wasRevealed = new bool[3];
-                var flippedBack = new bool[3];
-                for (int a = 0; a < order.Count; a++)
-                {
-                    int i = order[a];
-                    startPos[i] = cardRects[i].anchoredPosition;
-                    wasRevealed[i] = cardRevealed[i];
-                }
-
-                float t = 0f;
-                while (t < GatherTime)
-                {
-                    t += Time.unscaledDeltaTime;
-                    float k = EaseInOutCubic(Mathf.Clamp01(t / GatherTime));
-
-                    for (int a = 0; a < order.Count; a++)
-                    {
-                        int i = order[a];
-                        cardRects[i].anchoredPosition = Vector2.Lerp(startPos[i], StackPosition(a, order.Count), k);
-                        cardFeedbacks[i].introScale = Mathf.Lerp(1f, StackScale, k);
-
-                        if (wasRevealed[i])
-                        {
-                            float fk = Mathf.Clamp01(t / GatherFlipTime);
-                            cardFeedbacks[i].horizontalScale = Mathf.Max(0.001f, Mathf.Abs(Mathf.Cos(fk * Mathf.PI)));
-                            if (fk >= 0.5f && !flippedBack[i])
-                            {
-                                flippedBack[i] = true;
-                                SetFaceVisual(i, false);
-                            }
-                        }
-                    }
-
-                    yield return null;
-                }
-
-                for (int a = 0; a < order.Count; a++)
-                {
-                    int i = order[a];
-                    cardFeedbacks[i].horizontalScale = 1f;
-                    SetFaceVisual(i, false);
-                }
-            }
-
-            // --- 2. Every card is face-down: now it is safe to write the new offer onto them ---
-            ApplyOfferToCards();
-            offerApplied = true;
-            freshDraft = false;
-
-            order.Clear();
-            for (int i = 0; i < 3; i++) if (cardPanels[i].activeSelf) order.Add(i);
-            int n = order.Count;
-
-            for (int a = 0; a < n; a++)
-            {
-                int i = order[a];
-                SetCardPose(i, StackPosition(a, n), 0f);
-                cardFeedbacks[i].introScale = StackScale;
-                cardFeedbacks[i].horizontalScale = 1f;
-            }
-
-            ApplySiblingOrder(order);
-
-            if (fresh)
-            {
-                float fade = 0f;
-                while (fade < 0.18f)
-                {
-                    fade += Time.unscaledDeltaTime;
-                    float alpha = Mathf.Clamp01(fade / 0.18f);
-                    for (int a = 0; a < n; a++) cardGroups[order[a]].alpha = alpha;
-                    yield return null;
-                }
-            }
-
-            for (int a = 0; a < n; a++) cardGroups[order[a]].alpha = 1f;
-
-            // --- 3. Riffle shuffle: the top and bottom cards swing out and trade places ---
-            int cycles = fresh ? 2 : 3;
-            if (n >= 2)
-            {
-                for (int c = 0; c < cycles; c++)
-                {
-                    int topCard = order[n - 1];
-                    int bottomCard = order[0];
-                    PlaySfx(shuffleClip, 0.85f + 0.12f * c);
-
-                    float t = 0f;
-                    while (t < RiffleOutTime)
-                    {
-                        t += Time.unscaledDeltaTime;
-                        float k = EaseOutCubic(Mathf.Clamp01(t / RiffleOutTime));
-                        SetCardPose(topCard, StackPosition(n - 1, n) + new Vector2(-RiffleSpread * k, 14f * k), 8f * k);
-                        SetCardPose(bottomCard, StackPosition(0, n) + new Vector2(RiffleSpread * k, -14f * k), -8f * k);
-                        yield return null;
-                    }
-
-                    // Trade depth while they are out of the stack
-                    order[0] = topCard;
-                    order[n - 1] = bottomCard;
-                    ApplySiblingOrder(order);
-
-                    Vector2 topOut = cardRects[topCard].anchoredPosition;
-                    Vector2 bottomOut = cardRects[bottomCard].anchoredPosition;
-                    t = 0f;
-                    while (t < RiffleInTime)
-                    {
-                        t += Time.unscaledDeltaTime;
-                        float k = EaseInOutCubic(Mathf.Clamp01(t / RiffleInTime));
-                        SetCardPose(topCard, Vector2.Lerp(topOut, StackPosition(0, n), k), Mathf.Lerp(8f, 0f, k));
-                        SetCardPose(bottomCard, Vector2.Lerp(bottomOut, StackPosition(n - 1, n), k), Mathf.Lerp(-8f, 0f, k));
-                        yield return null;
-                    }
-
-                    SetCardPose(topCard, StackPosition(0, n), 0f);
-                    SetCardPose(bottomCard, StackPosition(n - 1, n), 0f);
-                }
-            }
-
-            // --- 4. Deal back out, top of the stack first, still face-down ---
-            var stackStart = new Vector2[3];
-            var dealSequence = new List<int>(n);
-            for (int a = 0; a < n; a++) stackStart[order[a]] = StackPosition(a, n);
-            for (int a = n - 1; a >= 0; a--) dealSequence.Add(order[a]);
-
-            var soundPlayed = new bool[n];
-            float total = DealTime + DealStagger * Mathf.Max(0, n - 1);
-            float td = 0f;
-            while (td < total)
-            {
-                td += Time.unscaledDeltaTime;
-
-                for (int a = 0; a < n; a++)
-                {
-                    int i = dealSequence[a];
-                    float k = Mathf.Clamp01((td - a * DealStagger) / DealTime);
-                    float eased = EaseOutCubic(k);
-
-                    Vector2 position = Vector2.Lerp(stackStart[i], cardSlots[i], eased);
-                    position.y += Mathf.Sin(k * Mathf.PI) * 36f;
-                    float side = Mathf.Clamp(cardSlots[i].x / (CardWidth + CardSpacing), -1f, 1f);
-                    SetCardPose(i, position, (1f - eased) * side * -6f);
-                    // A small overshoot on landing, so each card pops into its slot
-                    cardFeedbacks[i].introScale = Mathf.LerpUnclamped(StackScale, 1f, EaseOutBack(k));
-
-                    if (!soundPlayed[a] && k > 0f)
-                    {
-                        soundPlayed[a] = true;
-                        PlaySfx(dealClip, 1.05f + 0.05f * a);
-                    }
-                }
-
-                yield return null;
-            }
-
-            SettleCards();
+            dealRoutine = StartCoroutine(ShutterRoutine());
         }
 
         /// <summary>Puts every card in its slot at rest, in whichever face (up/down) it should show.</summary>
@@ -306,8 +135,9 @@ namespace TrashTD.UI
                 cardFeedbacks[i].horizontalScale = 1f;
                 cardGroups[i].alpha = 1f;
                 SetFaceVisual(i, cardRevealed[i]);
-                cardRects[i].SetSiblingIndex(i);
             }
+
+            OpenShutters();
 
             SetCardsInteractable(true);
             UpdateRerollButton();
@@ -332,7 +162,7 @@ namespace TrashTD.UI
             RefreshSkipAnimationToggle();
             PlayClick();
 
-            // Turning it on mid-draft finishes the current shuffle/deal/flips and shows the hand face-up.
+            // Turning it on mid-draft finishes the current shutters and flips and shows the hand face-up.
             if (!skip || !overlayVisible) return;
             FinishAnimations();
             if (!offerApplied) return;

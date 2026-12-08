@@ -42,7 +42,8 @@ namespace TrashTD.UI
             if (rerollClip == null) rerollClip = AudioManager.Instance?.GetClip(SfxId.UiReroll) ?? clickClip;
             // Card animation sounds fall back to the hover blip the overlay used before they had their own files.
             if (shuffleClip == null) shuffleClip = AudioManager.Instance?.GetClip(SfxId.UiCardShuffle) ?? hoverClip;
-            if (dealClip == null) dealClip = AudioManager.Instance?.GetClip(SfxId.UiCardDeal) ?? hoverClip;
+            if (shutterCloseClip == null) shutterCloseClip = AudioManager.Instance?.GetClip(SfxId.UiShutterClose) ?? clickClip;
+            if (shutterOpenClip == null) shutterOpenClip = AudioManager.Instance?.GetClip(SfxId.UiShutterOpen) ?? clickClip;
             if (flipClip == null) flipClip = AudioManager.Instance?.GetClip(SfxId.UiCardFlip) ?? hoverClip;
             // Odds step-up reuses the deck's rank-up sound.
             if (oddsUpClip == null) oddsUpClip = AudioManager.Instance?.GetClip(SfxId.GameplayCardUpgrade) ?? confirmClip;
@@ -271,7 +272,7 @@ namespace TrashTD.UI
 
             ResetApproval();
 
-            // Start every draft with the cards stacked face-down; the shuffle deals them out.
+            // Start every draft with the shutters down; they open on the new hand.
             ResetCardsForNewDraft();
 
             overlayRoot.SetActive(true);
@@ -374,7 +375,7 @@ namespace TrashTD.UI
             selectedCardIndex = -1;
 
             // The new offer is stored and only written onto the cards once they are face-down
-            // (see ShuffleDealRoutine), so a reroll never reveals the new hand early.
+            // (see ShutterRoutine), so a reroll never reveals the new hand early.
             pendingOffer.Clear();
             for (int i = 0; i < cards.Count; i++) pendingOffer.Add(cards[i]);
 

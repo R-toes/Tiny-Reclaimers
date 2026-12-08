@@ -20,15 +20,15 @@ namespace TrashTD.UI
     /// Runtime-built fullscreen card draft overlay.
     /// Laid out as a command console in a hangar (see CardDraftOverlayUI.Console.cs).
     /// Left: 3 numbered bays holding cards laid out like futuristic ID cards in their rarity colour (name plate and class gem, photo
-    /// window, stars, type line, role, ID strip). Cards are dealt face-down (a "reclaimer file" back) after a shuffle
-    /// animation and only flip to their front when the player clicks them.
+    /// window, stars, type line, role, ID strip). A new hand arrives face-down (a "reclaimer file" back) behind the
+    /// bay shutters and cards only flip to their front when the player clicks them.
     /// Right: a detail monitor for the selected card (name, class / position / damage-type chips,
     /// stats and passive/ability text).
     /// Player selects a card, then presses AUTHORIZE to add it to their deck.
-    /// Includes a Reroll button (up to 3 rerolls per stage); a reroll flips the cards back,
-    /// shuffles and deals a fresh face-down hand.
+    /// Includes a Reroll button (up to 3 rerolls per stage); a reroll shuts the bays and opens them
+    /// on a fresh face-down hand.
     /// Integrates with GameManager phase system: shown during CardPick phase.
-    /// Visual polish: fade-in, shuffle + deal with a landing pop, flip reveal (lift and tilt, rarity flash,
+    /// Visual polish: fade-in, bay shutters, flip reveal (lift and tilt, rarity flash,
     /// pixel sparks, shine sweep, stars filling in one by one), idle float / bob / shine, a lifted selected
     /// card, the picked card rising while the others drop away, hover/press feedback (MenuButtonFeedback),
     /// keyboard shortcuts and optional UI sounds.
@@ -113,15 +113,7 @@ namespace TrashTD.UI
         private const float RangeTileGap = 2f;
         private const float MaxRangeTileSize = 28f;
 
-        // --- Shuffle / flip timings (seconds) ---
-        private const float StackScale = 0.88f;       // cards shrink a little while stacked
-        private const float GatherTime = 0.32f;       // cards slide into a stack
-        private const float GatherFlipTime = 0.24f;  // revealed cards flip back during the gather
-        private const float RiffleOutTime = 0.13f;
-        private const float RiffleInTime = 0.15f;
-        private const float RiffleSpread = 200f;
-        private const float DealTime = 0.42f;
-        private const float DealStagger = 0.11f;
+        // --- Flip timings (seconds); the shutters' are in Shutters.cs ---
         private const float FlipHalfOut = 0.11f;
         private const float FlipHalfIn = 0.22f;
         private const float FlipLift = 0.1f;          // extra scale at the top of the flip
@@ -157,7 +149,8 @@ namespace TrashTD.UI
         [SerializeField] private AudioClip confirmClip;
         [SerializeField] private AudioClip rerollClip;
         [SerializeField] private AudioClip shuffleClip;
-        [SerializeField] private AudioClip dealClip;
+        [SerializeField] private AudioClip shutterCloseClip;
+        [SerializeField] private AudioClip shutterOpenClip;
         [SerializeField] private AudioClip flipClip;
         [SerializeField] private AudioClip oddsUpClip;
         [SerializeField, Range(0f, 1f)] private float sfxVolume = 0.7f;
@@ -355,8 +348,8 @@ namespace TrashTD.UI
         }
 
         /// <summary>
-        /// Player option (the SKIP ANIM switch on the draft screen, saved in PlayerPrefs, off by default): skip the shuffle,
-        /// deal and flip animations and deal every card face-up.
+        /// Player option (the SKIP ANIM switch on the draft screen, saved in PlayerPrefs, off by default): skip the shutter
+        /// and flip animations and deal every card face-up.
         /// </summary>
         public static bool SkipCardAnimation
         {
