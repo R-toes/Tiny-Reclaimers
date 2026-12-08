@@ -86,7 +86,7 @@ namespace TrashTD.Operators
 
             EnemyBase target = FindTarget();
             if (target != null && CanAttackTarget(target))
-                anim.BeginAttack(timeUntilStrike);
+                anim.BeginAttack(timeUntilStrike, Facing);
         }
 
         public override void Attack(EnemyBase target)
@@ -98,7 +98,7 @@ namespace TrashTD.Operators
             Vector3 attackStart = transform.position;
             if (anim != null)
             {
-                anim.Strike();
+                anim.Strike(Facing);
                 attackStart = anim.GetStrikePointWorldPosition();
             }
 

@@ -109,6 +109,46 @@ namespace TrashTD.Tests
             Object.DestroyImmediate(instance);
         }
 
+        [TestCase(OperatorFacing.Up, 16f, 9f, 23f)]
+        [TestCase(OperatorFacing.Down, 24f, 22f, 17f)]
+        public void VerticalFacing_PlaysItsOwnDrawingFromThePaw(OperatorFacing facing, float pivotY, float pawX, float pawY)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+            var instance = Object.Instantiate(prefab);
+            var animation = instance.GetComponent<QihouSpriteAnimation>();
+            TestUtility.CallAwake(animation); // edit mode does not run Awake, which finds the SpriteRenderer
+            var spriteRenderer = instance.GetComponent<SpriteRenderer>();
+            Sprite[] frames = facing == OperatorFacing.Up ? animation.AttackUpFrames : animation.AttackDownFrames;
+
+            Assert.AreEqual(QihouSpriteAnimation.AttackFrameCount, frames.Length);
+            foreach (Sprite frame in frames)
+            {
+                Assert.AreEqual(new Vector2(32f, 64f), frame.rect.size);
+                Assert.AreEqual(32f, frame.pixelsPerUnit);
+                Assert.AreEqual(new Vector2(17f, pivotY), frame.pivot);
+            }
+
+            animation.BeginAttack(QihouSpriteAnimation.WindupDuration, facing);
+            Assert.AreEqual(facing, animation.ActiveAttackView);
+            Assert.AreSame(frames[0], spriteRenderer.sprite);
+
+            animation.Strike(facing);
+            Assert.AreSame(frames[QihouSpriteAnimation.StrikeFrameIndex], spriteRenderer.sprite);
+            Assert.AreEqual(new Vector3((pawX - 17f) / 32f, (pawY - pivotY) / 32f, 0f),
+                animation.GetStrikePointWorldPosition());
+
+            // A strike with no wind-up picks the drawing itself
+            animation.CancelAttack();
+            animation.Strike(OperatorFacing.Left);
+            Assert.AreSame(animation.AttackFrames[QihouSpriteAnimation.StrikeFrameIndex], spriteRenderer.sprite);
+
+            // Without the sheet, that facing uses the side strike
+            animation.ConfigureDirectionalAttacks(null, null);
+            Assert.AreEqual(OperatorFacing.Left, animation.ResolveAttackView(facing));
+
+            Object.DestroyImmediate(instance);
+        }
+
         [TestCase(OperatorRarity.Star1, 4)]
         [TestCase(OperatorRarity.Star2, 3)]
         [TestCase(OperatorRarity.Star3, 2)]

@@ -199,6 +199,7 @@ namespace TrashTD.Editor
                 var existingQihouAnim = existing.GetComponent<QihouSpriteAnimation>();
                 if (existingQihouAnim == null) existingQihouAnim = existing.AddComponent<QihouSpriteAnimation>();
                 existingQihouAnim.Configure(frames, attackFrames);
+                ConfigureQihouDirectionalAttacks(existingQihouAnim);
 
                 var existingSr = existing.GetComponent<SpriteRenderer>();
                 if (existingSr != null) existingSr.sprite = frames[0];
@@ -213,10 +214,19 @@ namespace TrashTD.Editor
             go.AddComponent<QihouOperator>();
             var animation = go.AddComponent<QihouSpriteAnimation>();
             animation.Configure(frames, attackFrames);
+            ConfigureQihouDirectionalAttacks(animation);
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
             Object.DestroyImmediate(go);
             return prefab;
+        }
+
+        // The up and down strikes are optional: without their sheets he plays the side strike
+        private static void ConfigureQihouDirectionalAttacks(QihouSpriteAnimation animation)
+        {
+            animation.ConfigureDirectionalAttacks(
+                LoadSpriteFrames("Qihou_Attack_Up_Sheet.png", "Qihou_Attack_Up_Sheet", QihouSpriteAnimation.AttackFrameCount),
+                LoadSpriteFrames("Qihou_Attack_Down_Sheet.png", "Qihou_Attack_Down_Sheet", QihouSpriteAnimation.AttackFrameCount));
         }
 
         private static GameObject CreateBasurocketPrefab(Sprite[] frames)

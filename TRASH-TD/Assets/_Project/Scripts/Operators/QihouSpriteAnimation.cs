@@ -1,7 +1,13 @@
 using UnityEngine;
+using TrashTD.Data;
 
 namespace TrashTD.Operators
 {
+    /// <summary>
+    /// Qihou's idle loop and his 11-frame chi paw strike. The strike has three drawings with the same frames and timing: the
+    /// side one (faces left, mirrored for Right) and an up and a down one for when he faces up or down the screen. The up
+    /// and down sheets are optional: without them he plays the side strike (see <see cref="ResolveAttackView"/>).
+    /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
     public class QihouSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames, IOperatorAttackFrames
     {
@@ -13,8 +19,13 @@ namespace TrashTD.Operators
         public const int AttackFrameCount = 11;
         public const int StrikeFrameIndex = 5;
         public const float WindupDuration = 0.35f;
+        // Where the chi paw leaves the strike frame, in pixels from its bottom-left corner
         public const float StrikePointX = 22f;
         public const float StrikePointY = 20f;
+        public const float UpStrikePointX = 9f;
+        public const float UpStrikePointY = 23f;
+        public const float DownStrikePointX = 22f;
+        public const float DownStrikePointY = 17f;
 
         private static readonly float[] AttackFrameDurations =
         {
@@ -24,10 +35,17 @@ namespace TrashTD.Operators
 
         [SerializeField] private Sprite[] idleFrames;
         [SerializeField] private Sprite[] attackFrames;
+        [SerializeField] private Sprite[] attackUpFrames;
+        [SerializeField] private Sprite[] attackDownFrames;
         [SerializeField, Min(0.01f)] private float idleFrameDuration = 0.1f;
 
         public Sprite[] Frames => idleFrames;
+        /// <summary>The side strike. The title-screen skirmish always uses this one.</summary>
         public Sprite[] AttackFrames => attackFrames;
+        public Sprite[] AttackUpFrames => attackUpFrames;
+        public Sprite[] AttackDownFrames => attackDownFrames;
+        /// <summary>Which drawing of the strike is playing (or played last): Left or Right for the side art, Up or Down.</summary>
+        public OperatorFacing ActiveAttackView => activeView;
         public float FrameDuration => idleFrameDuration;
         public bool IsWindingUp => windingUp;
         public bool IsRecovering => recovering;
@@ -43,15 +61,52 @@ namespace TrashTD.Operators
         private float attackTimer;
         private float windupPlaybackScale = 1f;
         private int lastTransitionFrame = -1;
+        private OperatorFacing activeView = OperatorFacing.Left;
+        private Sprite[] activeAttackFrames;
 
         public void Configure(Sprite[] idle, Sprite[] attack)
         {
             idleFrames = idle;
             attackFrames = attack;
+            activeAttackFrames = null;
+            activeView = OperatorFacing.Left;
             if (spriteRenderer == null) spriteRenderer = GetComponent<SpriteRenderer>();
             idleFrame = 0;
             idleTimer = 0f;
             CancelAttack();
+        }
+
+        /// <summary>Sets the up and down strikes (they go with <see cref="Configure"/>'s side strike).</summary>
+        public void ConfigureDirectionalAttacks(Sprite[] up, Sprite[] down)
+        {
+            attackUpFrames = up;
+            attackDownFrames = down;
+        }
+
+        /// <summary>
+        /// Which drawing of the strike he plays when facing <paramref name="facing"/>: Up and Down use their own sheet when
+        /// it has all <see cref="AttackFrameCount"/> frames; everything else (and an Up or Down with no art) is the side
+        /// strike, which is only mirrored for Right.
+        /// </summary>
+        public OperatorFacing ResolveAttackView(OperatorFacing facing)
+        {
+            if (facing == OperatorFacing.Up && HasFullStrike(attackUpFrames)) return OperatorFacing.Up;
+            if (facing == OperatorFacing.Down && HasFullStrike(attackDownFrames)) return OperatorFacing.Down;
+            return facing == OperatorFacing.Right ? OperatorFacing.Right : OperatorFacing.Left;
+        }
+
+        private static bool HasFullStrike(Sprite[] sprites) =>
+            HasValidFrames(sprites, AttackFrameCount) && sprites.Length == AttackFrameCount;
+
+        private void UseView(OperatorFacing facing)
+        {
+            activeView = ResolveAttackView(facing);
+            switch (activeView)
+            {
+                case OperatorFacing.Up: activeAttackFrames = attackUpFrames; break;
+                case OperatorFacing.Down: activeAttackFrames = attackDownFrames; break;
+                default: activeAttackFrames = attackFrames; break;
+            }
         }
 
         private void Awake()
@@ -101,11 +156,16 @@ namespace TrashTD.Operators
             }
         }
 
-        public void BeginAttack(float timeUntilStrike)
+        /// <summary>
+        /// Starts the wind-up from frame 0. <paramref name="facing"/> picks the drawing (see <see cref="ResolveAttackView"/>);
+        /// the strike and the recovery then play the same drawing.
+        /// </summary>
+        public void BeginAttack(float timeUntilStrike, OperatorFacing facing = OperatorFacing.Left)
         {
             if (!enabled || !HasAttackAnimation || windingUp || recovering || timeUntilStrike <= 0f)
                 return;
 
+            UseView(facing);
             windingUp = true;
             attackFrame = 0;
             attackTimer = 0f;
@@ -114,10 +174,12 @@ namespace TrashTD.Operators
             ShowAttackFrame();
         }
 
-        public void Strike()
+        /// <summary>Jumps to the strike frame. <paramref name="facing"/> is only used when no wind-up chose a drawing.</summary>
+        public void Strike(OperatorFacing facing = OperatorFacing.Left)
         {
             if (!enabled || !HasAttackAnimation) return;
 
+            if (!windingUp) UseView(facing);
             windingUp = false;
             recovering = true;
             attackFrame = StrikeFrameIndex;
@@ -134,9 +196,12 @@ namespace TrashTD.Operators
             Sprite strikeSprite = spriteRenderer.sprite;
             Vector2 pivot = strikeSprite.pivot;
             float pixelsPerUnit = strikeSprite.pixelsPerUnit;
+            Vector2 point = activeView == OperatorFacing.Up ? new Vector2(UpStrikePointX, UpStrikePointY)
+                : activeView == OperatorFacing.Down ? new Vector2(DownStrikePointX, DownStrikePointY)
+                : new Vector2(StrikePointX, StrikePointY);
             Vector3 localPoint = new Vector3(
-                (StrikePointX - pivot.x) / pixelsPerUnit,
-                (StrikePointY - pivot.y) / pixelsPerUnit,
+                (point.x - pivot.x) / pixelsPerUnit,
+                (point.y - pivot.y) / pixelsPerUnit,
                 0f);
 
             if (spriteRenderer.flipX) localPoint.x = -localPoint.x;
@@ -225,7 +290,8 @@ namespace TrashTD.Operators
 
         private void ShowAttackFrame()
         {
-            if (spriteRenderer != null) spriteRenderer.sprite = attackFrames[attackFrame];
+            Sprite[] frames = activeAttackFrames ?? attackFrames;
+            if (spriteRenderer != null) spriteRenderer.sprite = frames[attackFrame];
         }
 
         private void ShowIdleFrame()
