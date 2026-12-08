@@ -593,25 +593,6 @@ namespace TrashTD.UI
             return image;
         }
 
-        /// <summary>Small squares in the four corners, <paramref name="inset"/> from the edges.</summary>
-        private static Image[] CreateCornerNotches(Transform parent, float inset, float size, Color color)
-        {
-            var notches = new Image[4];
-            for (int c = 0; c < 4; c++)
-            {
-                var corner = new Vector2(c & 1, (c & 2) >> 1);
-                Image notch = CreatePlainImage(parent, $"Notch_{c}", color);
-                RectTransform rect = notch.rectTransform;
-                rect.anchorMin = corner;
-                rect.anchorMax = corner;
-                rect.pivot = corner;
-                rect.sizeDelta = new Vector2(size, size);
-                rect.anchoredPosition = new Vector2(corner.x > 0.5f ? -inset : inset, corner.y > 0.5f ? -inset : inset);
-                notches[c] = notch;
-            }
-            return notches;
-        }
-
         /// <summary>Hollow rectangle made of four thin strips, inset from the edges of its parent.</summary>
         private static Image[] CreateFrame(Transform parent, float inset, float thickness, Color color)
         {

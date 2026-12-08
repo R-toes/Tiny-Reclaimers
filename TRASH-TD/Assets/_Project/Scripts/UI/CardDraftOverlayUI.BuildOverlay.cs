@@ -106,9 +106,9 @@ namespace TrashTD.UI
         }
 
         /// <summary>
-        /// "DRAFT ODDS" slot machine above the detail panel: a header row (label, "ODDS UP!" tag, next boost) over a
-        /// cabinet with one reel per rarity (star plate on top, the percentage on the payline) and a lever on its
-        /// right side. See UpdateDraftOdds.
+        /// "DRAFT ODDS" slot machine above the details monitor: a header row (label, "ODDS UP!" tag, next boost) over a
+        /// steel cabinet with one dark window per rarity (its stars over the percentage) and a lever at the right end.
+        /// See UpdateDraftOdds.
         /// </summary>
         private void BuildDraftOdds(Transform parent)
         {
@@ -118,14 +118,13 @@ namespace TrashTD.UI
             oddsRoot.anchorMin = oddsRoot.anchorMax = new Vector2(0.5f, 1f);
             oddsRoot.pivot = new Vector2(0.5f, 1f);
             oddsRoot.anchoredPosition = new Vector2(PanelCenterX, -OddsTop);
-            oddsRoot.sizeDelta = new Vector2(PanelWidth, OddsHeight);
+            oddsRoot.sizeDelta = new Vector2(PanelWidth, OddsCabinetTop + OddsCabinetHeight);
 
             Text label = MakeText(root.transform, "Label", "DRAFT ODDS", 14, TextAnchor.MiddleLeft, STAT_LABEL_COLOR);
-            label.fontStyle = FontStyle.Bold;
-            PlaceTopLeft(label, 0f, 0f, 140f, 20f);
+            PlaceTopLeft(label, 0f, 0f, 150f, 18f);
 
-            oddsNextText = MakeText(root.transform, "NextBoost", "", 12, TextAnchor.MiddleRight, ACCENT_BRIGHT);
-            StretchTopRT(oddsNextText, 0f, 0f, 0f, 20f);
+            oddsNextText = MakeText(root.transform, "NextBoost", "", 10, TextAnchor.MiddleRight, STAT_LABEL_COLOR);
+            StretchTopRT(oddsNextText, 0f, 0f, 0f, 18f);
 
             // "ODDS UP!" tag next to the label, scaled from its centre when it pops in
             Image tag = CreatePlainImage(root.transform, "OddsUpTag", GetRarityColor(3));
@@ -133,48 +132,36 @@ namespace TrashTD.UI
             oddsUpTag.anchorMin = oddsUpTag.anchorMax = new Vector2(0f, 1f);
             oddsUpTag.pivot = new Vector2(0.5f, 0.5f);
             oddsUpTag.sizeDelta = new Vector2(108f, 20f);
-            oddsUpTag.anchoredPosition = new Vector2(146f + 54f, -10f);
+            oddsUpTag.anchoredPosition = new Vector2(154f + 54f, -9f);
             Text tagText = MakeText(oddsUpTag, "Text", "ODDS UP!", 12, TextAnchor.MiddleCenter, HAZARD_INK);
             tagText.fontStyle = FontStyle.Bold;
             StretchFill(tagText.rectTransform);
             oddsUpTag.gameObject.SetActive(false);
 
-            Color chrome = new Color(HAZARD_YELLOW.r, HAZARD_YELLOW.g, HAZARD_YELLOW.b, 0.8f);
-            Image cabinet = CreatePlainImage(root.transform, "Cabinet", CARD_BG);
+            Image cabinet = SteelPlate(root.transform, "Cabinet", 0f, OddsCabinetTop, PanelWidth, OddsCabinetHeight);
             oddsCabinet = cabinet.rectTransform;
-            StretchTopRT(cabinet, 0f, 0f, OddsCabinetTop, OddsHeight - OddsCabinetTop);
-            var cabinetOutline = cabinet.gameObject.AddComponent<Outline>();
-            cabinetOutline.effectColor = chrome;
-            cabinetOutline.effectDistance = new Vector2(2f, -2f);
-            CreateCornerNotches(cabinet.transform, 3f, 4f, new Color(chrome.r, chrome.g, chrome.b, 0.45f));
 
-            float reelWidth = (PanelWidth - 2f * OddsReelMargin - 2f * OddsReelGap) / 3f;
             for (int i = 0; i < 3; i++)
             {
                 var reel = new OddsReel { color = GetRarityColor(i + 1) };
                 oddsReels[i] = reel;
-                float x = OddsReelMargin + i * (reelWidth + OddsReelGap);
+                float x = 14f + i * (OddsWindowWidth + 12f);
 
-                reel.plate = MakeText(cabinet.transform, $"Plate{i + 1}", new string('★', i + 1), 14,
-                    TextAnchor.MiddleCenter, reel.color);
-                PlaceTopLeft(reel.plate, x, OddsPlateTop, reelWidth, OddsPlateHeight);
-
-                Image window = CreatePlainImage(cabinet.transform, $"Reel{i + 1}", BG_OVERLAY);
-                PlaceTopLeft(window, x, OddsWindowTop, reelWidth, OddsWindowHeight);
-                var windowOutline = window.gameObject.AddComponent<Outline>();
-                windowOutline.effectColor = new Color(1f, 1f, 1f, 0.12f);
-                windowOutline.effectDistance = new Vector2(2f, -2f);
+                Box(cabinet.transform, $"WindowEdge{i + 1}", x, 8f, OddsWindowWidth, 62f, CARD_INK);
+                Image window = Box(cabinet.transform, $"Reel{i + 1}", x + 3f, 11f, OddsWindowWidth - 6f, 56f, BG_OVERLAY);
                 reel.window = window.rectTransform;
 
-                // The rows scroll inside a clipped strip (a child, so the window's outline isn't clipped)
+                reel.plate = Label(window.transform, $"Plate{i + 1}", new string('★', i + 1), 14,
+                    0f, 3f, OddsWindowWidth - 6f, 16f, reel.color);
+
+                // The rows scroll inside a clipped strip under the stars; at rest only the payline row is in view
                 var strip = new GameObject("Strip", typeof(RectTransform), typeof(RectMask2D));
                 strip.transform.SetParent(window.transform, false);
-                StretchFill((RectTransform)strip.transform);
+                PlaceTopLeft(strip.transform, 0f, 22f, OddsWindowWidth - 6f, 34f);
 
                 for (int r = 0; r < OddsReelRows; r++)
                 {
-                    Text row = MakeText(strip.transform, $"Row{r}", "", 22, TextAnchor.MiddleCenter, reel.color);
-                    row.fontStyle = FontStyle.Bold;
+                    Text row = MakeText(strip.transform, $"Row{r}", "", 20, TextAnchor.MiddleCenter, STAT_VALUE_COLOR);
                     RectTransform rowRect = row.rectTransform;
                     rowRect.anchorMin = new Vector2(0f, 0.5f);
                     rowRect.anchorMax = new Vector2(1f, 0.5f);
@@ -182,63 +169,35 @@ namespace TrashTD.UI
                     rowRect.sizeDelta = new Vector2(0f, OddsRowHeight);
                     reel.rows[r] = row;
                 }
-
-                // Two-step dark bands at the top and bottom round the drum off
-                foreach (float bandHeight in new[] { 10f, 4f })
-                {
-                    for (int edge = 0; edge < 2; edge++)
-                    {
-                        Image band = CreatePlainImage(strip.transform, "Shade", new Color(0f, 0f, 0f, 0.4f));
-                        RectTransform bandRect = band.rectTransform;
-                        bandRect.anchorMin = new Vector2(0f, edge);
-                        bandRect.anchorMax = new Vector2(1f, edge);
-                        bandRect.pivot = new Vector2(0.5f, edge);
-                        bandRect.anchoredPosition = Vector2.zero;
-                        bandRect.sizeDelta = new Vector2(0f, bandHeight);
-                    }
-                }
-
-                // Payline marks on both sides
-                for (int side = 0; side < 2; side++)
-                {
-                    Image mark = CreatePlainImage(strip.transform, "Payline", chrome);
-                    RectTransform markRect = mark.rectTransform;
-                    markRect.anchorMin = markRect.anchorMax = new Vector2(side, 0.5f);
-                    markRect.pivot = new Vector2(side, 0.5f);
-                    markRect.anchoredPosition = Vector2.zero;
-                    markRect.sizeDelta = new Vector2(4f, 10f);
-                }
             }
 
-            // Lever on the right side: a mount, a stick that flips down when pulled, and a red knob
-            Image mount = CreatePlainImage(cabinet.transform, "LeverMount", TILE_BG);
-            RectTransform mountRect = mount.rectTransform;
-            mountRect.anchorMin = mountRect.anchorMax = new Vector2(1f, 0.5f);
-            mountRect.pivot = new Vector2(0f, 0.5f);
-            mountRect.anchoredPosition = new Vector2(2f, 0f);
-            mountRect.sizeDelta = new Vector2(10f, 22f);
-
-            Image stick = CreatePlainImage(cabinet.transform, "Lever", STAT_LABEL_COLOR);
-            oddsLever = stick.rectTransform;
-            oddsLever.anchorMin = oddsLever.anchorMax = new Vector2(1f, 0.5f);
-            oddsLever.pivot = new Vector2(0.5f, 0f);
-            oddsLever.anchoredPosition = new Vector2(8f, 0f);
-            oddsLever.sizeDelta = new Vector2(4f, 28f);
-
-            Image knob = CreatePlainImage(oddsLever, "Knob", DECK_FULL_COLOR);
-            RectTransform knobRect = knob.rectTransform;
-            knobRect.anchorMin = knobRect.anchorMax = new Vector2(0.5f, 1f);
-            knobRect.pivot = new Vector2(0.5f, 0.5f);
-            knobRect.anchoredPosition = Vector2.zero;
-            knobRect.sizeDelta = new Vector2(12f, 12f);
-            Image knobShine = CreatePlainImage(knobRect, "Shine", new Color(1f, 1f, 1f, 0.45f));
-            PlaceTopLeft(knobShine, 2f, 2f, 4f, 4f);
+            BuildOddsLever(cabinet.transform);
 
             oddsFlash = CreatePlainImage(cabinet.transform, "Flash", new Color(1f, 1f, 1f, 0f));
             StretchFill(oddsFlash.rectTransform);
 
             ApplyOdds(new DraftOdds(100f, 0f, 0f));
             RefreshOddsVisibility();
+        }
+
+        /// <summary>A stick with a lit red knob; it pivots on the cabinet's middle and flips down when pulled.</summary>
+        private void BuildOddsLever(Transform cabinet)
+        {
+            var steel = new Color(0.70f, 0.74f, 0.80f, 1f);
+            Box(cabinet, "LeverMount", 478f, 39f, 8f, 15f, steel);
+
+            Image stick = Box(cabinet, "Lever", 0f, 0f, 8f, 27f, steel);
+            oddsLever = stick.rectTransform;
+            oddsLever.pivot = new Vector2(0.5f, 0f);
+            oddsLever.anchoredPosition = new Vector2(482f, -39f);
+
+            Image halo = CreatePlainImage(oddsLever, "KnobGlow", new Color(LAMP_RED.r, LAMP_RED.g, LAMP_RED.b, 0.55f));
+            halo.sprite = GetGlowSprite();
+            PositionRT(halo, Vector2.zero, new Vector2(0.5f, 1f), new Vector2(64f, 64f));
+            Image socket = CreateShape(oddsLever, "KnobEdge", CARD_INK, GetPlateShapeSprite());
+            PositionRT(socket, Vector2.zero, new Vector2(0.5f, 1f), new Vector2(22f, 22f));
+            Image knob = Box(socket.transform, "Knob", 3f, 3f, 16f, 16f, LAMP_RED);
+            Box(knob.transform, "Shine", 3f, 2f, 5f, 4f, Color.Lerp(LAMP_RED, Color.white, 0.75f));
         }
 
         /// <summary>

@@ -158,7 +158,7 @@ namespace TrashTD.UI
 
                 float alpha = (1f - 0.7f * Mathf.Clamp01(Mathf.Abs(y) / OddsRowHeight)) * (1f - 0.35f * blur);
                 if (reel.zero) alpha *= 0.35f;
-                reel.rows[r].color = new Color(reel.color.r, reel.color.g, reel.color.b, alpha);
+                reel.rows[r].color = new Color(STAT_VALUE_COLOR.r, STAT_VALUE_COLOR.g, STAT_VALUE_COLOR.b, alpha);
             }
         }
 
@@ -312,7 +312,7 @@ namespace TrashTD.UI
             {
                 images[s] = CreatePlainImage(oddsCabinet, "Spark", color);
                 sparks[s] = images[s].rectTransform;
-                sparks[s].anchorMin = sparks[s].anchorMax = new Vector2(0.5f, 1f); // the cabinet's pivot
+                sparks[s].anchorMin = sparks[s].anchorMax = new Vector2(0f, 1f); // the cabinet's pivot
                 float size = Mathf.Round(UnityEngine.Random.Range(4f, 8f));
                 sparks[s].sizeDelta = new Vector2(size, size);
                 sparks[s].anchoredPosition = origin + new Vector2(UnityEngine.Random.Range(-40f, 40f), 0f);

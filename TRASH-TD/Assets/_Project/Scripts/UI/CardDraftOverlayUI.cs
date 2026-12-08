@@ -86,17 +86,12 @@ namespace TrashTD.UI
         private const float ScreenWidth = PanelWidth - 52f;   // the monitor's screen inside its bezel
         private const float ScreenHeight = PanelHeight - 72f;
 
-        // Draft odds slot machine, above the details monitor (y 130..226; the monitor starts at 238)
-        private const float OddsTop = 130f;
-        private const float OddsHeight = 96f;
-        private const float OddsCabinetTop = 22f;      // header row above, cabinet below
-        private const float OddsReelMargin = 10f;
-        private const float OddsReelGap = 9f;
-        private const float OddsPlateTop = 4f;         // star plate over each reel, inside the cabinet
-        private const float OddsPlateHeight = 16f;
-        private const float OddsWindowTop = 22f;
-        private const float OddsWindowHeight = 48f;
-        private const float OddsRowHeight = 30f;       // neighbours peek 9 px above and below the payline row
+        // Draft odds slot machine, above the details monitor (y 112..216; the monitor starts at 238)
+        private const float OddsTop = 112f;
+        private const float OddsCabinetTop = 26f;      // header row above, cabinet below
+        private const float OddsCabinetHeight = 78f;
+        private const float OddsWindowWidth = 140f;
+        private const float OddsRowHeight = 30f;
         private const int OddsReelRows = 4;
         private const int OddsPaylineRow = 2;          // strip slot (in rows from the top) on the payline
         private const float OddsPaylinePosition = OddsPaylineRow * OddsRowHeight;
