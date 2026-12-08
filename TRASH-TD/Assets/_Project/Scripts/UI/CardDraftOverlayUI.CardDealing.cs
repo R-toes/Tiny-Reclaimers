@@ -84,6 +84,7 @@ namespace TrashTD.UI
                 cardLifts[i] = 0f;
             }
 
+            RecomputeSlots(); // all three bays, until the new hand says otherwise
             SetCardsInteractable(false);
         }
 
@@ -341,16 +342,7 @@ namespace TrashTD.UI
 
         private void RefreshSkipAnimationToggle()
         {
-            if (skipAnimationCheck == null) return;
-            SetCheckboxSprite(skipAnimationCheck, SkipCardAnimation);
-        }
-
-        private void SetCheckboxSprite(Image check, bool on)
-        {
-            if (check == null) return;
-            Sprite sprite = LoadUiSprite(on ? "UI/controls/checkbox_on" : "UI/controls/checkbox_off", Vector4.zero);
-            check.sprite = sprite;
-            check.color = sprite != null ? Color.white : (on ? ACCENT_COLOR : new Color(1f, 1f, 1f, 0.25f));
+            skipSwitch?.Set(SkipCardAnimation);
         }
 
         private void RevealCard(int index)

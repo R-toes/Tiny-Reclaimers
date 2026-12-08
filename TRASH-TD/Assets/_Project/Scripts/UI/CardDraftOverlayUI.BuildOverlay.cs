@@ -16,7 +16,7 @@ using static TrashTD.UI.UiKit;
 
 namespace TrashTD.UI
 {
-    // Building the overlay: draft odds, toggles, the reroll notice and the minimize controls.
+    // Building the overlay: its layout, the draft odds, the reroll notice and the restore button.
     public partial class CardDraftOverlayUI
     {
         // ============================
@@ -34,8 +34,9 @@ namespace TrashTD.UI
 
             var scaler = canvasObj.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.referenceResolution = new Vector2(StageWidth, StageHeight);
+            // The canvas is never smaller than the stage, so the console fits every aspect ratio
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
 
             // Root overlay panel (fullscreen dark background)
             overlayRoot = new GameObject("OverlayRoot", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
@@ -48,110 +49,25 @@ namespace TrashTD.UI
             overlayRoot.GetComponent<Image>().color = BG_OVERLAY;
             overlayGroup = overlayRoot.GetComponent<CanvasGroup>();
 
-            // Top accent stripe
-            var stripe = new GameObject("AccentStripe", typeof(RectTransform), typeof(Image));
-            stripe.transform.SetParent(overlayRoot.transform, false);
-            var stripeRect = stripe.GetComponent<RectTransform>();
-            stripeRect.anchorMin = new Vector2(0f, 1f);
-            stripeRect.anchorMax = new Vector2(1f, 1f);
-            stripeRect.pivot = new Vector2(0.5f, 1f);
-            stripeRect.sizeDelta = new Vector2(0f, 4f);
-            var stripeImage = stripe.GetComponent<Image>();
-            stripeImage.color = ACCENT_COLOR;
-            stripeImage.raycastTarget = false;
+            // The console, back to front (see CardDraftOverlayUI.Console.cs)
+            BuildStage(overlayRoot.transform);
+            BuildHangarWall(stageRect);
+            BuildTitleSign(stageRect);
+            BuildSquadCounter(stageRect);
+            BuildBayBacks(CreateCardArea("BayBacks"));
 
-            // Title (centered above the card column)
-            titleText = MakeText(overlayRoot.transform, "Title", "CHOOSE YOUR CARD", 36,
-                TextAnchor.MiddleCenter, Color.white);
-            titleText.fontStyle = FontStyle.Bold;
-            PositionRT(titleText, new Vector2(ColumnCenterX, TitleCenterY), new Vector2(0.5f, 1f), new Vector2(700f, 60f));
-            var titleShadow = titleText.gameObject.AddComponent<Shadow>();
-            titleShadow.effectColor = new Color(ACCENT_COLOR.r, ACCENT_COLOR.g, ACCENT_COLOR.b, 0.35f);
-            titleShadow.effectDistance = new Vector2(0f, -4f);
-
-            // Wave counter under the title: plain text, "WAVE 1/20"
-            waveInfoText = MakeText(overlayRoot.transform, "WaveInfo", "WAVE 1/?", 22,
-                TextAnchor.MiddleCenter, ACCENT_BRIGHT);
-            PositionRT(waveInfoText, new Vector2(ColumnCenterX, WaveCounterCenterY), new Vector2(0.5f, 1f), new Vector2(500f, 28f));
-
-            // Deck count
-            deckCountText = MakeText(overlayRoot.transform, "DeckCount", "DECK 0/8", 16,
-                TextAnchor.MiddleRight, Color.white);
-            PositionRT(deckCountText, new Vector2(-28f, -32f), new Vector2(1f, 1f), new Vector2(300f, 48f));
-            deckCountText.rectTransform.pivot = new Vector2(1f, 1f);
-            deckCountText.resizeTextForBestFit = true;
-            deckCountText.resizeTextMinSize = 12;
-            deckCountText.resizeTextMaxSize = 16;
-
-            var squadIconSprite = GameplayHUDUI.LoadIconSprite("icon_squad");
-            if (squadIconSprite != null)
-            {
-                var squadIconObj = new GameObject("DeckHeaderIcon", typeof(RectTransform), typeof(Image));
-                squadIconObj.transform.SetParent(overlayRoot.transform, false);
-                var squadIconImg = squadIconObj.GetComponent<Image>();
-                squadIconImg.sprite = squadIconSprite;
-                squadIconImg.color = Color.white;
-                squadIconImg.preserveAspect = true;
-                squadIconImg.raycastTarget = false;
-                PositionRT(squadIconImg, new Vector2(-155f, -32f), new Vector2(1f, 1f), new Vector2(24f, 24f));
-                squadIconObj.GetComponent<RectTransform>().pivot = new Vector2(1f, 1f);
-            }
-
-            // "Skip card animation" checkbox, under the deck count
-            RectTransform skipToggleRect = BuildSkipAnimationToggle(overlayRoot.transform);
-            skipAnimationToggleRect = skipToggleRect;
-
-            // Card container (left side of the screen). Cards are positioned manually
-            // (not by a layout group) so the shuffle/deal animation can move them freely.
-            var cardContainer = new GameObject("CardContainer", typeof(RectTransform));
-            cardContainer.transform.SetParent(overlayRoot.transform, false);
-            var containerRect = cardContainer.GetComponent<RectTransform>();
-            containerRect.anchorMin = new Vector2(0.5f, 0.5f);
-            containerRect.anchorMax = new Vector2(0.5f, 0.5f);
-            containerRect.sizeDelta = new Vector2(CardWidth * 3f + CardSpacing * 2f, CardHeight);
-            containerRect.anchoredPosition = new Vector2(ColumnCenterX, ContentCenterY);
-
-            // Build 3 cards
+            // Cards are positioned manually (not by a layout group) so the shuffle/deal animation can move them freely.
+            Transform cardContainer = CreateCardArea("CardContainer");
             for (int i = 0; i < 3; i++)
             {
-                BuildCard(cardContainer.transform, i);
+                BuildCard(cardContainer, i);
             }
 
-            // Detail panel (right side of the screen)
-            BuildDetailsPanel(overlayRoot.transform);
-
-            // Draft odds, above the detail panel
-            BuildDraftOdds(overlayRoot.transform);
-
-            // Reroll / Skip under the cards
-            var buttonsContainer = new GameObject("ButtonsContainer", typeof(RectTransform));
-            buttonsContainer.transform.SetParent(overlayRoot.transform, false);
-            var buttonsRect = buttonsContainer.GetComponent<RectTransform>();
-            buttonsRect.anchorMin = new Vector2(0.5f, 0f);
-            buttonsRect.anchorMax = new Vector2(0.5f, 0f);
-            buttonsRect.sizeDelta = new Vector2(640f, 64f);
-            buttonsRect.anchoredPosition = new Vector2(ColumnCenterX, 120f);
-
-            var btnHlg = buttonsContainer.AddComponent<HorizontalLayoutGroup>();
-            btnHlg.spacing = 20f;
-            btnHlg.childAlignment = TextAnchor.MiddleCenter;
-            btnHlg.childControlWidth = false;
-            btnHlg.childControlHeight = false;
-            btnHlg.childForceExpandWidth = false;
-            btnHlg.childForceExpandHeight = false;
-
-            // Reroll button
-            rerollButton = MakeButton(buttonsContainer.transform, "RerollButton", "REROLL (3)",
-                new Vector2(220f, 60f), GameplayHUDUI.ButtonContainerType.Warning);
-            rerollButtonText = rerollButton.GetComponentInChildren<Text>();
-            rerollButton.onClick.AddListener(OnRerollClicked);
-            rerollFeedback = AttachFeedback(rerollButton, new Color(1f, 0.85f, 0.35f, 1f), 1.05f);
-
-            // Skip button
-            skipButton = MakeButton(buttonsContainer.transform, "SkipButton", "SKIP",
-                new Vector2(140f, 60f), GameplayHUDUI.ButtonContainerType.Dark, "icon_close");
-            skipButton.onClick.AddListener(OnSkipClicked);
-            skipFeedback = AttachFeedback(skipButton, Color.white, 1.05f);
+            BuildBayFronts(CreateCardArea("BayFronts"));
+            BuildDetailsPanel(stageRect);
+            BuildDraftOdds(stageRect); // above the details monitor
+            BuildControlDeck(stageRect);
+            BuildApprovalStamp(stageRect);
 
 #if UNITY_EDITOR || DEBUG
             if (DeveloperPickerEnabled)
@@ -166,47 +82,27 @@ namespace TrashTD.UI
             }
 #endif
 
-            // Confirm button (under the detail panel, where the decision is made)
-            confirmButton = MakeButton(overlayRoot.transform, "ConfirmButton", "SELECT A CARD",
-                new Vector2(PanelWidth, 64f), GameplayHUDUI.ButtonContainerType.Dark, "icon_check");
-            PositionRT(confirmButton, new Vector2(PanelCenterX, 120f), new Vector2(0.5f, 0f), new Vector2(PanelWidth, 64f));
-            confirmButtonText = confirmButton.GetComponentInChildren<Text>();
-            confirmButtonText.fontSize = 20;
-            confirmButton.onClick.AddListener(OnConfirmClicked);
-            confirmButton.interactable = false;
-            confirmFeedback = AttachFeedback(confirmButton, ACCENT_BRIGHT, 1.03f);
+            BuildRestoreButton(canvasObj.transform);
 
-            // View map & deck controls
-            BuildMinimizeControls(canvasObj.transform, buttonsContainer.transform);
-
-            // Keyboard hint
-            var hintText = MakeText(overlayRoot.transform, "KeyHints", "1 2 3  FLIP / SELECT     ENTER  CONFIRM     R  REROLL     M  MINIMIZE", 12,
-                TextAnchor.MiddleCenter, new Color(STAT_LABEL_COLOR.r, STAT_LABEL_COLOR.g, STAT_LABEL_COLOR.b, 0.55f));
-            PositionRT(hintText, new Vector2(0f, 28f), new Vector2(0.5f, 0f), new Vector2(900f, 24f));
-
-            // Header/footer/panel entrance data (positions captured after layout above)
-            introRects = new[]
-            {
-                titleText.rectTransform,
-                waveInfoText.rectTransform,
-                skipToggleRect,
-                deckCountText.rectTransform,
-                detailsPanelRect,
-                buttonsRect,
-                confirmButton.GetComponent<RectTransform>(),
-                hintText.rectTransform,
-                oddsRoot,
-                oddsToggleRect
-            };
+            // Sign / monitor / deck entrance data (positions captured after layout above)
+            introRects = new[] { titleSign, squadSign, detailsPanelRect, oddsRoot, deckRoot };
             introTargets = new Vector2[introRects.Length];
             for (int i = 0; i < introRects.Length; i++) introTargets[i] = introRects[i].anchoredPosition;
             introOffsets = new[]
             {
-                new Vector2(0f, 40f), new Vector2(0f, 40f), new Vector2(0f, 40f), new Vector2(0f, 40f),
-                new Vector2(90f, 0f), new Vector2(0f, -60f), new Vector2(0f, -60f), new Vector2(0f, -30f),
-                new Vector2(0f, 40f), new Vector2(0f, 40f)
+                new Vector2(0f, 40f), new Vector2(0f, 40f), new Vector2(90f, 0f), new Vector2(0f, 40f),
+                new Vector2(0f, -220f)
             };
-            introDelays = new[] { 0f, 0.06f, 0.1f, 0.1f, 0.15f, 0.25f, 0.3f, 0.35f, 0.12f, 0.1f };
+            introDelays = new[] { 0f, 0.08f, 0.15f, 0.12f, 0.2f };
+        }
+
+        /// <summary>The area the three cards (and their bays) are laid out in; positions are from its centre.</summary>
+        private Transform CreateCardArea(string name)
+        {
+            var area = new GameObject(name, typeof(RectTransform));
+            area.transform.SetParent(stageRect, false);
+            PlaceTopLeft(area.transform, CardsLeft, CardsTop, CardWidth * 3f + CardSpacing * 2f, CardHeight);
+            return area.transform;
         }
 
         /// <summary>
@@ -346,84 +242,12 @@ namespace TrashTD.UI
         }
 
         /// <summary>
-        /// Checkbox + label in the top-right header, <paramref name="y"/> from the top. Its right edge is
-        /// <paramref name="rightInset"/> from the screen's right edge, and it is only as wide as its label.
+        /// RESUME, shown while the draft is minimized to view the map and edit the deck. Meanwhile the gameplay HUD's
+        /// deck bar works as in Preparation: cards can be rearranged, discarded and deployed
+        /// (StageBootstrapper.IsDeploymentAllowed), freeing deck slots for the card being picked.
         /// </summary>
-        private RectTransform BuildCheckboxToggle(Transform parent, string objName, string label, float rightInset,
-            float y, Action onClick, out Image check, out float width)
+        private void BuildRestoreButton(Transform canvasRoot)
         {
-            const float boxSize = 24f;
-            const int fontSize = 12;
-
-            var toggleObj = new GameObject(objName, typeof(RectTransform), typeof(Image), typeof(Button));
-            toggleObj.transform.SetParent(parent, false);
-            toggleObj.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0f); // invisible hit area over box + label
-            var toggleRect = toggleObj.GetComponent<RectTransform>();
-
-            var boxObj = new GameObject("Box", typeof(RectTransform), typeof(Image));
-            boxObj.transform.SetParent(toggleObj.transform, false);
-            check = boxObj.GetComponent<Image>();
-            check.raycastTarget = false;
-            check.preserveAspect = true;
-            var boxRect = boxObj.GetComponent<RectTransform>();
-            boxRect.anchorMin = boxRect.anchorMax = new Vector2(0f, 0.5f);
-            boxRect.pivot = new Vector2(0f, 0.5f);
-            boxRect.anchoredPosition = Vector2.zero;
-            boxRect.sizeDelta = new Vector2(boxSize, boxSize);
-
-            Text text = MakeText(toggleObj.transform, "Label", label, fontSize, TextAnchor.MiddleLeft, STAT_LABEL_COLOR);
-            var textRect = text.rectTransform;
-            textRect.anchorMin = Vector2.zero;
-            textRect.anchorMax = Vector2.one;
-            textRect.offsetMin = new Vector2(boxSize + 10f, 0f);
-            textRect.offsetMax = Vector2.zero;
-
-            // Just wide enough for the label, so toggles in a row sit at an even distance from each other
-            float textWidth = text.preferredWidth > 1f ? Mathf.Ceil(text.preferredWidth) + 4f : label.Length * fontSize * 0.7f;
-            width = boxSize + 10f + textWidth;
-            PositionRT(toggleRect, new Vector2(-rightInset, y), new Vector2(1f, 1f), new Vector2(width, 32f));
-            toggleRect.pivot = new Vector2(1f, 1f);
-
-            var button = toggleObj.GetComponent<Button>();
-            button.onClick.AddListener(() => onClick());
-            AttachFeedback(button, ACCENT_BRIGHT, 1.04f);
-            return toggleRect;
-        }
-
-        /// <summary>
-        /// Two checkboxes under the deck count (top-right): "SKIP CARD ANIMATION" (see <see cref="SkipCardAnimation"/>)
-        /// at the edge and "DRAFT ODDS" (see <see cref="HideDraftOdds"/>) just left of it, on the same line.
-        /// </summary>
-        private RectTransform BuildSkipAnimationToggle(Transform parent)
-        {
-            const float rightInset = 28f;
-            const float rowY = -92f;
-            const float gap = 28f;
-
-            RectTransform skipRect = BuildCheckboxToggle(parent, "SkipAnimationToggle", "SKIP CARD ANIMATION", rightInset,
-                rowY, ToggleSkipCardAnimation, out skipAnimationCheck, out float skipWidth);
-            RefreshSkipAnimationToggle();
-
-            oddsToggleRect = BuildCheckboxToggle(parent, "DraftOddsToggle", "DRAFT ODDS", rightInset + skipWidth + gap,
-                rowY, ToggleDraftOdds, out oddsToggleCheck, out _);
-            RefreshOddsVisibility();
-            return skipRect;
-        }
-
-        /// <summary>
-        /// Minimize and restore controls for viewing the map and editing the deck while drafting.
-        /// While minimized, the gameplay HUD's deck bar works as in Preparation: cards can be rearranged, discarded
-        /// and deployed (StageBootstrapper.IsDeploymentAllowed), freeing deck slots for the card being picked.
-        /// </summary>
-        private void BuildMinimizeControls(Transform canvasRoot, Transform buttonsContainer)
-        {
-            // MINIMIZE always joins the Reroll / Skip row, in dev mode and player mode alike.
-            Button minimize = MakeButton(buttonsContainer, "MinimizeDraftButton", "MINIMIZE",
-                new Vector2(200f, 60f), GameplayHUDUI.ButtonContainerType.Dark, "icon_minus");
-            minimizeButton = minimize;
-            minimize.onClick.AddListener(() => StartCoroutine(MinimizeAfterClick()));
-            AttachFeedback(minimize, Color.white, 1.05f);
-
             Button back = MakeButton(canvasRoot, "BackToCardPickButton", "RESUME", new Vector2(200f, 48f), GameplayHUDUI.ButtonContainerType.Primary);
             PositionRT(back, new Vector2(0f, -24f), new Vector2(0.5f, 1f), new Vector2(200f, 48f));
             back.GetComponent<RectTransform>().pivot = new Vector2(0.5f, 1f);

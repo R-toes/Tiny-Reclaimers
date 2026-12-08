@@ -48,8 +48,7 @@ namespace TrashTD.UI
             obj.transform.SetParent(parent, false);
             PlaceTopLeft(obj.transform, x, y, width, height);
 
-            GameplayHUDUI.ApplyPanelContainer(obj, GameplayHUDUI.PanelContainerType.Dark);
-            chip.bg = obj.GetComponent<Image>();
+            chip.bg = obj.GetComponent<Image>(); // flat, like the rest of the monitor; SetChip colours it
             chip.bg.raycastTarget = false;
 
             chip.outline = obj.AddComponent<Outline>();
@@ -98,8 +97,8 @@ namespace TrashTD.UI
             tile.transform.SetParent(parent, false);
             PlaceTopLeft(tile.transform, x, y, width, height);
 
-            GameplayHUDUI.ApplyPanelContainer(tile, GameplayHUDUI.PanelContainerType.Dark);
             var tileImage = tile.GetComponent<Image>();
+            tileImage.color = new Color(0f, 0f, 0f, 0.43f);
             tileImage.raycastTarget = false;
 
             // Colored accent bar on the left edge inside the panel border
@@ -109,22 +108,22 @@ namespace TrashTD.UI
             barRect.anchorMin = new Vector2(0f, 0f);
             barRect.anchorMax = new Vector2(0f, 1f);
             barRect.pivot = new Vector2(0f, 0.5f);
-            barRect.sizeDelta = new Vector2(4f, -16f);
-            barRect.anchoredPosition = new Vector2(10f, 0f);
+            barRect.sizeDelta = new Vector2(3f, -16f);
+            barRect.anchoredPosition = new Vector2(4f, 0f);
             var barImage = bar.GetComponent<Image>();
             barImage.color = accent;
             barImage.raycastTarget = false;
 
             var labelText = MakeText(tile.transform, "Label", label, 11, TextAnchor.MiddleLeft, STAT_LABEL_COLOR);
             labelText.fontStyle = FontStyle.Bold;
-            PlaceTopLeft(labelText.transform, 22f, 6f, width - 30f, 18f);
+            PlaceTopLeft(labelText.transform, 14f, 5f, width - 20f, 14f);
 
-            var valueText = MakeText(tile.transform, "Value", "0", 26, TextAnchor.MiddleLeft, STAT_VALUE_COLOR);
+            var valueText = MakeText(tile.transform, "Value", "0", 22, TextAnchor.MiddleLeft, STAT_VALUE_COLOR);
             valueText.fontStyle = FontStyle.Bold;
             valueText.resizeTextForBestFit = true;
             valueText.resizeTextMinSize = 14;
-            valueText.resizeTextMaxSize = 26;
-            PlaceTopLeft(valueText.transform, 22f, 22f, width - 30f, height - 26f);
+            valueText.resizeTextMaxSize = 22;
+            PlaceTopLeft(valueText.transform, 14f, 21f, width - 20f, height - 24f);
 
             return valueText;
         }

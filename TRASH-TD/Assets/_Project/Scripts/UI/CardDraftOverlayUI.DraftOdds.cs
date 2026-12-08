@@ -83,12 +83,12 @@ namespace TrashTD.UI
             oddsRoutine = StartCoroutine(OddsSpinRoutine(oddsTarget, oddsUp));
         }
 
-        /// <summary>Shows or hides the whole slot machine to match <see cref="HideDraftOdds"/>, and ticks the checkbox.</summary>
+        /// <summary>Shows or hides the whole slot machine to match <see cref="HideDraftOdds"/>, and sets its switch.</summary>
         private void RefreshOddsVisibility()
         {
             bool hidden = HideDraftOdds;
             if (oddsRoot != null) oddsRoot.gameObject.SetActive(!hidden && draftSystem != null && !IsTutorialDraft);
-            SetCheckboxSprite(oddsToggleCheck, !hidden);
+            oddsSwitch?.Set(!hidden);
         }
 
         private void ToggleDraftOdds()

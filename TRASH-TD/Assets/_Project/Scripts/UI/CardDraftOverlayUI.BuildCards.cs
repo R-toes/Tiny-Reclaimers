@@ -313,16 +313,6 @@ namespace TrashTD.UI
             // --- The back of the card (shown until the player clicks it) ---
             BuildCardBack(cardObj.transform, index);
 
-            // --- "SELECTED" ribbon straddling the card's top edge, clear of the art ---
-            Image ribbon = CreateShape(cardObj.transform, $"SelectedRibbon_{index}", CARD_INK, GetPlateShapeSprite());
-            PlaceTopLeft(ribbon, (CardWidth - 196f) * 0.5f, -16f, 196f, 32f);
-            Image ribbonFill = CreateShape(ribbon.transform, "Fill", ACCENT_BRIGHT, GetPlateShapeSprite());
-            PlaceTopLeft(ribbonFill, 3f, 3f, 190f, 26f);
-            Text selected = MakeText(ribbonFill.transform, "Label", "✓ SELECTED", 13, TextAnchor.MiddleCenter, CARD_INK);
-            StretchFill(selected.rectTransform);
-            selectedRibbons[index] = ribbon.gameObject;
-            ribbon.gameObject.SetActive(false);
-
             // Brief color flash that plays when the card turns over
             cardFlashes[index] = CreateShape(cardObj.transform, $"Flash_{index}", new Color(1f, 1f, 1f, 0f), GetCardShapeSprite());
             StretchFill(cardFlashes[index].rectTransform);

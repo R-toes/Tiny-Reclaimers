@@ -96,15 +96,8 @@ namespace TrashTD.UI
 
             if (!overlayVisible) return;
 
-            // Confirm button breathes while a card can be confirmed
-            if (confirmFeedback != null && confirmButton != null)
-            {
-                confirmFeedback.restScale = confirmButton.interactable
-                    ? 1f + 0.02f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 3f))
-                    : 1f;
-            }
-
             AnimateCards();
+            AnimateConsole();
             HandleKeyboardShortcuts();
         }
 
@@ -183,11 +176,13 @@ namespace TrashTD.UI
 
             if ((keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame) && confirmButton.interactable)
             {
+                confirmKey.Tap();
                 OnConfirmClicked();
             }
 
             if (keyboard.rKey.wasPressedThisFrame && rerollButton.interactable)
             {
+                rerollKey.Tap();
                 OnRerollClicked();
             }
 
@@ -274,6 +269,8 @@ namespace TrashTD.UI
                 hideRoutine = null;
             }
 
+            ResetApproval();
+
             // Start every draft with the cards stacked face-down; the shuffle deals them out.
             ResetCardsForNewDraft();
 
@@ -296,11 +293,9 @@ namespace TrashTD.UI
             UpdateDraftOdds();
 
             bool extras = !IsTutorialDraft;
-            if (rerollButton != null) rerollButton.gameObject.SetActive(extras);
-            if (skipButton != null) skipButton.gameObject.SetActive(extras);
-            if (minimizeButton != null) minimizeButton.gameObject.SetActive(extras);
-            if (skipAnimationToggleRect != null) skipAnimationToggleRect.gameObject.SetActive(extras);
-            if (oddsToggleRect != null) oddsToggleRect.gameObject.SetActive(extras);
+            if (rerollSection != null) rerollSection.SetActive(extras);
+            if (tacticalSection != null) tacticalSection.SetActive(extras);
+            if (systemSection != null) systemSection.SetActive(extras);
 #if UNITY_EDITOR || DEBUG
             if (developerPickButton != null) developerPickButton.gameObject.SetActive(extras);
 #endif
@@ -325,6 +320,13 @@ namespace TrashTD.UI
         {
             // A minimized overlay is already inactive; still close it so its keys stop working.
             ResetMinimized();
+
+            // Already on its way out (the next phase can arrive while the approval plays): don't start it over
+            if (hideRoutine != null)
+            {
+                overlayVisible = false;
+                return;
+            }
             if (overlayRoot == null || !overlayRoot.activeSelf)
             {
                 overlayVisible = false;
@@ -339,7 +341,6 @@ namespace TrashTD.UI
                 return;
             }
 
-            if (hideRoutine != null) StopCoroutine(hideRoutine);
             hideRoutine = StartCoroutine(HideRoutine());
         }
 
@@ -455,6 +456,8 @@ namespace TrashTD.UI
                 cardSlots[i] = new Vector2((rank - (count - 1) * 0.5f) * (CardWidth + CardSpacing), 0f);
                 rank++;
             }
+
+            PlaceBays();
         }
 
         /// <summary>
@@ -505,11 +508,11 @@ namespace TrashTD.UI
 
                 bool selected = i == selectedCardIndex;
                 cardFeedbacks[i].glowAlways = selected;
-                cardFeedbacks[i].restScale = selected ? 1.03f : (anySelected ? 0.97f : 1f);
-
-                selectedRibbons[i].SetActive(selected);
+                cardFeedbacks[i].restScale = anySelected && !selected ? 0.97f : 1f;
                 cardDims[i].enabled = anySelected && !selected;
             }
+
+            RefreshBayStates();
         }
     }
 }

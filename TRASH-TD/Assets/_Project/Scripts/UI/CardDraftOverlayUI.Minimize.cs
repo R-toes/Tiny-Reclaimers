@@ -191,6 +191,17 @@ namespace TrashTD.UI
 
             // The picked card rises and grows a little, the others drop away, and the screen fades out
             int picked = pickConfirmed ? pickedCardIndex : -1;
+
+            // Stamp and send off the picked operator first, unless the player skips card animations
+            if (picked >= 0 && !SkipCardAnimation && cardPanels[picked].activeSelf)
+            {
+                overlayGroup.alpha = 1f;
+                // Run inside this coroutine, so stopping it stops the approval too
+                IEnumerator approval = ApprovalRoutine(picked);
+                while (approval.MoveNext()) yield return approval.Current;
+            }
+
+            Vector2 stampStart = stampRect.anchoredPosition;
             var start = new Vector2[3];
             for (int i = 0; i < 3; i++) if (cardRects[i] != null) start[i] = cardRects[i].anchoredPosition;
 
@@ -207,6 +218,7 @@ namespace TrashTD.UI
                     {
                         cardRects[i].anchoredPosition = start[i] + new Vector2(0f, 40f * EaseOutCubic(k));
                         cardFeedbacks[i].introScale = 1f + 0.08f * EaseOutCubic(k);
+                        stampRect.anchoredPosition = stampStart + new Vector2(0f, 40f * EaseOutCubic(k));
                     }
                     else
                     {

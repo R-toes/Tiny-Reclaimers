@@ -18,12 +18,13 @@ namespace TrashTD.UI
 {
     /// <summary>
     /// Runtime-built fullscreen card draft overlay.
-    /// Left: 3 cards laid out like futuristic ID cards in their rarity colour (name plate and class gem, photo
+    /// Laid out as a command console in a hangar (see CardDraftOverlayUI.Console.cs).
+    /// Left: 3 numbered bays holding cards laid out like futuristic ID cards in their rarity colour (name plate and class gem, photo
     /// window, stars, type line, role, ID strip). Cards are dealt face-down (a "reclaimer file" back) after a shuffle
     /// animation and only flip to their front when the player clicks them.
-    /// Right: a detail panel for the selected card (name, class / position / damage-type chips,
+    /// Right: a detail monitor for the selected card (name, class / position / damage-type chips,
     /// stats and passive/ability text).
-    /// Player selects a card, then clicks Confirm to add it to their deck.
+    /// Player selects a card, then presses AUTHORIZE to add it to their deck.
     /// Includes a Reroll button (up to 3 rerolls per stage); a reroll flips the cards back,
     /// shuffles and deals a fresh face-down hand.
     /// Integrates with GameManager phase system: shown during CardPick phase.
@@ -78,16 +79,14 @@ namespace TrashTD.UI
         private const string CardEmblemPath = "UI/Tiny Reclaimers Emblem Dim";
         private const float EmblemSize = 214f;         // the card back's emblem, at its pixel size
         private const float EmblemRaise = 14f;         // above the card's centre
-        private const float ColumnCenterX = -285f;   // card column (left side)
-        private const float PanelCenterX = 650f;     // detail panel (right side)
+        private const float PanelCenterX = 650f;     // details monitor and odds, from the stage's centre (right side)
         private const float PanelWidth = 500f;
-        private const float ContentCenterY = -10f;    // panel spans y 230..870 from the top, cards 265..835 (1080 reference)
+        private const float PanelTop = 238f;
+        private const float PanelHeight = 614f;
+        private const float ScreenWidth = PanelWidth - 52f;   // the monitor's screen inside its bezel
+        private const float ScreenHeight = PanelHeight - 72f;
 
-        // Header, in pixels from the top edge: title, then the wave counter, both centred over the card column
-        private const float TitleCenterY = -124f;      // y 94..154
-        private const float WaveCounterCenterY = -172f; // y 158..186
-
-        // Draft odds slot machine, above the details panel (y 130..226; the panel starts at 230)
+        // Draft odds slot machine, above the details monitor (y 130..226; the monitor starts at 238)
         private const float OddsTop = 130f;
         private const float OddsHeight = 96f;
         private const float OddsCabinetTop = 22f;      // header row above, cabinet below
@@ -112,7 +111,7 @@ namespace TrashTD.UI
         private const string SkipCardAnimationKey = "TrashTD.SkipCardAnimation";
         private const string HideDraftOddsKey = "TrashTD.HideDraftOdds";
 
-        // Range preview box (bottom-left of the detail panel)
+        // Range preview box (bottom-left of the monitor's screen)
         private const float RangeBoxWidth = 156f;
         private const float RangeBoxHeight = 156f;
         private const float RangeBoxPadding = 10f;
@@ -132,7 +131,7 @@ namespace TrashTD.UI
         private const float FlipHalfIn = 0.22f;
         private const float FlipLift = 0.1f;          // extra scale at the top of the flip
         private const float FlipTilt = 4f;            // degrees
-        private const float SelectedLift = 18f;       // px the selected card rises
+        private const float SelectedLift = 12f;       // px the selected card rises
         private const float FaceDownBob = 5f;         // px face-down cards float
         private const float ShineDuration = 0.55f;
         private const float StarPopInterval = 0.07f;
@@ -197,7 +196,6 @@ namespace TrashTD.UI
         private Image[] cardDims = new Image[3];
         private Image[] classBadgeIcons = new Image[3];
         private Text[] portraitFallbackTexts = new Text[3];
-        private GameObject[] selectedRibbons = new GameObject[3];
         private Text[] roleTexts = new Text[3];
         private RawImage[] signalImages = new RawImage[3];
         private Image[] hologramImages = new Image[3];
@@ -247,7 +245,6 @@ namespace TrashTD.UI
         private RectTransform detailsPanelRect;
         private Image detailAccent;
         private GameObject detailContentRoot;
-        private RectTransform detailContentRect;
         private CanvasGroup detailContentGroup;
         private GameObject detailEmptyRoot;
         private Text detailNameText;
@@ -264,6 +261,7 @@ namespace TrashTD.UI
         private Text detailIntervalText;
         private Text detailPassiveLabel;
         private Text detailPassiveText;
+        private RectTransform detailScanBar;
         private ScrollRect detailPassiveScroll;     // the ability text scrolls when it is longer than its box
         private RectTransform detailRangeGrid;
         private Sprite rangeTileSprite;
@@ -272,13 +270,8 @@ namespace TrashTD.UI
         // --- Buttons ---
         private Button confirmButton;
         private Text confirmButtonText;
-        private MenuButtonFeedback confirmFeedback;
         private Button rerollButton;
-        private Text rerollButtonText;
-        private MenuButtonFeedback rerollFeedback;
         private Button skipButton;
-        private MenuButtonFeedback skipFeedback;
-        private RectTransform skipAnimationToggleRect;
 
         // --- Opening draft reroll notice (built on first use) ---
         private GameObject rerollNoticeRoot;
@@ -291,8 +284,6 @@ namespace TrashTD.UI
         private RectTransform oddsCabinet;
         private readonly OddsReel[] oddsReels = new OddsReel[3];
         private Text oddsNextText;
-        private RectTransform oddsToggleRect;
-        private Image oddsToggleCheck;
         private RectTransform oddsUpTag;
         private Image oddsFlash;
         private RectTransform oddsLever; // stick, pivot at the bottom; flipped (scale y -1) while pulled
@@ -331,7 +322,6 @@ namespace TrashTD.UI
         private Text titleText;
         private Text deckCountText;
         private Text waveInfoText;
-        private Image skipAnimationCheck;
         private bool overlayVisible;
 
         // --- Minimize (view the map while drafting) ---
@@ -343,7 +333,8 @@ namespace TrashTD.UI
         public bool IsMinimized => minimized;
 
         /// <summary>True while the draft screen covers the view (open and not minimized).</summary>
-        public bool IsShowing => overlayVisible && !minimized && overlayRoot != null && overlayRoot.activeSelf;
+        public bool IsShowing => (overlayVisible || hideRoutine != null) && !minimized && overlayRoot != null &&
+            overlayRoot.activeSelf;
 
         /// <summary>The tutorial deals fixed hands: no reroll, skip or minimize (TutorialDirector).</summary>
         private static bool IsTutorialDraft => TutorialDirector.Instance != null;
@@ -369,7 +360,7 @@ namespace TrashTD.UI
         }
 
         /// <summary>
-        /// Player option (checkbox on the draft screen, saved in PlayerPrefs, off by default): skip the shuffle,
+        /// Player option (the SKIP ANIM switch on the draft screen, saved in PlayerPrefs, off by default): skip the shuffle,
         /// deal and flip animations and deal every card face-up.
         /// </summary>
         public static bool SkipCardAnimation
@@ -383,7 +374,7 @@ namespace TrashTD.UI
         }
 
         /// <summary>
-        /// Player option (the "DRAFT ODDS" checkbox next to SKIP CARD ANIMATION, saved in PlayerPrefs, hidden by
+        /// Player option (the "DRAFT ODDS" switch next to SKIP ANIM, saved in PlayerPrefs, hidden by
         /// default): hides the whole slot machine and skips its spin.
         /// </summary>
         public static bool HideDraftOdds

@@ -184,25 +184,25 @@ namespace TrashTD.UI
             detailsRoutine = StartCoroutine(DetailsRoutine());
         }
 
+        /// <summary>The monitor redraws: the new file flickers in behind a bright line sweeping down the screen.</summary>
         private IEnumerator DetailsRoutine()
         {
-            const float duration = 0.22f;
+            const float duration = 0.28f;
 
-            detailContentGroup.alpha = 0f;
-            detailContentRect.anchoredPosition = new Vector2(24f, 0f);
-
+            detailScanBar.gameObject.SetActive(true);
             float t = 0f;
             while (t < duration)
             {
                 t += Time.unscaledDeltaTime;
-                float k = EaseOutCubic(Mathf.Clamp01(t / duration));
-                detailContentGroup.alpha = k;
-                detailContentRect.anchoredPosition = new Vector2(24f * (1f - k), 0f);
+                float k = Mathf.Clamp01(t / duration);
+                bool dropout = k < 0.4f && (int)(t * 36f) % 2 == 1;
+                detailContentGroup.alpha = Mathf.Clamp01(k * 2.5f) * (dropout ? 0.55f : 1f);
+                detailScanBar.anchoredPosition = new Vector2(0f, -ScreenHeight * k);
                 yield return null;
             }
 
             detailContentGroup.alpha = 1f;
-            detailContentRect.anchoredPosition = Vector2.zero;
+            detailScanBar.gameObject.SetActive(false);
         }
 
         // ============================
@@ -262,6 +262,7 @@ namespace TrashTD.UI
 
             // Select the card from the draft
             int pickedIndex = selectedCardIndex;
+            deckCountBeforePick = playerDeck.CardCount; // shown until the operator "lands" in the squad
             if (draftSystem.SelectCard(selectedCardIndex, out DraftCard selectedCard))
             {
                 pickConfirmed = true;
@@ -340,35 +341,29 @@ namespace TrashTD.UI
             bool canConfirm = selectedCard != null && playerDeck != null && playerDeck.CanAcceptCard(selectedCard);
             confirmButton.interactable = canConfirm;
 
-            GameplayHUDUI.ApplyButtonContainer(confirmButton, canConfirm ? GameplayHUDUI.ButtonContainerType.Primary : GameplayHUDUI.ButtonContainerType.Dark);
-            confirmFeedback.SetBaseColor(Color.white);
-            confirmFeedback.glowAlways = canConfirm;
+            bool full = playerDeck != null && playerDeck.IsFull;
+            // Red means blocked; otherwise a dead button is just unlit
+            confirmKey.SetDisabledColor(full && !canConfirm ? Color.Lerp(LAMP_RED, Color.black, 0.35f) : (Color?)null);
 
-            var checkIcon = confirmButton.transform.Find("Icon")?.GetComponent<Image>();
-            if (checkIcon != null)
-            {
-                checkIcon.color = canConfirm ? Color.white : new Color(1f, 1f, 1f, 0.4f);
-            }
-
-            if (playerDeck != null && playerDeck.IsFull && canConfirm)
+            if (full && canConfirm)
             {
                 // A full deck still takes a card that merges on arrival.
-                confirmButtonText.text = "CONFIRM: MERGES";
+                confirmButtonText.text = "AUTHORIZE: MERGES";
             }
-            else if (playerDeck != null && playerDeck.IsFull)
+            else if (full)
             {
-                confirmButtonText.text = "DECK FULL: DISCARD IN MAP & DECK";
+                confirmButtonText.text = "DECK FULL\nDISCARD IN MAP";
             }
             else if (selectedCardIndex < 0)
             {
-                confirmButtonText.text = "SELECT A CARD";
+                confirmButtonText.text = "AWAITING SELECTION";
             }
             else
             {
-                confirmButtonText.text = "CONFIRM CARD";
+                confirmButtonText.text = "AUTHORIZE";
             }
 
-            confirmButtonText.color = canConfirm ? Color.white : new Color(1f, 1f, 1f, 0.55f);
+            RefreshBayStates();
         }
 
         private DraftCard GetSelectedOfferedCard()
@@ -386,20 +381,12 @@ namespace TrashTD.UI
             bool canReroll = remaining > 0 && !isShuffling;
             rerollButton.interactable = canReroll;
 
-            GameplayHUDUI.ApplyButtonContainer(rerollButton, canReroll ? GameplayHUDUI.ButtonContainerType.Warning : GameplayHUDUI.ButtonContainerType.Dark);
-            rerollFeedback.SetBaseColor(Color.white);
-
-            rerollButtonText.text = $"REROLL ({remaining})";
-            rerollButtonText.color = canReroll ? Color.white : new Color(1f, 1f, 1f, 0.45f);
+            SetRerollLamps(remaining);
         }
 
         private void UpdateDeckCount()
         {
-            if (deckCountText != null && playerDeck != null)
-            {
-                deckCountText.text = $"DECK {playerDeck.CardCount}/{PlayerDeck.MAX_DECK_SIZE}";
-                deckCountText.color = playerDeck.IsFull ? DECK_FULL_COLOR : Color.white;
-            }
+            if (playerDeck != null) ShowSquadCount(playerDeck.CardCount);
         }
 
         private void UpdateWaveInfo()
@@ -410,7 +397,7 @@ namespace TrashTD.UI
                 if (waveManager != null)
                 {
                     int nextWave = gameManager.GetCurrentWaveIndex() + 1;
-                    waveInfoText.text = $"WAVE {nextWave}/{waveManager.TotalWaves}";
+                    waveInfoText.text = $"INCOMING WAVE {nextWave}/{waveManager.TotalWaves}";
                 }
             }
         }

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace TrashTD.UI
 {
-    // The textures the draft cards are drawn with, generated in code (owned by this overlay and destroyed with it).
+    // The textures the draft cards and console are drawn with, generated in code (owned by this overlay and destroyed with it).
     public partial class CardDraftOverlayUI
     {
         private const int CardPixel = 4; // canvas pixels per "pixel" of the card's shapes
@@ -25,6 +25,10 @@ namespace TrashTD.UI
         private const int SignalHeight = 15;
         private Sprite skylineSprite;
         private Sprite shadowSprite;
+        private Sprite wallSprite;
+        private Sprite lightConeSprite;
+        private Sprite stripeSprite;
+        private Sprite scanlineSprite;
 
         private Sprite GetCardShapeSprite()
         {
@@ -332,9 +336,65 @@ namespace TrashTD.UI
             return shadowSprite;
         }
 
+        /// <summary>The hangar wall's shading: flat bands, lighter at the top.</summary>
+        private Sprite GetWallSprite()
+        {
+            if (wallSprite == null)
+            {
+                var top = new Color(0.115f, 0.14f, 0.185f, 1f);
+                var bottom = new Color(0.045f, 0.058f, 0.08f, 1f);
+                wallSprite = CreateGeneratedSprite("Hangar Wall", 1, 36, FilterMode.Point,
+                    (x, y) => Color.Lerp(bottom, top, y / 35f));
+            }
+            return wallSprite;
+        }
+
+        /// <summary>A work lamp's light on a 125x58 canvas: three nested wedges, brightest in the middle.</summary>
+        private Sprite GetLightConeSprite()
+        {
+            if (lightConeSprite == null)
+            {
+                lightConeSprite = CreateGeneratedSprite("Light Cone", 125, 58, FilterMode.Point, (x, y) =>
+                {
+                    float depth = 1f - y / 57f;
+                    float off = Mathf.Abs((x + 0.5f) * 4f - 250f);
+                    float alpha = 0f;
+                    if (off <= Mathf.Lerp(30f, 250f, depth)) alpha += 0.055f;
+                    if (off <= Mathf.Lerp(30f, 190f, depth)) alpha += 0.055f;
+                    if (off <= Mathf.Lerp(30f, 130f, depth)) alpha += 0.063f;
+                    return new Color(1f, 1f, 1f, alpha);
+                });
+            }
+            return lightConeSprite;
+        }
+
+        /// <summary>Diagonal hazard stripes that tile every 32 canvas pixels.</summary>
+        private Sprite GetStripeSprite()
+        {
+            if (stripeSprite == null)
+            {
+                stripeSprite = CreateGeneratedSprite("Hazard Stripes", 8, 8, FilterMode.Point,
+                    (x, y) => (x + y) % 8 < 4 ? HAZARD_YELLOW : CARD_INK, default, 25f);
+                stripeSprite.texture.wrapMode = TextureWrapMode.Repeat;
+            }
+            return stripeSprite;
+        }
+
+        /// <summary>One dark line every 4 canvas pixels, tiled over the details monitor.</summary>
+        private Sprite GetScanlineSprite()
+        {
+            if (scanlineSprite == null)
+            {
+                scanlineSprite = CreateGeneratedSprite("Monitor Scanlines", 4, 4, FilterMode.Point,
+                    (x, y) => y == 0 ? new Color(0f, 0f, 0f, 0.28f) : Color.clear);
+                scanlineSprite.texture.wrapMode = TextureWrapMode.Repeat;
+            }
+            return scanlineSprite;
+        }
+
         /// <summary>100 pixels per unit, so an Image shows it at its pixel size on the 1080p canvas.</summary>
         private static Sprite CreateGeneratedSprite(string name, int width, int height, FilterMode filter,
-            Func<int, int, Color> pixel, Vector4 border = default)
+            Func<int, int, Color> pixel, Vector4 border = default, float pixelsPerUnit = 100f)
         {
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
             {
@@ -351,7 +411,7 @@ namespace TrashTD.UI
             texture.SetPixels(pixels);
             texture.Apply();
 
-            return Sprite.Create(texture, new Rect(0f, 0f, width, height), new Vector2(0.5f, 0.5f), 100f, 0,
+            return Sprite.Create(texture, new Rect(0f, 0f, width, height), new Vector2(0.5f, 0.5f), pixelsPerUnit, 0,
                 SpriteMeshType.FullRect, border);
         }
 
@@ -370,6 +430,10 @@ namespace TrashTD.UI
             foreach (Sprite signal in signalSprites.Values) DestroyGeneratedSprite(signal);
             DestroyGeneratedSprite(skylineSprite);
             DestroyGeneratedSprite(shadowSprite);
+            DestroyGeneratedSprite(wallSprite);
+            DestroyGeneratedSprite(lightConeSprite);
+            DestroyGeneratedSprite(stripeSprite);
+            DestroyGeneratedSprite(scanlineSprite);
         }
 
         private static void DestroyGeneratedSprite(Sprite sprite)

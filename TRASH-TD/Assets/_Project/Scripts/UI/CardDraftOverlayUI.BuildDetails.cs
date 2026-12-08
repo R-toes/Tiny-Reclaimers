@@ -16,42 +16,44 @@ using static TrashTD.UI.UiKit;
 
 namespace TrashTD.UI
 {
-    // Building the details panel and the range preview.
+    // Building the details monitor and the range preview.
     public partial class CardDraftOverlayUI
     {
         private void BuildDetailsPanel(Transform parent)
         {
-            var panel = new GameObject("DetailsPanel", typeof(RectTransform), typeof(Image));
-            panel.transform.SetParent(parent, false);
-            detailsPanelRect = panel.GetComponent<RectTransform>();
-            detailsPanelRect.anchorMin = new Vector2(0.5f, 0.5f);
-            detailsPanelRect.anchorMax = new Vector2(0.5f, 0.5f);
-            detailsPanelRect.pivot = new Vector2(0.5f, 0.5f);
-            detailsPanelRect.sizeDelta = new Vector2(PanelWidth, CardHeight);
-            detailsPanelRect.anchoredPosition = new Vector2(PanelCenterX, ContentCenterY);
+            // A steel bezel around a green-black screen
+            Image bezel = SteelPlate(parent, "DetailsPanel", StageWidth * 0.5f + PanelCenterX - PanelWidth * 0.5f,
+                PanelTop, PanelWidth, PanelHeight);
+            detailsPanelRect = (RectTransform)bezel.transform.parent;
+            foreach (float x in new[] { 7f, PanelWidth - 22f })
+            {
+                Screw(bezel.transform, x, 7f);
+                Screw(bezel.transform, x, PanelHeight - 22f);
+            }
 
-            GameplayHUDUI.ApplyPanelContainer(panel, GameplayHUDUI.PanelContainerType.Metal);
+            Shape(bezel.transform, "ScreenEdge", 20f, 20f, ScreenWidth + 12f, ScreenHeight + 12f, CARD_INK);
+            Image screen = Shape(bezel.transform, "Screen", 26f, 26f, ScreenWidth, ScreenHeight,
+                new Color(0.025f, 0.065f, 0.055f, 1f));
+            screen.gameObject.AddComponent<RectMask2D>();
+            Transform panel = screen.transform;
+            Box(panel, "ScreenGlow", 0f, -20f, ScreenWidth, 440f,
+                new Color(ACCENT_COLOR.r, ACCENT_COLOR.g, ACCENT_COLOR.b, 0.12f)).sprite = GetGlowSprite();
 
-            var border = panel.AddComponent<Outline>();
-            border.effectColor = new Color(1f, 1f, 1f, 0.08f);
-            border.effectDistance = new Vector2(2f, -2f);
+            CreateLamp(bezel.transform, 40f, PanelHeight - 23f, 10f).Set(ACCENT_BRIGHT, true);
+            Label(bezel.transform, "FeedLabel", "FEED LIVE", 10, 56f, PanelHeight - 29f, 150f, 12f,
+                STAT_LABEL_COLOR, TextAnchor.MiddleLeft);
+            for (int i = 0; i < 9; i++)
+            {
+                Box(bezel.transform, "Vent", PanelWidth - 150f + i * 13f, PanelHeight - 31f, 6f, 16f, CARD_INK);
+            }
 
-            // Rarity-colored stripe along the top edge
-            var accent = new GameObject("DetailAccent", typeof(RectTransform), typeof(Image));
-            accent.transform.SetParent(panel.transform, false);
-            var accentRect = accent.GetComponent<RectTransform>();
-            accentRect.anchorMin = new Vector2(0f, 1f);
-            accentRect.anchorMax = new Vector2(1f, 1f);
-            accentRect.pivot = new Vector2(0.5f, 1f);
-            accentRect.sizeDelta = new Vector2(-32f, 4f);
-            accentRect.anchoredPosition = new Vector2(0f, -14f);
-            detailAccent = accent.GetComponent<Image>();
-            detailAccent.color = new Color(ACCENT_COLOR.r, ACCENT_COLOR.g, ACCENT_COLOR.b, 0.35f);
-            detailAccent.raycastTarget = false;
+            // Rarity-colored stripe along the top of the screen
+            detailAccent = CreatePlainImage(panel, "DetailAccent", new Color(ACCENT_COLOR.r, ACCENT_COLOR.g, ACCENT_COLOR.b, 0.35f));
+            StretchTopRT(detailAccent, 18f, 18f, 6f, 3f);
 
             // --- Placeholder (nothing selected) ---
             detailEmptyRoot = new GameObject("Empty", typeof(RectTransform));
-            detailEmptyRoot.transform.SetParent(panel.transform, false);
+            detailEmptyRoot.transform.SetParent(panel, false);
             StretchFill(detailEmptyRoot.GetComponent<RectTransform>());
 
             var emptyTitle = MakeText(detailEmptyRoot.transform, "EmptyTitle", "SELECT A CARD", 24,
@@ -65,42 +67,44 @@ namespace TrashTD.UI
 
             // --- Content (operator selected) ---
             detailContentRoot = new GameObject("Content", typeof(RectTransform), typeof(CanvasGroup));
-            detailContentRoot.transform.SetParent(panel.transform, false);
-            detailContentRect = detailContentRoot.GetComponent<RectTransform>();
-            StretchFill(detailContentRect);
+            detailContentRoot.transform.SetParent(panel, false);
+            StretchFill(detailContentRoot.GetComponent<RectTransform>());
             detailContentGroup = detailContentRoot.GetComponent<CanvasGroup>();
             Transform content = detailContentRoot.transform;
 
-            const float margin = 28f;
-            float innerWidth = PanelWidth - margin * 2f;
+            const float margin = 18f;
+            float innerWidth = ScreenWidth - margin * 2f;
+
+            var header = MakeText(content, "DossierLabel", "OPERATOR DOSSIER", 10, TextAnchor.MiddleLeft, ACCENT_COLOR);
+            StretchTopRT(header, margin, margin, 14f, 14f);
 
             // Name + stars
-            detailNameText = MakeText(content, "DetailName", "", 32, TextAnchor.MiddleLeft, Color.white);
+            detailNameText = MakeText(content, "DetailName", "", 28, TextAnchor.MiddleLeft, Color.white);
             detailNameText.fontStyle = FontStyle.Bold;
             detailNameText.resizeTextForBestFit = true;
             detailNameText.resizeTextMinSize = 18;
-            detailNameText.resizeTextMaxSize = 32;
-            StretchTopRT(detailNameText, margin, margin, 28f, 42f);
+            detailNameText.resizeTextMaxSize = 28;
+            StretchTopRT(detailNameText, margin, margin, 32f, 36f);
 
             detailStarsText = MakeText(content, "DetailStars", "", 22, TextAnchor.MiddleLeft, STAR_COLOR);
-            StretchTopRT(detailStarsText, margin, margin, 72f, 28f);
+            StretchTopRT(detailStarsText, margin, margin, 72f, 26f);
 
             // Separate standalone class icon and 3 type chips (class / position / damage type)
-            const float classIconSize = 34f;
+            const float classIconSize = 30f;
             var classIconObj = new GameObject("DetailClassIcon", typeof(RectTransform), typeof(Image));
             classIconObj.transform.SetParent(content, false);
             var detailClassIconImg = classIconObj.GetComponent<Image>();
             detailClassIconImg.preserveAspect = true;
             detailClassIconImg.raycastTarget = false;
             detailClassIconImg.color = Color.white;
-            PlaceTopLeft(classIconObj.transform, margin, 114f, classIconSize, classIconSize);
+            PlaceTopLeft(classIconObj.transform, margin, 104f, classIconSize, classIconSize);
 
-            float chipsStartX = margin + classIconSize + 10f;
-            float chipWidth = (innerWidth - classIconSize - 10f - 20f) / 3f;
-            detailClassChip = CreateChip(content, "ClassChip", chipsStartX, 114f, chipWidth, 34f, false);
+            float chipsStartX = margin + classIconSize + 8f;
+            float chipWidth = (innerWidth - classIconSize - 8f - 16f) / 3f;
+            detailClassChip = CreateChip(content, "ClassChip", chipsStartX, 104f, chipWidth, 30f, false);
             detailClassChip.icon = detailClassIconImg;
-            detailPositionChip = CreateChip(content, "PositionChip", chipsStartX + chipWidth + 10f, 114f, chipWidth, 34f, false);
-            detailDamageChip = CreateChip(content, "DamageChip", chipsStartX + (chipWidth + 10f) * 2f, 114f, chipWidth, 34f, false);
+            detailPositionChip = CreateChip(content, "PositionChip", chipsStartX + chipWidth + 8f, 104f, chipWidth, 30f, false);
+            detailDamageChip = CreateChip(content, "DamageChip", chipsStartX + (chipWidth + 8f) * 2f, 104f, chipWidth, 30f, false);
 
             // Role line (role tags / class summary)
             detailRoleText = MakeText(content, "DetailRole", "", 12, TextAnchor.MiddleLeft,
@@ -108,20 +112,16 @@ namespace TrashTD.UI
             detailRoleText.resizeTextForBestFit = true;
             detailRoleText.resizeTextMinSize = 9;
             detailRoleText.resizeTextMaxSize = 12;
-            StretchTopRT(detailRoleText, margin, margin, 156f, 22f);
+            StretchTopRT(detailRoleText, margin, margin, 142f, 18f);
 
-            CreateDivider(content, 190f, margin);
+            CreateDivider(content, 168f, margin);
 
-            // Stats: three columns, two rows (this leaves the bottom half of the panel for the ability text)
-            var statsLabel = MakeText(content, "StatsLabel", "STATS", 11, TextAnchor.MiddleLeft, STAT_LABEL_COLOR);
-            statsLabel.fontStyle = FontStyle.Bold;
-            StretchTopRT(statsLabel, margin, margin, 202f, 18f);
-
-            const float tileGap = 10f;
+            // Stats: three columns, two rows (this leaves the bottom half of the screen for the ability text)
+            const float tileGap = 8f;
             float tileWidth = (innerWidth - tileGap * 2f) / 3f;
-            float tileHeight = 58f;
+            float tileHeight = 52f;
             float rowStep = tileHeight + 8f;
-            float gridTop = 226f;
+            float gridTop = 178f;
             float colX1 = margin + tileWidth + tileGap;
             float colX2 = margin + (tileWidth + tileGap) * 2f;
 
@@ -133,24 +133,24 @@ namespace TrashTD.UI
             detailIntervalText = CreateStatTile(content, "ATK SPD", new Color(0.40f, 0.85f, 0.90f, 1f), colX2, gridTop + rowStep, tileWidth, tileHeight);
 
             // Bottom section: range preview (left) + ability (right, scrolls)
-            const float sectionLabelTop = 372f;
-            const float sectionBodyTop = 396f;
-            CreateDivider(content, 362f, margin);
+            const float sectionLabelTop = 312f;
+            const float sectionBodyTop = 334f;
+            CreateDivider(content, 302f, margin);
             BuildRangePreview(content, margin, sectionLabelTop, sectionBodyTop);
 
-            float abilityX = margin + RangeBoxWidth + 20f;
-            float abilityBodyHeight = CardHeight - sectionBodyTop - 28f;
+            float abilityX = margin + RangeBoxWidth + 16f;
+            float abilityBodyHeight = ScreenHeight - sectionBodyTop - 10f;
 
             // Passive / ability (hidden when the operator has none)
             detailPassiveLabel = MakeText(content, "PassiveLabel", "ABILITY", 11, TextAnchor.MiddleLeft, STAT_LABEL_COLOR);
             detailPassiveLabel.fontStyle = FontStyle.Bold;
-            StretchTopRT(detailPassiveLabel, abilityX, margin, sectionLabelTop, 18f);
+            StretchTopRT(detailPassiveLabel, abilityX, 12f, sectionLabelTop, 18f);
 
             // The text keeps one readable size and scrolls (wheel, drag or the thin bar) when it doesn't fit
             var scrollObject = new GameObject("PassiveScroll", typeof(RectTransform), typeof(Image), typeof(ScrollRect), typeof(RectMask2D));
             scrollObject.transform.SetParent(content, false);
             RectTransform scrollRect = scrollObject.GetComponent<RectTransform>();
-            PlaceTopLeft(scrollRect, abilityX, sectionBodyTop, PanelWidth - abilityX - margin, abilityBodyHeight);
+            PlaceTopLeft(scrollRect, abilityX, sectionBodyTop, ScreenWidth - abilityX - 12f, abilityBodyHeight);
             var scrollBackground = scrollObject.GetComponent<Image>();
             scrollBackground.color = new Color(0f, 0f, 0f, 0f); // invisible, but catches the mouse wheel
 
@@ -175,6 +175,14 @@ namespace TrashTD.UI
             detailPassiveScroll.scrollSensitivity = 30f;
             AttachDetailScrollbar(detailPassiveScroll);
             detailContentRoot.SetActive(false);
+
+            // Over everything on the screen: scanlines, and the line that sweeps down when the file changes
+            Image scanlines = Box(panel, "Scanlines", 0f, 0f, ScreenWidth, ScreenHeight, Color.white);
+            scanlines.sprite = GetScanlineSprite();
+            scanlines.type = Image.Type.Tiled;
+            detailScanBar = Box(panel, "ScanBar", 0f, 0f, ScreenWidth, 6f,
+                new Color(ACCENT_BRIGHT.r, ACCENT_BRIGHT.g, ACCENT_BRIGHT.b, 0.7f)).rectTransform;
+            detailScanBar.gameObject.SetActive(false);
         }
 
         /// <summary>A thin scroll bar down the right edge of a scroll view; it hides itself when everything fits.</summary>
@@ -237,7 +245,7 @@ namespace TrashTD.UI
             var box = new GameObject("RangeBox", typeof(RectTransform), typeof(Image));
             box.transform.SetParent(parent, false);
             PlaceTopLeft(box.transform, x, boxTop, RangeBoxWidth, RangeBoxHeight);
-            GameplayHUDUI.ApplyPanelContainer(box, GameplayHUDUI.PanelContainerType.Dark);
+            box.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.43f);
             box.GetComponent<Image>().raycastTarget = false;
 
             var grid = new GameObject("RangeGrid", typeof(RectTransform));
