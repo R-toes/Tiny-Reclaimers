@@ -47,7 +47,7 @@ namespace TrashTD.UI
                 overlayGroup.interactable = true;
                 overlayGroup.blocksRaycasts = true;
                 UpdateConfirmButton();
-                UpdateDeckCount();
+                UpdateSquadCount();
             }
 
             if (restoreBar != null) restoreBar.SetActive(value);
@@ -138,7 +138,7 @@ namespace TrashTD.UI
         {
             if (!overlayVisible) return;
             UpdateConfirmButton();
-            UpdateDeckCount();
+            UpdateSquadCount();
         }
 
         // ============================

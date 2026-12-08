@@ -78,7 +78,6 @@ namespace TrashTD.UI
         private readonly Bay[] bays = new Bay[3];
         private RectTransform titleSign;
         private RectTransform squadSign;
-        private Image squadGlow;
         private RectTransform deckRoot;
         private GameObject rerollSection;
         private GameObject tacticalSection;
@@ -91,8 +90,7 @@ namespace TrashTD.UI
         private Switch oddsSwitch;
         private Switch skipSwitch;
         private RectTransform stampRect;
-        private Image flyerImage;
-        private int deckCountBeforePick;
+
 
         // ============================
         // Building
@@ -243,9 +241,6 @@ namespace TrashTD.UI
 
         private void BuildSquadCounter(Transform stage)
         {
-            squadGlow = Box(stage, "SquadGlow", 1600f, -6f, 300f, 140f, Color.clear);
-            squadGlow.sprite = GetGlowSprite();
-
             Image plate = SteelPlate(stage, "SquadCounter", 1640f, 36f, 220f, 56f);
             squadSign = (RectTransform)plate.transform.parent;
 
@@ -256,7 +251,7 @@ namespace TrashTD.UI
                 image.sprite = icon;
                 image.preserveAspect = true;
             }
-            deckCountText = Label(plate.transform, "DeckCount", "SQUAD 0/8", 14, 54f, 0f, 160f, 56f,
+            squadCountText = Label(plate.transform, "SquadCount", "SQUAD 0/8", 14, 54f, 0f, 160f, 56f,
                 STAT_VALUE_COLOR, TextAnchor.MiddleLeft);
         }
 
@@ -562,15 +557,21 @@ namespace TrashTD.UI
             for (int i = 0; i < rerollLamps.Length; i++) rerollLamps[i]?.Set(LAMP_AMBER, i < remaining);
         }
 
-        private void ShowSquadCount(int count)
+        /// <summary>Operators on the map against the stage's squad limit, like the HUD's counter; not the deck.</summary>
+        private void UpdateSquadCount()
         {
-            if (deckCountText == null) return;
-            deckCountText.text = $"SQUAD {count}/{PlayerDeck.MAX_DECK_SIZE}";
-            deckCountText.color = count >= PlayerDeck.MAX_DECK_SIZE ? LAMP_RED : STAT_VALUE_COLOR;
+            OperatorManager operators = OperatorManager.Instance;
+            if (squadCountText == null || operators == null) return;
+
+            // Sandbox has no squad cap
+            squadCountText.text = operators.SquadLimit == int.MaxValue
+                ? $"SQUAD {operators.DeployedCount}"
+                : $"SQUAD {operators.DeployedCount}/{operators.SquadLimit}";
+            squadCountText.color = operators.IsAtSquadLimit ? LAMP_RED : STAT_VALUE_COLOR;
         }
 
         // ============================
-        // Approval: stamp the picked card and send it to the squad
+        // Approval: stamp the picked card
         // ============================
 
         private void BuildApprovalStamp(Transform stage)
@@ -585,31 +586,23 @@ namespace TrashTD.UI
             Label(stamp.transform, "Deploy", "DEPLOY", 36, 0f, 22f, 372f, 46f, green);
             Label(stamp.transform, "Approved", "APPROVED", 30, 0f, 72f, 372f, 40f, green);
 
-            flyerImage = CreatePlainImage(stage, "SquadFlyer", Color.white);
-            flyerImage.preserveAspect = true;
-            PositionRT(flyerImage, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(96f, 96f));
             ResetApproval();
         }
 
         private void ResetApproval()
         {
             if (stampRect != null) stampRect.gameObject.SetActive(false);
-            if (flyerImage != null) flyerImage.gameObject.SetActive(false);
-            if (squadGlow != null) squadGlow.color = Color.clear;
         }
 
         /// <summary>
-        /// The stamp slams onto the picked card, then its operator flies to the squad counter, which ticks up as it
-        /// lands. The caller fades the overlay out afterwards.
+        /// The stamp slams onto the picked card. The caller fades the overlay out afterwards.
         /// </summary>
         private IEnumerator ApprovalRoutine(int picked)
         {
             const float slamTime = 0.12f;
-            const float holdTime = 0.22f;
-            const float flightTime = 0.34f;
+            const float holdTime = 0.4f;
 
             RectTransform card = cardRects[picked];
-            ShowSquadCount(deckCountBeforePick);
             confirmButtonText.text = "DEPLOYING...";
             confirmKey.SetDisabledColor(null);
             confirmButton.interactable = true; // stays lit; the overlay no longer takes input
@@ -637,34 +630,8 @@ namespace TrashTD.UI
             PlaySfx(clickClip, 0.55f); // the thud
             cardFeedbacks[picked].Punch();
 
+
             yield return new WaitForSecondsRealtime(holdTime);
-
-            Sprite portrait = portraitImages[picked].sprite;
-            Vector2 from = cardCentre + new Vector2(0f, 90f);
-            Vector2 to = stageRect.InverseTransformPoint(squadSign.TransformPoint(squadSign.rect.center));
-            var control = new Vector2((from.x + to.x) * 0.5f, to.y + 40f);
-            if (portrait != null)
-            {
-                flyerImage.sprite = portrait;
-                flyerImage.gameObject.SetActive(true);
-                flyerImage.rectTransform.SetAsLastSibling();
-            }
-
-            t = 0f;
-            while (t < flightTime)
-            {
-                t += Time.unscaledDeltaTime;
-                float k = EaseInOutCubic(Mathf.Clamp01(t / flightTime));
-                flyerImage.rectTransform.anchoredPosition =
-                    Vector2.Lerp(Vector2.Lerp(from, control, k), Vector2.Lerp(control, to, k), k);
-                flyerImage.rectTransform.localScale = Vector3.one * Mathf.Lerp(1.8f, 0.5f, k);
-                yield return null;
-            }
-
-            flyerImage.gameObject.SetActive(false);
-            if (playerDeck != null) ShowSquadCount(playerDeck.CardCount);
-            squadGlow.color = new Color(ACCENT_BRIGHT.r, ACCENT_BRIGHT.g, ACCENT_BRIGHT.b, 0.6f);
-            deckCountText.color = ACCENT_BRIGHT;
         }
     }
 }

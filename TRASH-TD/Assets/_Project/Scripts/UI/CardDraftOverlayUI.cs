@@ -315,7 +315,7 @@ namespace TrashTD.UI
         // --- State ---
         private int selectedCardIndex = -1;
         private Text titleText;
-        private Text deckCountText;
+        private Text squadCountText;
         private Text waveInfoText;
         private bool overlayVisible;
 

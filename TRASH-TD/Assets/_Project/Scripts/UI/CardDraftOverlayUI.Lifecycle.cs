@@ -288,7 +288,7 @@ namespace TrashTD.UI
             }
 
             UpdateConfirmButton();
-            UpdateDeckCount();
+            UpdateSquadCount();
             UpdateWaveInfo();
             UpdateDraftOdds();
 
@@ -384,7 +384,7 @@ namespace TrashTD.UI
 
             UpdateConfirmButton();
             UpdateRerollButton();
-            UpdateDeckCount();
+            UpdateSquadCount();
         }
 
         /// <summary>Writes the pending offer onto the three cards (they must be face-down).</summary>

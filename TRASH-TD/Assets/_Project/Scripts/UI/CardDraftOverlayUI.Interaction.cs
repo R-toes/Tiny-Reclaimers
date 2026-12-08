@@ -262,7 +262,6 @@ namespace TrashTD.UI
 
             // Select the card from the draft
             int pickedIndex = selectedCardIndex;
-            deckCountBeforePick = playerDeck.CardCount; // shown until the operator "lands" in the squad
             if (draftSystem.SelectCard(selectedCardIndex, out DraftCard selectedCard))
             {
                 pickConfirmed = true;
@@ -382,11 +381,6 @@ namespace TrashTD.UI
             rerollButton.interactable = canReroll;
 
             SetRerollLamps(remaining);
-        }
-
-        private void UpdateDeckCount()
-        {
-            if (playerDeck != null) ShowSquadCount(playerDeck.CardCount);
         }
 
         private void UpdateWaveInfo()
