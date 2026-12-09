@@ -499,9 +499,68 @@ namespace TrashTD.Tests
 
             Assert.AreEqual(speed * CornettoOperator.ScreechSlowMultiplier, grunt.CurrentMoveSpeed, 0.0001f);
             Assert.IsFalse(grunt.IsStunned, "A slow, not a stun.");
+            Assert.AreEqual(Color.white, grunt.GetComponent<SpriteRenderer>().color, "No blue chill tint.");
+            Assert.IsNull(grunt.transform.Find("IceStatusVisual"), "No frost: he has no ice powers.");
             Assert.AreEqual(speed, outside.CurrentMoveSpeed, 0.0001f);
             Assert.IsTrue(flyer.IsGrounded, "Flyers still fall.");
             Assert.AreEqual(flyerSpeed, flyer.CurrentMoveSpeed, 0.0001f, "Flyers are knocked down, not slowed.");
+        }
+
+        [Test]
+        public void ScreechSlow_WearsOffAfterItsDuration()
+        {
+            SetRarity(OperatorRarity.Star3);
+            EnemyBase grunt = CreateEnemy(4, 1);
+            float speed = grunt.CurrentMoveSpeed;
+
+            cornetto.ApplyScreech();
+            Tick(grunt, CornettoOperator.ScreechSlowSeconds - 0.5f);
+            Assert.AreEqual(speed * CornettoOperator.ScreechSlowMultiplier, grunt.CurrentMoveSpeed, 0.0001f);
+
+            Tick(grunt, 1f);
+            Assert.AreEqual(speed, grunt.CurrentMoveSpeed, 0.0001f);
+        }
+
+        [Test]
+        public void PlainSlow_StacksWithChill_AndLeavesNoTint()
+        {
+            EnemyBase grunt = CreateEnemy(4, 1);
+            float speed = grunt.CurrentMoveSpeed;
+
+            grunt.ApplyChill(1f, 0.5f, 3f, 1000f, 0f);
+            grunt.ApplyPlainSlow(0.75f, 1f);
+            Assert.AreEqual(speed * 0.5f * 0.75f, grunt.CurrentMoveSpeed, 0.0001f);
+
+            Tick(grunt, 1.5f); // the plain slow is over, the chill is not
+            Assert.AreEqual(speed * 0.5f, grunt.CurrentMoveSpeed, 0.0001f);
+            Tick(grunt, 2f);
+            Assert.AreEqual(speed, grunt.CurrentMoveSpeed, 0.0001f);
+        }
+
+        [Test]
+        public void SecondUpgrade_AddsTwentyFivePercentDamage_AndTenPercentAttackSpeed()
+        {
+            int atk = cornetto.CurrentATK;
+            float interval = cornetto.GetAttackInterval();
+            Assert.IsFalse(cornetto.HasSecondUpgrade);
+
+            SetRarity(OperatorRarity.Star4);
+
+            Assert.AreEqual(Mathf.RoundToInt(atk * 1.25f), cornetto.CurrentATK);
+            Assert.AreEqual(interval / 1.1f, cornetto.GetAttackInterval(), 0.0001f);
+            Assert.Greater(cornetto.CurrentATK, atk);
+        }
+
+        [Test]
+        public void SecondUpgrade_ShellsAndScreechUseTheBoostedATK()
+        {
+            SetRarity(OperatorRarity.Star4);
+            EnemyBase grunt = CreateEnemy(4, 1);
+            int fullHP = grunt.CurrentHP;
+
+            cornetto.ApplyScreech();
+
+            Assert.AreEqual(fullHP - CornettoOperator.GetScreechDamage(cornetto.CurrentATK, grunt.CurrentDEF), grunt.CurrentHP);
         }
 
         [Test]

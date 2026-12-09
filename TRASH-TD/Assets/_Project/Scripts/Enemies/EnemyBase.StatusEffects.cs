@@ -46,7 +46,7 @@ namespace TrashTD.Enemies
             if (isDead || isInsideHole || data == null || amount <= 0f || slowDuration <= 0f || freezeThreshold <= 0f)
                 return false;
 
-            if (slowTimer <= 0f && !isFrozen)
+            if (slowTimer <= 0f && plainSlowTimer <= 0f && !isFrozen)
             {
                 speedBeforeChill = currentMoveSpeed;
             }
@@ -55,7 +55,7 @@ namespace TrashTD.Enemies
             slowTimer = Mathf.Max(slowTimer, slowDuration);
             if (!isFrozen)
             {
-                currentMoveSpeed = speedBeforeChill * chillSlowMultiplier;
+                currentMoveSpeed = speedBeforeChill * chillSlowMultiplier * PlainSlowFactor;
             }
 
             bool triggeredFreeze = false;
@@ -71,6 +71,32 @@ namespace TrashTD.Enemies
 
             UpdateChillVisual();
             return triggeredFreeze;
+        }
+
+        private float PlainSlowFactor => plainSlowTimer > 0f ? plainSlowMultiplier : 1f;
+
+        /// <summary>
+        /// Slows this enemy's movement for a while, with no chill, ice or tint: for slows that are not cold. It combines with
+        /// chill and sluggish (the multipliers stack) but never builds toward a freeze.
+        /// </summary>
+        public void ApplyPlainSlow(float slowMultiplier, float duration)
+        {
+            if (isDead || isInsideHole || duration <= 0f) return;
+
+            if (slowTimer <= 0f && sluggishTimer <= 0f && plainSlowTimer <= 0f && !isFrozen)
+            {
+                speedBeforeChill = currentMoveSpeed;
+            }
+
+            plainSlowMultiplier = Mathf.Min(plainSlowTimer > 0f ? plainSlowMultiplier : 1f, Mathf.Clamp01(slowMultiplier));
+            plainSlowTimer = Mathf.Max(plainSlowTimer, duration);
+
+            if (!isFrozen && !isStunned)
+            {
+                float mult = (slowTimer > 0f ? chillSlowMultiplier : 1f) *
+                             (sluggishTimer > 0f ? sluggishMoveSpeedMultiplier : 1f) * plainSlowMultiplier;
+                currentMoveSpeed = speedBeforeChill * mult;
+            }
         }
 
         /// <summary>
@@ -106,7 +132,7 @@ namespace TrashTD.Enemies
         {
             if (isDead || isInsideHole) return;
 
-            if (slowTimer <= 0f && sluggishTimer <= 0f && !isFrozen)
+            if (slowTimer <= 0f && sluggishTimer <= 0f && plainSlowTimer <= 0f && !isFrozen)
             {
                 speedBeforeChill = currentMoveSpeed;
             }
@@ -126,7 +152,7 @@ namespace TrashTD.Enemies
 
             if (!isFrozen && !isStunned)
             {
-                float mult = (slowTimer > 0f ? chillSlowMultiplier : 1f) * sluggishMoveSpeedMultiplier;
+                float mult = (slowTimer > 0f ? chillSlowMultiplier : 1f) * sluggishMoveSpeedMultiplier * PlainSlowFactor;
                 currentMoveSpeed = speedBeforeChill * mult;
             }
         }
@@ -134,7 +160,14 @@ namespace TrashTD.Enemies
         protected void UpdateChillStatus(float deltaTime)
         {
             bool wasSlowed = slowTimer > 0f;
+            bool wasPlainSlowed = plainSlowTimer > 0f;
             bool wasFrozen = isFrozen;
+
+            if (plainSlowTimer > 0f)
+            {
+                plainSlowTimer = Mathf.Max(0f, plainSlowTimer - deltaTime);
+                if (plainSlowTimer <= 0f) plainSlowMultiplier = 1f;
+            }
 
             if (slowTimer > 0f)
             {
@@ -180,12 +213,13 @@ namespace TrashTD.Enemies
                 float speedMultiplier = 1f;
                 if (slowTimer > 0f) speedMultiplier *= chillSlowMultiplier;
                 if (sluggishTimer > 0f) speedMultiplier *= sluggishMoveSpeedMultiplier;
+                speedMultiplier *= PlainSlowFactor;
 
-                if (slowTimer > 0f || sluggishTimer > 0f)
+                if (slowTimer > 0f || sluggishTimer > 0f || plainSlowTimer > 0f)
                 {
                     currentMoveSpeed = speedBeforeChill * speedMultiplier;
                 }
-                else if (wasSlowed || wasFrozen || wasSluggish)
+                else if (wasSlowed || wasPlainSlowed || wasFrozen || wasSluggish)
                 {
                     currentMoveSpeed = speedBeforeChill;
                     chillSlowMultiplier = 1f;

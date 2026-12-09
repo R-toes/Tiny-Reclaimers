@@ -80,6 +80,8 @@ namespace TrashTD.Enemies
         private float stunTimer;
         private float speedBeforeChill;
         private float chillSlowMultiplier = 1f;
+        private float plainSlowTimer;           // A slow with no ice or tint (ApplyPlainSlow), alongside chill and sluggish
+        private float plainSlowMultiplier = 1f;
         private bool isFrozen;
         private Combat.IceStatusVisual iceVisual;
         private Combat.IceStatusState appliedIceState;
@@ -302,6 +304,8 @@ namespace TrashTD.Enemies
             ResetKnockDown();
             speedBeforeChill = currentMoveSpeed;
             chillSlowMultiplier = 1f;
+            plainSlowTimer = 0f;
+            plainSlowMultiplier = 1f;
             isFrozen = false;
             isStunned = false;
             Combat.StunStarsVisual.Hide(gameObject);

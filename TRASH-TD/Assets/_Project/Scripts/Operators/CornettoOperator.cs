@@ -30,6 +30,12 @@ namespace TrashTD.Operators
         /// <summary>The 2nd upgrade's blast radius in tiles: the whole 3x3 square around the landing tile (its edges are 1.5 away).</summary>
         public const float UpgradedBlastRadiusTiles = 1.5f;
 
+        /// <summary>The 2nd upgrade's damage: his ATK is multiplied by this (shells and screech).</summary>
+        public const float UpgradedDamageMultiplier = 1.25f;
+
+        /// <summary>The 2nd upgrade's attack speed: +10%, so his attack interval is divided by 1.1.</summary>
+        public const float UpgradedAttackSpeedMultiplier = 1.1f;
+
         /// <summary>The 1st upgrade's slow on ground enemies hit by the screech: this share of their move speed...</summary>
         public const float ScreechSlowMultiplier = 0.75f;
 
@@ -79,8 +85,12 @@ namespace TrashTD.Operators
         public override float GetAttackInterval()
         {
             lastAttackInterval = base.GetAttackInterval();
+            if (HasSecondUpgrade) lastAttackInterval /= UpgradedAttackSpeedMultiplier;
             return lastAttackInterval;
         }
+
+        public override int CurrentATK =>
+            HasSecondUpgrade ? Mathf.RoundToInt(base.CurrentATK * UpgradedDamageMultiplier) : base.CurrentATK;
 
         protected override void OnRetreated()
         {
@@ -199,7 +209,7 @@ namespace TrashTD.Operators
                 if (enemy == null || enemy.IsDead || !uniqueTargets.Add(enemy))
                     continue;
 
-                int damage = GetBlastDamage(currentATK, enemy.CurrentDEF);
+                int damage = GetBlastDamage(CurrentATK, enemy.CurrentDEF);
                 enemy.TryTakeAttackDamage(damage, DamageType.Physical, this);
             }
         }
@@ -221,11 +231,11 @@ namespace TrashTD.Operators
         }
 
         /// <summary>
-        /// A plain move-speed slow (<see cref="ScreechSlowMultiplier"/> for <see cref="ScreechSlowSeconds"/>), with no chill built
-        /// up toward a freeze: the freeze duration is 0, so the threshold is never used.
+        /// A plain move-speed slow (<see cref="ScreechSlowMultiplier"/> for <see cref="ScreechSlowSeconds"/>): no chill, no ice
+        /// and no blue tint, because his screech is sound and not cold.
         /// </summary>
         private static void SlowEnemy(EnemyBase enemy) =>
-            enemy.ApplyChill(0.01f, ScreechSlowMultiplier, ScreechSlowSeconds, 1000f, 0f);
+            enemy.ApplyPlainSlow(ScreechSlowMultiplier, ScreechSlowSeconds);
 
         /// <summary>
         /// The screech: every enemy in his range grid takes reduced physical damage (ground enemies too), and every flying
@@ -251,7 +261,7 @@ namespace TrashTD.Operators
                 if (enemy == null || enemy.IsDead || !unique.Add(enemy))
                     continue;
 
-                enemy.TryTakeAttackDamage(GetScreechDamage(currentATK, enemy.CurrentDEF), DamageType.Physical, this);
+                enemy.TryTakeAttackDamage(GetScreechDamage(CurrentATK, enemy.CurrentDEF), DamageType.Physical, this);
                 if (enemy.IsDead) continue;
 
                 if (enemy.MovementType == EnemyMovementType.Air)
