@@ -292,12 +292,27 @@ namespace TrashTD.Operators
         {
             Sprite[] frames = activeAttackFrames ?? attackFrames;
             if (spriteRenderer != null) spriteRenderer.sprite = frames[attackFrame];
+            ApplyFlip(true);
         }
 
         private void ShowIdleFrame()
         {
             if (spriteRenderer != null && idleFrames != null && idleFrames.Length > 0)
                 spriteRenderer.sprite = idleFrames[idleFrame];
+            ApplyFlip(false);
+        }
+        private OperatorBase owner;
+
+        /// <summary>
+        /// Mirrors the sprite for what is on screen: an attack is drawn facing left and mirrored when it points right, whatever
+        /// way he was placed; any other frame follows the way he was placed. Left alone when there is no operator on this object.
+        /// </summary>
+        private void ApplyFlip(bool attacking)
+        {
+            if (owner == null) owner = GetComponent<OperatorBase>();
+            if (owner == null || spriteRenderer == null) return;
+
+            spriteRenderer.flipX = attacking ? activeView == OperatorFacing.Right : owner.Facing == OperatorFacing.Right;
         }
     }
 }

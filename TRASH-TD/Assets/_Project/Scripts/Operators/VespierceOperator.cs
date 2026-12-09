@@ -126,7 +126,7 @@ namespace TrashTD.Operators
                 attackTimer = Mathf.Max(0f, attackInterval - timeUntilImpact);
             }
 
-            anim.BeginAttack(timeUntilImpact, facing);
+            anim.BeginAttack(timeUntilImpact, GetFacingToward(target.VisualPosition));
         }
 
         public override void Attack(EnemyBase target)
@@ -173,13 +173,24 @@ namespace TrashTD.Operators
                 () => ApplyAttackDamage(target, attackPower));
         }
 
+        /// <summary>The way the thrust points: the drawing that is playing (it follows the enemy), else the way he was placed.</summary>
+        private OperatorFacing AttackView
+        {
+            get
+            {
+                VespierceSpriteAnimation anim = SpriteAnimation;
+                return anim != null && (anim.IsWindingUp || anim.IsRecovering) ? anim.ActiveAttackView : facing;
+            }
+        }
+
         /// <summary>
         /// Where the thrust's effects start: a hair below his centre for the side thrust (the blade is held low), his
         /// centre for the up and down thrusts (the blade runs along his body's axis).
         /// </summary>
         private Vector3 GetAttackEffectStart()
         {
-            bool vertical = facing == OperatorFacing.Up || facing == OperatorFacing.Down;
+            OperatorFacing view = AttackView;
+            bool vertical = view == OperatorFacing.Up || view == OperatorFacing.Down;
             return vertical ? transform.position : transform.position + Vector3.up * AttackEffectYOffset;
         }
 
@@ -187,7 +198,7 @@ namespace TrashTD.Operators
         private Vector3 GetFixedAttackEffectEnd(Vector3 start, Vector3 targetPosition)
         {
             Vector3 direction;
-            switch (facing)
+            switch (AttackView)
             {
                 case OperatorFacing.Right: direction = Vector3.right; break;
                 case OperatorFacing.Up: direction = Vector3.up; break;

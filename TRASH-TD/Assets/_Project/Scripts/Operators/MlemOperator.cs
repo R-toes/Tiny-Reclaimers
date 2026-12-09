@@ -350,7 +350,7 @@ namespace TrashTD.Operators
             MlemSpriteAnimation anim = SpriteAnimation;
             if (anim != null && anim.HasAttackAnimation)
             {
-                anim.PlayAttack(Facing); // the animation's events drive the rest (up and down have their own sheets)
+                anim.PlayAttack(GetFacingToward(target.VisualPosition)); // the animation's events drive the rest (up and down have their own sheets)
                 return;
             }
 

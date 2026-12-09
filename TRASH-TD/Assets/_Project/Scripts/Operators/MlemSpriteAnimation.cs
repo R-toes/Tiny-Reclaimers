@@ -417,6 +417,20 @@ namespace TrashTD.Operators
 
             int index = digesting && loop == digestFrames ? digestFrame : idleFrame;
             spriteRenderer.sprite = loop[Mathf.Clamp(index, 0, loop.Length - 1)];
+            ApplyFlip(false);
+        }
+        private OperatorBase owner;
+
+        /// <summary>
+        /// Mirrors the sprite for what is on screen: an attack is drawn facing left and mirrored when it points right, whatever
+        /// way he was placed; any other frame follows the way he was placed. Left alone when there is no operator on this object.
+        /// </summary>
+        private void ApplyFlip(bool attacking)
+        {
+            if (owner == null) owner = GetComponent<OperatorBase>();
+            if (owner == null || spriteRenderer == null) return;
+
+            spriteRenderer.flipX = attacking ? activeView == OperatorFacing.Right : owner.Facing == OperatorFacing.Right;
         }
 
         private void ShowAttackFrame()
@@ -425,6 +439,7 @@ namespace TrashTD.Operators
 
             int index = Mathf.Clamp(attackFrame, 0, activeAttackFrames.Length - 1);
             spriteRenderer.sprite = activeAttackFrames[index];
+            ApplyFlip(true);
             ShowFx(index);
             if (attackFrame == grabFrame) GrabFrameReached?.Invoke();
         }

@@ -206,6 +206,20 @@ namespace TrashTD.Operators
             }
         }
 
+        /// <summary>
+        /// Which way an attack animation should point to reach <paramref name="worldPosition"/>: Up or Down when the enemy is
+        /// more above or below him than beside him, otherwise Left or Right by side. It is where the enemy is, not the way he
+        /// was placed; the placement only decides when the enemy is exactly on top of him.
+        /// </summary>
+        public OperatorFacing GetFacingToward(Vector3 worldPosition)
+        {
+            Vector2 offset = worldPosition - transform.position;
+            if (Mathf.Abs(offset.y) > Mathf.Abs(offset.x)) return offset.y > 0f ? OperatorFacing.Up : OperatorFacing.Down;
+            if (offset.x > 0f) return OperatorFacing.Right;
+            if (offset.x < 0f) return OperatorFacing.Left;
+            return facing;
+        }
+
         public void SetFacing(OperatorFacing newFacing)
         {
             facing = newFacing;
