@@ -21,7 +21,7 @@ MonoBehaviour:
   - Mortar
   - Knockdown
   baseHP: 60
-  baseATK: 80
+  baseATK: 70
   baseDEF: 6
   baseRES: 0
   blockCount: 0
