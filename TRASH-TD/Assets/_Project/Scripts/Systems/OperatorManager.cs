@@ -214,6 +214,7 @@ namespace TrashTD.Systems
                    ((opData.operatorName == "Stag-ger" || opData.operatorName == "Stagger") && !(opComp is StaggerOperator)) ||
                    (opData.operatorName == "Thornchin" && !(opComp is ThornchinOperator)) ||
                    (opData.operatorName == "Mlem" && !(opComp is MlemOperator)) ||
+                   (opData.operatorName == "Cornetto" && !(opComp is CornettoOperator)) ||
                    (opData.operatorName == "Scrapper" && !(opComp is ScrapperOperator)) ||
                    (opData.operatorName == "IRONHOWL MK-IX" && !(opComp is IronhowlOperator)) ||
                    (opData.operatorName == "Mechonk" && !(opComp is MechonkOperator)) ||
@@ -265,6 +266,10 @@ namespace TrashTD.Systems
             if (opData != null && opData.operatorName == "Mlem")
             {
                 return obj.AddComponent<MlemOperator>();
+            }
+            if (opData != null && opData.operatorName == "Cornetto")
+            {
+                return obj.AddComponent<CornettoOperator>();
             }
             if (opData != null && opData.operatorName == "Scrapper")
             {

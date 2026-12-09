@@ -22,8 +22,14 @@ namespace TrashTD.Enemies
 
         private static Sprite shadowSprite;
 
+        // A knocked-down flyer's sprite falls to the ground quickly and climbs back up slowly
+        private const float DropSpeed = 6f;
+        private const float RiseSpeed = 2f;
+
         private SpriteRenderer shadowRenderer;
         private float hoverPhase;
+        private Transform airVisual;
+        private float groundedBlend;    // 0 in the air, 1 lying on the ground
 
         /// <summary>
         /// True for flyers that run their own attack logic (AirCombatEnemy); they only need the
@@ -35,7 +41,46 @@ namespace TrashTD.Enemies
         {
             base.Initialize(enemyData, difficultyLevel);
             hoverPhase = Random.value * Mathf.PI * 2f;
+            groundedBlend = 0f;
             CreateAirborneVisuals();
+            if (AirVisual != null) AirVisual.localPosition = HoverOffset;
+        }
+
+        /// <summary>The raised "EnemyVisual" child that draws the flyer (null without a visualOffset).</summary>
+        private Transform AirVisual
+        {
+            get
+            {
+                if (airVisual == null) airVisual = transform.Find("EnemyVisual");
+                return airVisual;
+            }
+        }
+
+        /// <summary>Where the sprite flies: visualOffset, mirrored with the facing (as ApplyFacingVisuals does).</summary>
+        private Vector3 HoverOffset
+        {
+            get
+            {
+                Vector3 offset = data != null ? data.visualOffset : Vector3.zero;
+                if (isFacingLeft) offset.x = -offset.x;
+                return offset;
+            }
+        }
+
+        /// <summary>While knocked down the sprite lies on the ground (a swoop is dropped, see MeleeFlyingEnemy).</summary>
+        private void UpdateGroundedPose()
+        {
+            if (groundedBlend <= 0f && !IsGrounded) return;
+
+            groundedBlend = Mathf.MoveTowards(groundedBlend, IsGrounded ? 1f : 0f,
+                Time.deltaTime * (IsGrounded ? DropSpeed : RiseSpeed));
+            Transform sprite = AirVisual;
+            if (sprite == null) return;
+
+            Vector3 hover = HoverOffset;
+            Vector3 ground = new Vector3(hover.x, 0f, hover.z);
+            float eased = groundedBlend * groundedBlend * (3f - 2f * groundedBlend);
+            sprite.localPosition = Vector3.Lerp(hover, ground, eased);
         }
 
         protected override void Update()
@@ -50,7 +95,11 @@ namespace TrashTD.Enemies
                 UpdateRangedBehavior(prioritizeRangedOperators: true);
             }
 
-            if (!IsDead) UpdateHoverShadow();
+            if (!IsDead)
+            {
+                UpdateGroundedPose();
+                UpdateHoverShadow();
+            }
         }
 
         /// <summary>

@@ -86,7 +86,7 @@ namespace TrashTD.Enemies
             if (!bypassAirImmunity &&
                 attacker != null && attacker.Data != null &&
                 attacker.Data.position == OperatorPosition.Melee &&
-                data != null && data.movementType == EnemyMovementType.Air)
+                data != null && data.movementType == EnemyMovementType.Air && !IsGrounded)
                 return false;
 
             bool ignoresMiss = attacker != null && attacker.IgnoresMissMechanic;

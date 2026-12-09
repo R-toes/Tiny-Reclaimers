@@ -189,6 +189,7 @@ namespace TrashTD.Audio
             } } },
 
             { "Basurocket", new OperatorEntry { attack = "Rocket launch.", impact = "The explosion (and its cluster bombs)." } },
+            { "Cornetto", new OperatorEntry { attack = "Mortar launch.", impact = "The shell explodes." } },
             { "Dead Eye", new OperatorEntry { attack = "Rifle shot.", impact = "The bullet hits." } },
             { "Oquloct", new OperatorEntry { attack = "Shotgun blast.", impact = "The pellets hit.",
                 abilities = new[] { Ability("Turns camouflaged when an enemy hits it.") } } },

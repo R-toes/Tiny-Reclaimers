@@ -160,6 +160,8 @@ namespace TrashTD.Enemies
                 }
             }
 
+            UpdateKnockDown(deltaTime);
+
             bool wasSluggish = isSluggish;
             if (sluggishTimer > 0f)
             {

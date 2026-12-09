@@ -250,10 +250,10 @@ namespace TrashTD.Enemies
         public EnemyMovementType MovementType => data.movementType;
 
         /// <summary>
-        /// An air enemy low enough for ground melee operators to hit (Talon Rat during its swoop).
-        /// Ground enemies don't need it: they're always targetable by melee.
+        /// An air enemy low enough for ground melee operators to hit (Talon Rat during its swoop, any flyer lying
+        /// knocked down). Ground enemies don't need it: they're always targetable by melee.
         /// </summary>
-        public virtual bool IsWithinMeleeReach => false;
+        public virtual bool IsWithinMeleeReach => IsGrounded;
         public float DistanceToGoal
         {
             get
@@ -299,6 +299,7 @@ namespace TrashTD.Enemies
             slowTimer = 0f;
             freezeTimer = 0f;
             stunTimer = 0f;
+            ResetKnockDown();
             speedBeforeChill = currentMoveSpeed;
             chillSlowMultiplier = 1f;
             isFrozen = false;

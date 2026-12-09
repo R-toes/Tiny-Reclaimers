@@ -62,12 +62,22 @@ namespace TrashTD.Enemies
         {
             get
             {
-                if (IsDead || phase == SwoopPhase.None) return false;
+                if (IsDead) return false;
+                if (IsGrounded) return true;
+                if (phase == SwoopPhase.None) return false;
                 float k = phaseDuration > 0f ? phaseTimer / phaseDuration : 1f;
                 return phase == SwoopPhase.Holding ||
                        (phase == SwoopPhase.Diving && k >= MeleeReachDiveFrom) ||
                        (phase == SwoopPhase.Rising && k <= MeleeReachRiseUntil);
             }
+        }
+
+        /// <summary>Knocked out of the sky: the swoop is dropped (the base class lays the sprite on the ground).</summary>
+        protected override void OnKnockedDown()
+        {
+            phase = SwoopPhase.None;
+            strikePending = false;
+            pendingSwipeTarget = null;
         }
 
         /// <summary>

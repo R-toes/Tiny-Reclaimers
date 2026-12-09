@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a39c1d6279a27546b8d12bee9c374ad, type: 3}
+  m_Name: OP_Sniper_Cornetto
+  m_EditorClassIdentifier: TrashTD.Runtime::TrashTD.Data.OperatorData
+  operatorName: Cornetto
+  operatorClass: 2
+  baseRarity: 2
+  position: 1
+  roleTags:
+  - AoE
+  - Mortar
+  - Knockdown
+  baseHP: 60
+  baseATK: 110
+  baseDEF: 6
+  baseRES: 0
+  blockCount: 0
+  attackRange: 5
+  attackInterval: 2.4
+  rangePattern:
+  - {x: 3, y: -1}
+  - {x: 3, y: 0}
+  - {x: 3, y: 1}
+  - {x: 4, y: -1}
+  - {x: 4, y: 0}
+  - {x: 4, y: 1}
+  - {x: 5, y: -1}
+  - {x: 5, y: 0}
+  - {x: 5, y: 1}
+  damageType: 0
+  drawTwoCardsOnDeath: 0
+  cannotBeHealed: 0
+  bonusWhenIsolated: 0
+  isolatedAttackMultiplier: 1.5
+  skillDescription: "<color=#FFD700>Base (2★):</color> Mortar sniper. He cannot hit the 2 tiles in front of him; his range is a 3x3 square starting on the 3rd tile. Each shell deals physical area damage where it lands. Every 4th shell knocks the flying enemies it hits down to the ground and stuns them for 2 seconds; ground operators can hit them while they are down."
+  chillPerHit: 0
+  chillSlowMultiplier: 0.65
+  chillSlowDuration: 2.5
+  chillFreezeThreshold: 100
+  chillFreezeDuration: 1.5
+  portrait: {fileID: 2852021855427992641, guid: 37337f455880fe142b7dfe738b883df5, type: 3}
+  operatorPrefab: {fileID: 8073437536669919666, guid: fd776bb5e929446fb03fc18081ac6640, type: 3}
+  projectileOrigin: {x: -0.31, y: 0.5}
+  intelQuote: ""
+  intelLore: ""
