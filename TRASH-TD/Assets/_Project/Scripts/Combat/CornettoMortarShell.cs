@@ -7,8 +7,7 @@ namespace TrashTD.Combat
     /// <summary>
     /// A mortar shell lobbed from Cornetto's tube: it climbs in a high arc, drops on its target and calls
     /// <c>onLand</c> with the spot it came down on (where the caller draws the blast and deals the damage). It is the
-    /// ground spot under the target that is followed, so a moving enemy is still hit. The shot that knocks flyers down
-    /// is bigger and glows. Runs on scaled time.
+    /// ground spot under the target that is followed, so a moving enemy is still hit. Runs on scaled time.
     /// </summary>
     public sealed class CornettoMortarShell : MonoBehaviour
     {
@@ -20,8 +19,6 @@ namespace TrashTD.Combat
 
         private static Sprite shellSprite;
 
-        private SpriteRenderer body;
-        private SpriteRenderer glow;
         private Vector3 start;
         private Vector3 landing;
         private EnemyBase target;
@@ -29,35 +26,24 @@ namespace TrashTD.Combat
         private float elapsed;
         private float trailTimer;
         private Vector3 lastPosition;
-        private Color color;
         private Action<Vector3> onLand;
 
-        public static void Fire(Vector3 start, EnemyBase target, Vector3 fallbackLanding, float cellSize, Color color,
-            bool heavy, Action<Vector3> onLand)
+        public static void Fire(Vector3 start, EnemyBase target, Vector3 fallbackLanding, float cellSize, Action<Vector3> onLand)
         {
             var shell = new GameObject("CornettoMortarShell");
             shell.transform.position = start;
-            shell.AddComponent<CornettoMortarShell>().Initialize(start, target, fallbackLanding, cellSize, color, heavy, onLand);
+            shell.AddComponent<CornettoMortarShell>().Initialize(start, target, fallbackLanding, cellSize, onLand);
         }
 
-        private void Initialize(Vector3 from, EnemyBase enemy, Vector3 fallbackLanding, float cellSize, Color shellColor,
-            bool heavy, Action<Vector3> callback)
+        private void Initialize(Vector3 from, EnemyBase enemy, Vector3 fallbackLanding, float cellSize, Action<Vector3> callback)
         {
             start = from;
             target = enemy;
             landing = enemy != null ? enemy.transform.position : fallbackLanding;
             onLand = callback;
-            color = shellColor;
             lastPosition = from;
             arcHeight = Mathf.Max(1.2f, Vector3.Distance(from, landing) * 0.9f) * Mathf.Max(0.0001f, cellSize);
-            transform.localScale = Vector3.one * (heavy ? 1.4f : 1f);
-
-            body = CreateLayer("Shell", Color.white, SortingOrder + 1);
-            if (heavy)
-            {
-                glow = CreateLayer("Glow", new Color(color.r, color.g, color.b, 0.45f), SortingOrder);
-                glow.transform.localScale = Vector3.one * 1.9f;
-            }
+            CreateLayer("Shell", Color.white, SortingOrder + 1);
         }
 
         private SpriteRenderer CreateLayer(string layerName, Color layerColor, int sortingOrder)

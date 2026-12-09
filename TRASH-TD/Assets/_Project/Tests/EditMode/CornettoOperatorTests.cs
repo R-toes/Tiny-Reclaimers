@@ -14,7 +14,8 @@ namespace TrashTD.Tests
 {
     /// <summary>
     /// Cornetto, the mortar sniper: a 3x3 range that starts on the third tile, area damage where the shell lands, and every
-    /// 4th shell knocking the flyers it hits to the ground, stunned (where ground operators can hit them).
+    /// 4th attack a screech that hurts everything in range and knocks every flyer there to the ground, stunned (where
+    /// ground operators can hit them).
     /// </summary>
     public class CornettoOperatorTests
     {
@@ -223,6 +224,77 @@ namespace TrashTD.Tests
             Assert.AreEqual(new Vector3(4f + 10f / 32f, 5f + 16f / 32f, 0f), animation.GetMuzzleWorldPosition());
         }
 
+        [Test]
+        public void Prefab_HasTheScreechFramesWithTheBodyOnThePivot()
+        {
+            var animation = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath).GetComponent<CornettoSpriteAnimation>();
+            Assert.AreEqual(CornettoSpriteAnimation.ScreechFrameCount, animation.ScreechFrames.Length);
+            Assert.IsTrue(animation.HasScreechAnimation);
+
+            // 96x56 frames with his 48x32 body at the bottom centre: the same body position as the idle art
+            foreach (Sprite frame in animation.ScreechFrames)
+            {
+                Assert.AreEqual(new Vector2(96f, 56f), frame.rect.size);
+                Assert.AreEqual(32f, frame.pixelsPerUnit);
+                Assert.AreEqual(new Vector2(48f, 16f), frame.pivot);
+            }
+        }
+
+        [Test]
+        public void ScreechTiming_WindupEndsOnTheFrameTheWavesLeave()
+        {
+            Assert.AreEqual(6, CornettoSpriteAnimation.ScreechFrameIndex);
+
+            float windup = 0f;
+            float total = 0f;
+            for (int i = 0; i < CornettoSpriteAnimation.ScreechFrameCount; i++)
+            {
+                float duration = CornettoSpriteAnimation.GetScreechFrameDuration(i);
+                Assert.Greater(duration, 0f, $"frame {i}");
+                total += duration;
+                if (i < CornettoSpriteAnimation.ScreechFrameIndex) windup += duration;
+            }
+
+            Assert.AreEqual(CornettoSpriteAnimation.ScreechWindupDuration, windup, 0.0001f);
+            Assert.AreEqual(total, CornettoSpriteAnimation.ScreechDuration, 0.0001f);
+            Assert.Less(total, AssetDatabase.LoadAssetAtPath<OperatorData>(DataPath).attackInterval);
+            Assert.AreEqual(CornettoSpriteAnimation.ScreechWindupDuration, CornettoSpriteAnimation.GetWindupDuration(true), 0.0001f);
+            Assert.AreEqual(CornettoSpriteAnimation.WindupDuration, CornettoSpriteAnimation.GetWindupDuration(false), 0.0001f);
+        }
+
+        [Test]
+        public void ScreechAnimation_PlaysTheSirenFrames_ButOnlyWhenAsked()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+            var instance = Object.Instantiate(prefab);
+            objects.Add(instance);
+            var animation = instance.GetComponent<CornettoSpriteAnimation>();
+            TestUtility.CallAwake(animation);
+            var spriteRenderer = instance.GetComponent<SpriteRenderer>();
+
+            animation.BeginAttack(CornettoSpriteAnimation.ScreechWindupDuration, true);
+            Assert.IsTrue(animation.IsScreeching);
+            Assert.AreSame(animation.ScreechFrames[0], spriteRenderer.sprite);
+            animation.Fire(true);
+            Assert.AreSame(animation.ScreechFrames[CornettoSpriteAnimation.ScreechFrameIndex], spriteRenderer.sprite);
+
+            animation.CancelAttack();
+            animation.BeginAttack(CornettoSpriteAnimation.WindupDuration);
+            Assert.IsFalse(animation.IsScreeching);
+            Assert.AreSame(animation.AttackFrames[0], spriteRenderer.sprite);
+
+            // With no wind-up, Fire picks the animation itself
+            animation.CancelAttack();
+            animation.Fire(true);
+            Assert.AreSame(animation.ScreechFrames[CornettoSpriteAnimation.ScreechFrameIndex], spriteRenderer.sprite);
+
+            // Without the siren sheet the 4th attack plays the mortar animation
+            animation.CancelAttack();
+            animation.ConfigureScreech(null);
+            animation.Fire(true);
+            Assert.AreSame(animation.AttackFrames[CornettoSpriteAnimation.FireFrameIndex], spriteRenderer.sprite);
+        }
+
         // ---------------------------------------------------------------------------------------------
         // Range
         // ---------------------------------------------------------------------------------------------
@@ -272,7 +344,7 @@ namespace TrashTD.Tests
             EnemyBase far = CreateEnemy(6);
             int fullHP = center.CurrentHP;
 
-            cornetto.ApplyBlast(center.transform.position, CornettoOperator.BlastRadiusTiles * gridManager.CellSize, false);
+            cornetto.ApplyBlast(center.transform.position, CornettoOperator.BlastRadiusTiles * gridManager.CellSize);
 
             int expected = CornettoOperator.GetBlastDamage(cornetto.CurrentATK, center.CurrentDEF);
             Assert.Greater(expected, 0);
@@ -290,50 +362,96 @@ namespace TrashTD.Tests
         }
 
         // ---------------------------------------------------------------------------------------------
-        // Every 4th shell
+        // Every 4th attack: the screech
         // ---------------------------------------------------------------------------------------------
 
+        private static int ShellCount() => Object.FindObjectsByType<CornettoMortarShell>().Length;
+
         [Test]
-        public void EveryFourthShell_IsTheKnockdownShell()
+        public void EveryFourthAttack_IsAScreechInsteadOfAShell()
         {
-            Assert.AreEqual(4, CornettoOperator.ShotsPerKnockdown);
+            Assert.AreEqual(4, CornettoOperator.AttacksPerScreech);
             EnemyBase target = CreateEnemy(4);
 
-            for (int shot = 1; shot <= 3; shot++)
+            for (int attack = 1; attack <= 3; attack++)
             {
+                Assert.IsFalse(cornetto.IsNextAttackScreech);
                 cornetto.Attack(target);
-                Assert.AreEqual(shot, cornetto.ShotsSinceKnockdown);
+                Assert.AreEqual(attack, cornetto.AttacksSinceScreech);
+                Assert.AreEqual(attack, ShellCount(), "A shell for each of the first three.");
             }
 
+            int hpBefore = target.CurrentHP;
+            Assert.IsTrue(cornetto.IsNextAttackScreech);
             cornetto.Attack(target);
-            Assert.AreEqual(0, cornetto.ShotsSinceKnockdown, "The 4th shell resets the count.");
+            Assert.AreEqual(0, cornetto.AttacksSinceScreech, "The screech resets the count.");
+            Assert.AreEqual(3, ShellCount(), "The 4th attack fires no shell.");
+            Assert.Less(target.CurrentHP, hpBefore, "It still hurts the target at once.");
+
+            Assert.IsFalse(cornetto.IsNextAttackScreech);
             cornetto.Attack(target);
-            Assert.AreEqual(1, cornetto.ShotsSinceKnockdown);
+            Assert.AreEqual(1, cornetto.AttacksSinceScreech);
+            Assert.AreEqual(4, ShellCount());
         }
 
         [Test]
-        public void KnockdownBlast_GroundsAndStunsTheFlyersItHits_AndLeavesGroundEnemiesAlone()
+        public void Screech_HitsEveryEnemyInTheRangeGridForReducedDamage_AndNothingOutsideIt()
         {
-            EnemyBase flyer = CreateEnemy(4, 1, EnemyMovementType.Air);
-            EnemyBase grunt = CreateEnemy(4);
+            // He stands on (0, 1) facing right: the grid is x 3 to 5, y 0 to 2. These two are far apart (no blast reaches both).
+            EnemyBase near = CreateEnemy(3, 0);
+            EnemyBase corner = CreateEnemy(5, 2);
+            EnemyBase deadZone = CreateEnemy(2, 1);
+            EnemyBase beyond = CreateEnemy(6, 1);
+            int fullHP = near.CurrentHP;
+
+            Assert.AreEqual(2, cornetto.ApplyScreech());
+
+            int expected = CornettoOperator.GetScreechDamage(cornetto.CurrentATK, near.CurrentDEF);
+            Assert.Greater(expected, 0);
+            Assert.AreEqual(fullHP - expected, near.CurrentHP, "Ground enemies are hurt too.");
+            Assert.AreEqual(fullHP - expected, corner.CurrentHP);
+            Assert.AreEqual(fullHP, deadZone.CurrentHP);
+            Assert.AreEqual(fullHP, beyond.CurrentHP);
+            Assert.IsFalse(near.IsGrounded, "Ground enemies are not knocked down.");
+            Assert.IsFalse(near.IsStunned);
+        }
+
+        [Test]
+        public void Screech_DealsLessThanAShell()
+        {
+            Assert.AreEqual(0.5f, CornettoOperator.ScreechDamageMultiplier);
+            Assert.Less(CornettoOperator.GetScreechDamage(85, 6), CornettoOperator.GetBlastDamage(85, 6));
+            Assert.AreEqual(DamageCalculator.CalculateDamage(Mathf.RoundToInt(85 * 0.5f), 6), CornettoOperator.GetScreechDamage(85, 6));
+        }
+
+        [Test]
+        public void Screech_GroundsAndStunsEveryFlyerInTheRangeGrid()
+        {
+            EnemyBase flyerA = CreateEnemy(3, 0, EnemyMovementType.Air);
+            EnemyBase flyerB = CreateEnemy(5, 2, EnemyMovementType.Air);
             EnemyBase farFlyer = CreateEnemy(8, 1, EnemyMovementType.Air);
+            EnemyBase grunt = CreateEnemy(4, 1);
 
-            cornetto.ApplyBlast(grunt.transform.position, CornettoOperator.BlastRadiusTiles * gridManager.CellSize, true);
+            cornetto.ApplyScreech();
 
-            Assert.IsTrue(flyer.IsGrounded);
-            Assert.IsTrue(flyer.IsStunned);
+            foreach (EnemyBase flyer in new[] { flyerA, flyerB })
+            {
+                Assert.IsTrue(flyer.IsGrounded);
+                Assert.IsTrue(flyer.IsStunned);
+            }
+
+            Assert.IsFalse(farFlyer.IsGrounded, "Only flyers in his range fall.");
             Assert.IsFalse(grunt.IsGrounded);
             Assert.IsFalse(grunt.IsStunned);
-            Assert.IsFalse(farFlyer.IsGrounded, "Only flyers the blast reaches fall.");
         }
 
         [Test]
-        public void NormalBlast_DoesNotKnockFlyersDown()
+        public void ShellBlast_DoesNotKnockFlyersDown()
         {
             EnemyBase flyer = CreateEnemy(4, 1, EnemyMovementType.Air);
             int fullHP = flyer.CurrentHP;
 
-            cornetto.ApplyBlast(flyer.transform.position, CornettoOperator.BlastRadiusTiles * gridManager.CellSize, false);
+            cornetto.ApplyBlast(flyer.transform.position, CornettoOperator.BlastRadiusTiles * gridManager.CellSize);
 
             Assert.Less(flyer.CurrentHP, fullHP, "It still takes the damage.");
             Assert.IsFalse(flyer.IsGrounded);

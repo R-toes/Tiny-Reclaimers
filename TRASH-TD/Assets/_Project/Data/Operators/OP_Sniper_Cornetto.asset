@@ -21,7 +21,7 @@ MonoBehaviour:
   - Mortar
   - Knockdown
   baseHP: 60
-  baseATK: 110
+  baseATK: 80
   baseDEF: 6
   baseRES: 0
   blockCount: 0
@@ -42,7 +42,7 @@ MonoBehaviour:
   cannotBeHealed: 0
   bonusWhenIsolated: 0
   isolatedAttackMultiplier: 1.5
-  skillDescription: "<color=#FFD700>Base (2★):</color> Mortar sniper. He cannot hit the 2 tiles in front of him; his range is a 3x3 square starting on the 3rd tile. Each shell deals physical area damage where it lands. Every 4th shell knocks the flying enemies it hits down to the ground and stuns them for 2 seconds; ground operators can hit them while they are down."
+  skillDescription: "<color=#FFD700>Base (2★):</color> Mortar sniper. He cannot hit the 2 tiles in front of him; his range is a 3x3 square starting on the 3rd tile. Each shell deals physical area damage where it lands. Every 4th attack is a screech instead: it hits every enemy in his range for half damage, ground enemies included, and knocks every flying enemy there down to the ground, stunning it for 2 seconds; ground operators can hit them while they are down."
   chillPerHit: 0
   chillSlowMultiplier: 0.65
   chillSlowDuration: 2.5
