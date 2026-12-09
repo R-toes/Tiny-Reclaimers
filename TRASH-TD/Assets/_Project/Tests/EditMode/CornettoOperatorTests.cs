@@ -355,6 +355,30 @@ namespace TrashTD.Tests
         }
 
         [Test]
+        public void Blast_GrowsToTheWhole3x3SquareAtFourStars()
+        {
+            Assert.IsFalse(cornetto.HasSecondUpgrade);
+            Assert.AreEqual(CornettoOperator.BlastRadiusTiles, cornetto.BlastRadiusInTiles);
+            SetRarity(OperatorRarity.Star4);
+            Assert.IsTrue(cornetto.HasSecondUpgrade);
+            Assert.AreEqual(CornettoOperator.UpgradedBlastRadiusTiles, cornetto.BlastRadiusInTiles);
+
+            EnemyBase center = CreateEnemy(4);
+            EnemyBase diagonal = CreateEnemy(5, 2);
+            EnemyBase beside = CreateEnemy(3);
+            EnemyBase twoAway = CreateEnemy(6);
+            int fullHP = center.CurrentHP;
+
+            cornetto.ApplyBlast(center.transform.position, cornetto.BlastRadiusInTiles * gridManager.CellSize);
+
+            int expected = CornettoOperator.GetBlastDamage(cornetto.CurrentATK, center.CurrentDEF);
+            Assert.AreEqual(fullHP - expected, center.CurrentHP);
+            Assert.AreEqual(fullHP - expected, beside.CurrentHP);
+            Assert.AreEqual(fullHP - expected, diagonal.CurrentHP, "The diagonals are inside the 3x3 square.");
+            Assert.AreEqual(fullHP, twoAway.CurrentHP, "Two tiles out is still safe.");
+        }
+
+        [Test]
         public void Blast_DamageFollowsTheFormula()
         {
             Assert.AreEqual(Mathf.Max(110 - 10, Mathf.RoundToInt(110 * 0.05f)), CornettoOperator.GetBlastDamage(110, 10));
@@ -443,6 +467,53 @@ namespace TrashTD.Tests
             Assert.IsFalse(farFlyer.IsGrounded, "Only flyers in his range fall.");
             Assert.IsFalse(grunt.IsGrounded);
             Assert.IsFalse(grunt.IsStunned);
+        }
+
+        private void SetRarity(OperatorRarity rarity) =>
+            typeof(OperatorBase).GetField("currentRarity", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(cornetto, rarity);
+
+        [Test]
+        public void Screech_DoesNotSlowAnyoneAtTwoStars()
+        {
+            Assert.IsFalse(cornetto.HasFirstUpgrade);
+            EnemyBase grunt = CreateEnemy(4, 1);
+            float speed = grunt.CurrentMoveSpeed;
+
+            cornetto.ApplyScreech();
+
+            Assert.AreEqual(speed, grunt.CurrentMoveSpeed, 0.0001f);
+        }
+
+        [Test]
+        public void Screech_SlowsTheGroundEnemiesInRangeFromThreeStars_ButNotThoseOutsideOrTheFlyers()
+        {
+            SetRarity(OperatorRarity.Star3);
+            Assert.IsTrue(cornetto.HasFirstUpgrade);
+            EnemyBase grunt = CreateEnemy(4, 1);
+            EnemyBase outside = CreateEnemy(8, 1);
+            EnemyBase flyer = CreateEnemy(5, 0, EnemyMovementType.Air);
+            float speed = grunt.CurrentMoveSpeed;
+            float flyerSpeed = flyer.CurrentMoveSpeed;
+
+            cornetto.ApplyScreech();
+
+            Assert.AreEqual(speed * CornettoOperator.ScreechSlowMultiplier, grunt.CurrentMoveSpeed, 0.0001f);
+            Assert.IsFalse(grunt.IsStunned, "A slow, not a stun.");
+            Assert.AreEqual(speed, outside.CurrentMoveSpeed, 0.0001f);
+            Assert.IsTrue(flyer.IsGrounded, "Flyers still fall.");
+            Assert.AreEqual(flyerSpeed, flyer.CurrentMoveSpeed, 0.0001f, "Flyers are knocked down, not slowed.");
+        }
+
+        [Test]
+        public void ShellBlast_NeverSlows()
+        {
+            SetRarity(OperatorRarity.Star3);
+            EnemyBase grunt = CreateEnemy(4, 1);
+            float speed = grunt.CurrentMoveSpeed;
+
+            cornetto.ApplyBlast(grunt.transform.position, CornettoOperator.BlastRadiusTiles * gridManager.CellSize);
+
+            Assert.AreEqual(speed, grunt.CurrentMoveSpeed, 0.0001f);
         }
 
         [Test]

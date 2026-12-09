@@ -27,11 +27,29 @@ namespace TrashTD.Operators
         /// <summary>Blast radius in tiles: the landing tile and the four beside it (diagonals are about 1.41 away).</summary>
         public const float BlastRadiusTiles = 1.05f;
 
+        /// <summary>The 2nd upgrade's blast radius in tiles: the whole 3x3 square around the landing tile (its edges are 1.5 away).</summary>
+        public const float UpgradedBlastRadiusTiles = 1.5f;
+
+        /// <summary>The 1st upgrade's slow on ground enemies hit by the screech: this share of their move speed...</summary>
+        public const float ScreechSlowMultiplier = 0.75f;
+
+        /// <summary>...for this many seconds.</summary>
+        public const float ScreechSlowSeconds = 2f;
+
         /// <summary>How long a knocked-down flyer lies on the ground, stunned.</summary>
         public const float KnockdownSeconds = 2f;
 
         private static readonly Color ShellColor = new Color(1f, 0.55f, 0.18f);
         private static readonly Color ScreechColor = new Color(1f, 0.82f, 0.45f); // the sound waves in his art
+
+        /// <summary>The 1st upgrade (3 stars): the screech also slows the ground enemies it hits.</summary>
+        public bool HasFirstUpgrade => currentRarity >= OperatorRarity.Star3;
+
+        /// <summary>The 2nd upgrade (4 stars): his shells blast the whole 3x3 square around where they land.</summary>
+        public bool HasSecondUpgrade => currentRarity >= OperatorRarity.Star4;
+
+        /// <summary>The shell's blast radius in tiles at the current rarity.</summary>
+        public float BlastRadiusInTiles => HasSecondUpgrade ? UpgradedBlastRadiusTiles : BlastRadiusTiles;
 
         private int attacksSinceScreech;
         private CornettoSpriteAnimation spriteAnimation;
@@ -150,7 +168,7 @@ namespace TrashTD.Operators
             }
 
             PlayAttackSound();
-            float radius = BlastRadiusTiles * cellSize;
+            float radius = BlastRadiusInTiles * cellSize;
             CornettoMortarShell.Fire(
                 muzzle,
                 target,
@@ -203,8 +221,15 @@ namespace TrashTD.Operators
         }
 
         /// <summary>
+        /// A plain move-speed slow (<see cref="ScreechSlowMultiplier"/> for <see cref="ScreechSlowSeconds"/>), with no chill built
+        /// up toward a freeze: the freeze duration is 0, so the threshold is never used.
+        /// </summary>
+        private static void SlowEnemy(EnemyBase enemy) =>
+            enemy.ApplyChill(0.01f, ScreechSlowMultiplier, ScreechSlowSeconds, 1000f, 0f);
+
+        /// <summary>
         /// The screech: every enemy in his range grid takes reduced physical damage (ground enemies too), and every flying
-        /// one still alive falls to the ground, stunned. Returns how many enemies it reached.
+        /// one still alive falls to the ground, stunned. From 3 stars (<see cref="HasFirstUpgrade"/>) the ground ones are also slowed. Returns how many enemies it reached.
         /// </summary>
         public int ApplyScreech()
         {
@@ -227,8 +252,12 @@ namespace TrashTD.Operators
                     continue;
 
                 enemy.TryTakeAttackDamage(GetScreechDamage(currentATK, enemy.CurrentDEF), DamageType.Physical, this);
-                if (!enemy.IsDead && enemy.MovementType == EnemyMovementType.Air)
+                if (enemy.IsDead) continue;
+
+                if (enemy.MovementType == EnemyMovementType.Air)
                     enemy.KnockDown(KnockdownSeconds);
+                else if (HasFirstUpgrade)
+                    SlowEnemy(enemy);
             }
 
             return unique.Count;
