@@ -349,20 +349,20 @@ namespace TrashTD.UI
             return wallSprite;
         }
 
-        /// <summary>A work lamp's light on a 125x58 canvas: three nested wedges, brightest in the middle.</summary>
+        /// <summary>A work lamp's light on a 125x58 canvas: a wedge that is brightest in the middle and fades out at its sides and towards the floor.</summary>
         private Sprite GetLightConeSprite()
         {
             if (lightConeSprite == null)
             {
-                lightConeSprite = CreateGeneratedSprite("Light Cone", 125, 58, FilterMode.Point, (x, y) =>
+                // Smooth, not banded: the beam fades out across its width and towards the floor, so it has no hard edges.
+                lightConeSprite = CreateGeneratedSprite("Light Cone", 125, 58, FilterMode.Bilinear, (x, y) =>
                 {
                     float depth = 1f - y / 57f;
                     float off = Mathf.Abs((x + 0.5f) * 4f - 250f);
-                    float alpha = 0f;
-                    if (off <= Mathf.Lerp(30f, 250f, depth)) alpha += 0.055f;
-                    if (off <= Mathf.Lerp(30f, 190f, depth)) alpha += 0.055f;
-                    if (off <= Mathf.Lerp(30f, 130f, depth)) alpha += 0.063f;
-                    return new Color(1f, 1f, 1f, alpha);
+                    float halfWidth = Mathf.Lerp(30f, 250f, depth);
+                    float side = 1f - Mathf.SmoothStep(0f, 1f, off / halfWidth);
+                    float floorFade = 1f - Mathf.SmoothStep(0.45f, 1f, depth);
+                    return new Color(1f, 1f, 1f, 0.17f * side * floorFade);
                 });
             }
             return lightConeSprite;
