@@ -324,16 +324,6 @@ namespace TrashTD.Operators
         // IAttacker Implementation
         // ========================
 
-        /// <summary>
-        /// How this operator's attack projectile looks, for screens outside a stage (the title-screen skirmish). False when
-        /// it has no projectile to show (melee, beams): the caller then draws a plain stand-in.
-        /// </summary>
-        public virtual bool TryGetProjectileLook(OperatorData operatorData, out ProjectileLook look)
-        {
-            look = null;
-            return false;
-        }
-
         public virtual void Attack(EnemyBase target)
         {
             if (target == null || !isDeployed || isStunned || isBound) return;

@@ -92,14 +92,6 @@ namespace TrashTD.Operators
         protected int CountSplashCluster(EnemyBase target) =>
             EnemyManager.Instance.CountEnemiesInRadius(target.transform.position, splashRadius, data.position);
 
-        public override bool TryGetProjectileLook(OperatorData operatorData, out ProjectileLook look)
-        {
-            look = operatorData != null && operatorData.chillPerHit > 0f
-                ? new ProjectileLook(ProjectileStyle.Frost, new Color(0.35f, 0.8f, 1f))
-                : new ProjectileLook(ProjectileStyle.ArtsOrb, new Color(0.74f, 0.38f, 1f));
-            return true;
-        }
-
         /// <summary>
         /// Deals Arts damage to main target and splash Arts damage to all surrounding enemies.
         /// Arts damage formula: max(ATK - RES, ATK * 0.05).

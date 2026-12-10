@@ -31,14 +31,8 @@ namespace TrashTD.Operators
     /// </para>
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
-    public class MlemSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames, IOperatorAttackFrames, IOperatorAttackOverlay
+    public class MlemSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames
     {
-        // The tongue attack the title-screen skirmish plays (UnitSpriteFrames.TryGetOperatorAttack): the catch lands on the chomp
-        Sprite[] IOperatorAttackFrames.AttackAnimationFrames => attackFrames;
-        float IOperatorAttackFrames.GetAttackAnimationSeconds(int frameIndex) => attackFrameDuration;
-        int IOperatorAttackFrames.AttackImpactFrame => chompFrame;
-        Sprite[] IOperatorAttackOverlay.AttackOverlayFrames => attackFxFrames;
-
         public const int AttackFrameCount = 12;
         public const int DigestFrameCount = 8;
         public const int IdleFrameCount = 16;

@@ -21,12 +21,6 @@ namespace TrashTD.Operators
     /// </summary>
     public sealed class CastielOperator : CasterOperator
     {
-        public override bool TryGetProjectileLook(OperatorData operatorData, out ProjectileLook look)
-        {
-            look = null;   // its attack is a laser, not a projectile
-            return false;
-        }
-
         public const float BaseTickInterval = 0.375f;
         public const float UpgradedTickInterval = 0.3f;
         public const float BaseLockStepDuration = 1.5f;

@@ -10,13 +10,8 @@ namespace TrashTD.Operators
     /// mirrored for Right.
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
-    public sealed class CornettoSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames, IOperatorAttackFrames
+    public sealed class CornettoSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames
     {
-        // The attack the title-screen skirmish plays (UnitSpriteFrames.TryGetOperatorAttack)
-        Sprite[] IOperatorAttackFrames.AttackAnimationFrames => attackFrames;
-        float IOperatorAttackFrames.GetAttackAnimationSeconds(int frameIndex) => GetAttackFrameDuration(frameIndex);
-        int IOperatorAttackFrames.AttackImpactFrame => FireFrameIndex;
-
         public const int IdleFrameCount = 14;
         public const int AttackFrameCount = 16;
         public const int FireFrameIndex = 7;

@@ -21,12 +21,6 @@ namespace TrashTD.Operators
     /// </summary>
     public class FlurmonicaOperator : SpecialistOperator
     {
-        public override bool TryGetProjectileLook(OperatorData operatorData, out ProjectileLook look)
-        {
-            look = null;   // its attack is a music note, not a projectile
-            return false;
-        }
-
         // Music Notes Sheet: 3 rows of 9 notes (teal, cream, gold). The note's row shows the stack count it gave.
         [SerializeField] private Sprite[] noteSprites;
 

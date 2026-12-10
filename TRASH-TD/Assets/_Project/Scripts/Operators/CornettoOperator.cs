@@ -187,12 +187,6 @@ namespace TrashTD.Operators
                 landing => ApplyBlast(landing, radius));
         }
 
-        public override bool TryGetProjectileLook(OperatorData operatorData, out ProjectileLook look)
-        {
-            look = new ProjectileLook(ProjectileStyle.Rocket, ShellColor);
-            return true;
-        }
-
         /// <summary>The shell comes down: a blast circle of physical damage. Each enemy is hit once.</summary>
         public void ApplyBlast(Vector3 center, float radius)
         {

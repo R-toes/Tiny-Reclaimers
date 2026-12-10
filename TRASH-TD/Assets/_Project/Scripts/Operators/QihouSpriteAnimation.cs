@@ -9,13 +9,8 @@ namespace TrashTD.Operators
     /// and down sheets are optional: without them he plays the side strike (see <see cref="ResolveAttackView"/>).
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
-    public class QihouSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames, IOperatorAttackFrames
+    public class QihouSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames
     {
-
-        // The attack the title-screen skirmish plays (UnitSpriteFrames.TryGetOperatorAttack)
-        Sprite[] IOperatorAttackFrames.AttackAnimationFrames => attackFrames;
-        float IOperatorAttackFrames.GetAttackAnimationSeconds(int frameIndex) => GetAttackFrameDuration(frameIndex);
-        int IOperatorAttackFrames.AttackImpactFrame => StrikeFrameIndex;
         public const int AttackFrameCount = 11;
         public const int StrikeFrameIndex = 5;
         public const float WindupDuration = 0.35f;
@@ -40,7 +35,7 @@ namespace TrashTD.Operators
         [SerializeField, Min(0.01f)] private float idleFrameDuration = 0.1f;
 
         public Sprite[] Frames => idleFrames;
-        /// <summary>The side strike. The title-screen skirmish always uses this one.</summary>
+        /// <summary>The side strike.</summary>
         public Sprite[] AttackFrames => attackFrames;
         public Sprite[] AttackUpFrames => attackUpFrames;
         public Sprite[] AttackDownFrames => attackDownFrames;

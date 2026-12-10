@@ -10,13 +10,8 @@ namespace TrashTD.Operators
     /// them he plays the side slash (see <see cref="ResolveAttackView"/>).
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
-    public sealed class EchosquireSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames, IOperatorAttackFrames
+    public sealed class EchosquireSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames
     {
-
-        // The attack the title-screen skirmish plays (UnitSpriteFrames.TryGetOperatorAttack)
-        Sprite[] IOperatorAttackFrames.AttackAnimationFrames => attackFrames;
-        float IOperatorAttackFrames.GetAttackAnimationSeconds(int frameIndex) => GetAttackFrameDuration(frameIndex);
-        int IOperatorAttackFrames.AttackImpactFrame => ImpactFrameIndex;
         public const int IdleFrameCount = 8;
         public const int AttackFrameCount = 10;
         public const int ImpactFrameIndex = 5;
@@ -35,7 +30,7 @@ namespace TrashTD.Operators
         [SerializeField, Min(0.01f)] private float idleFrameDuration = 0.125f;
 
         public Sprite[] Frames => idleFrames;
-        /// <summary>The side slash. The title-screen skirmish always uses this one.</summary>
+        /// <summary>The side slash.</summary>
         public Sprite[] AttackFrames => attackFrames;
         public Sprite[] AttackUpFrames => attackUpFrames;
         public Sprite[] AttackDownFrames => attackDownFrames;

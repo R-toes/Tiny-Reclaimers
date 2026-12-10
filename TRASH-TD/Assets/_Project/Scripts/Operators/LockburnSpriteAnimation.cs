@@ -17,13 +17,8 @@ namespace TrashTD.Operators
     /// is shown, and the swipe lands its damage when frame SwipeEventFrame is shown.
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
-    public sealed class LockburnSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames, IOperatorAttackFrames
+    public sealed class LockburnSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames
     {
-
-        // The attack the title-screen skirmish plays (UnitSpriteFrames.TryGetOperatorAttack)
-        Sprite[] IOperatorAttackFrames.AttackAnimationFrames => swipeFrames;
-        float IOperatorAttackFrames.GetAttackAnimationSeconds(int frameIndex) => frameIndex >= 0 && frameIndex < SwipeDurations.Length ? SwipeDurations[frameIndex] : 0f;
-        int IOperatorAttackFrames.AttackImpactFrame => SwipeEventFrame;
         public const int ThrowEventFrame = 4;
         public const int SwipeEventFrame = 5;
 

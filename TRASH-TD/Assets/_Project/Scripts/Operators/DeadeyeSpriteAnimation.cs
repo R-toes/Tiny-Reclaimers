@@ -8,13 +8,8 @@ namespace TrashTD.Operators
     /// leaving combat timing unchanged. A shot with no warning jumps straight to the launch frame.
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
-    public class DeadeyeSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames, IOperatorAttackFrames
+    public class DeadeyeSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames
     {
-
-        // The attack the title-screen skirmish plays (UnitSpriteFrames.TryGetOperatorAttack)
-        Sprite[] IOperatorAttackFrames.AttackAnimationFrames => attackFrames;
-        float IOperatorAttackFrames.GetAttackAnimationSeconds(int frameIndex) => GetAttackFrameDuration(frameIndex);
-        int IOperatorAttackFrames.AttackImpactFrame => FireFrame;
         // 8-frame idle loop (1 s per cycle).
         private const float FrameInterval = 0.125f;
 

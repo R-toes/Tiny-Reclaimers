@@ -13,13 +13,8 @@ namespace TrashTD.Operators
     /// - Idle Return: When both finish, returns to idle animation.
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
-    public class PanaceaSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames, IOperatorAttackFrames
+    public class PanaceaSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames
     {
-
-        // The attack the title-screen skirmish plays (UnitSpriteFrames.TryGetOperatorAttack)
-        Sprite[] IOperatorAttackFrames.AttackAnimationFrames => throwFrames;
-        float IOperatorAttackFrames.GetAttackAnimationSeconds(int frameIndex) => DefaultThrowFrameDuration;
-        int IOperatorAttackFrames.AttackImpactFrame => ReleaseFrameIndex;
         public const int IdleFrameCount = 8;
         public const int ThrowFrameCount = 12;
         public const int ReloadFrameCount = 12;

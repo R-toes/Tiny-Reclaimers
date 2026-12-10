@@ -205,12 +205,6 @@ namespace TrashTD.Operators
             return usesBonus;
         }
 
-        public override bool TryGetProjectileLook(OperatorData operatorData, out ProjectileLook look)
-        {
-            look = new ProjectileLook(ProjectileStyle.Pea, new Color(1f, 0.82f, 0.32f));
-            return true;
-        }
-
         private void FireLightning(EnemyBase target, bool isAir, int hitCountForShot, bool usesKillShotBonus)
         {
             Color projectileColor = isAir ? new Color(1f, 0.5f, 0.1f) : new Color(1f, 0.82f, 0.32f);

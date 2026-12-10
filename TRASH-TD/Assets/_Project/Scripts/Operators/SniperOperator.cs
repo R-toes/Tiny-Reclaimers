@@ -14,12 +14,6 @@ namespace TrashTD.Operators
     /// </summary>
     public class SniperOperator : OperatorBase
     {
-        public override bool TryGetProjectileLook(OperatorData operatorData, out ProjectileLook look)
-        {
-            look = new ProjectileLook(ProjectileStyle.Bullet, new Color(1f, 0.82f, 0.32f));
-            return true;
-        }
-
         public override void Attack(EnemyBase target)
         {
             if (target == null || !isDeployed) return;

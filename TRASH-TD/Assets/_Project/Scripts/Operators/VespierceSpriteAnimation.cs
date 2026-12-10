@@ -10,13 +10,8 @@ namespace TrashTD.Operators
     /// optional: without them he plays the side thrust (see <see cref="ResolveAttackView"/>).
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
-    public sealed class VespierceSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames, IOperatorAttackFrames
+    public sealed class VespierceSpriteAnimation : MonoBehaviour, IOperatorSpriteFrames
     {
-
-        // The attack the title-screen skirmish plays (UnitSpriteFrames.TryGetOperatorAttack)
-        Sprite[] IOperatorAttackFrames.AttackAnimationFrames => attackFrames;
-        float IOperatorAttackFrames.GetAttackAnimationSeconds(int frameIndex) => GetAttackFrameDuration(frameIndex);
-        int IOperatorAttackFrames.AttackImpactFrame => ImpactFrameIndex;
         public const int AttackFrameCount = 14;
         public const int ImpactFrameIndex = 8;
         public const float WindupSeconds = 0.45f;
