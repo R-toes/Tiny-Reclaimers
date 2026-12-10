@@ -9,9 +9,8 @@ namespace TrashTD.UI
 {
     /// <summary>
     /// Title-screen backdrop, built in code by MainMenuController. Slowly pans across each stage's map art,
-    /// cross-fading from stage to stage, while a squad of reclaimers fights the stages' enemies on a hazard-striped
-    /// floor (<see cref="TitleSkirmish"/>). Only uses art referenced by the stage assets in Resources/Stages and the
-    /// intel registry, so it works in builds. Unscaled time.
+    /// cross-fading from stage to stage. Only uses art referenced by the stage assets in Resources/Stages, so it
+    /// works in builds. Unscaled time.
     /// </summary>
     public class MainMenuBackdrop : MonoBehaviour
     {
@@ -23,9 +22,6 @@ namespace TrashTD.UI
         private const float SheetFrameDuration = 0.12f; // matches StageMapPreview
         private static readonly Color MapTint = new Color(0.40f, 0.46f, 0.42f, 1f);
         private static readonly Color ShadeColor = new Color(0.010f, 0.025f, 0.018f, 1f);
-
-        // The skirmish stays low so it never reaches the menu
-        private const float FloorHeight = 16f;
 
         private sealed class Slide
         {
@@ -44,8 +40,6 @@ namespace TrashTD.UI
         private readonly Slide[] slides = new Slide[2];
         private RectTransform rect;
         private RectTransform slidesRoot;
-        private RectTransform skirmishLayer;
-        private TitleSkirmish skirmish;
         private Text caption;
         private int currentSlide;
         private int stageCursor;
@@ -71,10 +65,6 @@ namespace TrashTD.UI
                 if (stage == null) continue;
                 if (stage.mapVisualSprite != null) stages.Add((stage, i + 1));
             }
-
-            // The skirmish takes its enemies from every stage's waves and its operators from Reclaimers' Intel
-            skirmish = skirmishLayer.gameObject.AddComponent<TitleSkirmish>();
-            skirmish.Initialize(stageList, FloorHeight);
 
             if (stages.Count > 0)
             {
@@ -103,7 +93,7 @@ namespace TrashTD.UI
             StretchFill(slidesRoot);
             for (int i = 0; i < slides.Length; i++) slides[i] = CreateSlide(i);
 
-            // Darken the art so the menu reads on top; heavier on the left (menu column) and bottom (skirmish)
+            // Darken the art so the menu reads on top; heavier on the left (menu column) and bottom
             Image shade = CreateImage("Shade", transform, new Color(ShadeColor.r, ShadeColor.g, ShadeColor.b, 0.55f));
             StretchFill(shade.rectTransform);
 
@@ -121,34 +111,6 @@ namespace TrashTD.UI
             bottomFade.rectTransform.pivot = new Vector2(0.5f, 0f);
             bottomFade.rectTransform.offsetMin = Vector2.zero;
             bottomFade.rectTransform.offsetMax = new Vector2(0f, 260f);
-
-            skirmishLayer = CreateRect("Skirmish", transform);
-            StretchFill(skirmishLayer);
-
-            // Hazard-striped floor the skirmish takes place on
-            Image floor = CreateImage("Floor", transform, new Color(1f, 1f, 1f, 0.85f));
-            Sprite stripe = LoadWholeTextureSprite("UI/decor/hazard_strip");
-            if (stripe != null)
-            {
-                floor.sprite = stripe;
-                floor.type = Image.Type.Tiled;
-            }
-            else
-            {
-                floor.color = new Color(0.95f, 0.75f, 0.15f, 0.85f);
-            }
-            floor.rectTransform.anchorMin = Vector2.zero;
-            floor.rectTransform.anchorMax = new Vector2(1f, 0f);
-            floor.rectTransform.pivot = new Vector2(0.5f, 0f);
-            floor.rectTransform.offsetMin = Vector2.zero;
-            floor.rectTransform.offsetMax = new Vector2(0f, FloorHeight);
-
-            Image floorEdge = CreateImage("FloorEdge", transform, new Color(0.01f, 0.015f, 0.012f, 1f));
-            floorEdge.rectTransform.anchorMin = new Vector2(0f, 0f);
-            floorEdge.rectTransform.anchorMax = new Vector2(1f, 0f);
-            floorEdge.rectTransform.pivot = new Vector2(0.5f, 0f);
-            floorEdge.rectTransform.offsetMin = new Vector2(0f, FloorHeight);
-            floorEdge.rectTransform.offsetMax = new Vector2(0f, FloorHeight + 3f);
         }
 
         private Slide CreateSlide(int index)

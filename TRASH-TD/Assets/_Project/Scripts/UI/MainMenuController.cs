@@ -78,11 +78,10 @@ namespace TrashTD.UI
         private const float TitleLogoDrop = 18f;                                      // the lettering sits a little below the emblem's centre, as in the artwork
         private const float TitleLogoTop = 150f;
         private const float MenuButtonWidth = 300f;
-        private const float MenuAreaTop = TitleLogoTop + TitleEmblemSize + 52f;        // first row starts just under the emblem
+        private const float MenuAreaTop = TitleLogoTop + TitleEmblemSize + 92f;        // first row starts a clear gap under the emblem
         private const float MenuPlayHeight = 54f;
         private const float MenuRowHeight = 44f;
-        private const float MenuRowGap = 8f;
-        private const float MenuHintTop = MenuAreaTop + MenuPlayHeight + 3f * (MenuRowGap + MenuRowHeight) + 12f;
+        private const float MenuRowGap = 18f;
 
         /// <summary>Row 0 = PLAY, 1 = INTEL, 2 = SETTINGS, 3 = EXIT, stacked in the horizontal centre under the logo.</summary>
         private static void PlaceMenuRow(RectTransform rect, int row)
@@ -195,7 +194,6 @@ namespace TrashTD.UI
         private RectTransform menuFeedStatus;
         private Image menuRecDot;
         private RectTransform titleBlock;
-        private Text menuHintText;
         private readonly List<MainMenuButtonView> mainMenuButtons = new List<MainMenuButtonView>();
         private RectTransform stageHeaderTitle;
         private RectTransform stageZoneTitle;

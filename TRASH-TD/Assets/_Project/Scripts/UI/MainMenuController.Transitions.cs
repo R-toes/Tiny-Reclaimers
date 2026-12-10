@@ -198,7 +198,6 @@ namespace TrashTD.UI
             RegisterEntrance(mainEntrance, intelUI != null ? intelUI.IntelButton : null, new Vector2(0f, -30f), 0.28f);
             RegisterEntrance(mainEntrance, audioSettingsUI != null ? audioSettingsUI.SettingsButton : null, new Vector2(0f, -30f), 0.34f);
             RegisterEntrance(mainEntrance, exitButton, new Vector2(0f, -30f), 0.40f);
-            RegisterEntrance(mainEntrance, menuHintText, Vector2.zero, 0.48f);
             RegisterEntrance(mainEntrance, mainVersion, new Vector2(0f, -20f), 0.30f);
             RegisterEntrance(mainEntrance, menuFeedStatus, new Vector2(0f, 20f), 0.30f);
 
@@ -212,7 +211,6 @@ namespace TrashTD.UI
             RegisterEntrance(menuRowsEntrance, intelUI != null ? intelUI.IntelButton : null, new Vector2(0f, -30f), 0.08f);
             RegisterEntrance(menuRowsEntrance, audioSettingsUI != null ? audioSettingsUI.SettingsButton : null, new Vector2(0f, -30f), 0.14f);
             RegisterEntrance(menuRowsEntrance, exitButton, new Vector2(0f, -30f), 0.20f);
-            RegisterEntrance(menuRowsEntrance, menuHintText, Vector2.zero, 0.28f);
 
             // Stage selector header (cards were registered in BuildStageButtons)
             RegisterEntrance(stageEntrance, stageSidePanel, new Vector2(-90f, 0f), 0.00f);

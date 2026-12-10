@@ -293,7 +293,7 @@ namespace TrashTD.UI
         // ─────────────────────────────────────────────────────
 
         /// <summary>
-        /// The start screen: a live stage-art backdrop with a squad of reclaimers fighting enemies (MainMenuBackdrop, TitleSkirmish) inside a camera
+        /// The start screen: a live stage-art backdrop (MainMenuBackdrop) inside a camera
         /// viewfinder, the wide Tiny Reclaimers logo centred on screen, and the terminal-style
         /// menu rows centred under it.
         /// </summary>
@@ -445,12 +445,6 @@ namespace TrashTD.UI
             }
             PlaceMenuRow(exitButton.GetComponent<RectTransform>(), 3);
             StyleMainMenuButton(exitButton, "EXIT", false);
-
-            // Hint sits centred under the last row
-            var hintAnchor = new Vector2(0.5f, 1f);
-            menuHintText = MakeText(panel, "MenuHint", "[ARROWS] SELECT    [ENTER] CONFIRM", 11, TextAnchor.MiddleCenter,
-                new Color(TerminalText.r, TerminalText.g, TerminalText.b, 0.7f));
-            Place(menuHintText.rectTransform, hintAnchor, hintAnchor, new Vector2(0f, -MenuHintTop), new Vector2(MenuButtonWidth, 20f));
         }
 
         /// <summary>
