@@ -19,7 +19,7 @@ namespace TrashTD.UI
         private const float BayWidth = 414f;
         private const float BayHeight = 626f;
         private const float BayRaise = 9f;          // the bay's centre sits this far above its card's
-        private const float DeckTop = 872f;
+        private const float DeckTop = 904f;      // the cards' bays end at about 854, so the stripe above the deck leaves some air
 
         private static readonly Color METAL = new Color(0.17f, 0.20f, 0.26f, 1f);
         private static readonly Color METAL_HI = new Color(0.30f, 0.35f, 0.43f, 1f);
@@ -223,7 +223,7 @@ namespace TrashTD.UI
                 Box(stage, "Bulb", centre - 26f, 86f, 52f, 6f, new Color(1f, 0.92f, 0.72f, 1f));
             }
 
-            Stripes(stage, left, 858f, width, 8f, new Color(0.55f, 0.55f, 0.55f, 1f));
+            Stripes(stage, left, DeckTop - 14f, width, 8f, new Color(0.55f, 0.55f, 0.55f, 1f));
         }
 
         private void BuildTitleSign(Transform stage)
@@ -343,13 +343,13 @@ namespace TrashTD.UI
 
             foreach (float x in new[] { 440f, 760f, 1320f })
             {
-                Box(deckRoot, "Groove", x, 4f, 4f, 192f, METAL_LO);
-                Box(deckRoot, "GrooveLight", x + 4f, 4f, 2f, 192f, METAL_HI);
+                Box(deckRoot, "Groove", x, 4f, 4f, 160f, METAL_LO);
+                Box(deckRoot, "GrooveLight", x + 4f, 4f, 2f, 160f, METAL_HI);
             }
             foreach (float x in new[] { 14f, 411f, 456f, 731f, 776f, 1291f, 1336f, 1891f })
             {
                 Screw(deckRoot, x, 14f);
-                Screw(deckRoot, x, 166f);
+                Screw(deckRoot, x, 136f);
             }
 
             BuildRerollControls(CreateDeckSection("RerollSection", out rerollSection));
@@ -368,56 +368,56 @@ namespace TrashTD.UI
 
         private void BuildRerollControls(Transform parent)
         {
-            Label(parent, "ChargesLabel", "REROLL CHARGES", 11, 50f, 24f, 240f, 14f, STAT_LABEL_COLOR, TextAnchor.MiddleLeft);
-            for (int i = 0; i < rerollLamps.Length; i++) rerollLamps[i] = CreateLamp(parent, 300f + i * 40f, 31f, 18f);
+            Label(parent, "ChargesLabel", "REROLL CHARGES", 11, 50f, 17f, 240f, 14f, STAT_LABEL_COLOR, TextAnchor.MiddleLeft);
+            for (int i = 0; i < rerollLamps.Length; i++) rerollLamps[i] = CreateLamp(parent, 300f + i * 40f, 24f, 14f);
 
-            rerollButton = CreateConsoleButton(parent, "RerollButton", "REROLL", 50f, 66f, 350f, 84f,
+            rerollButton = CreateConsoleButton(parent, "RerollButton", "REROLL", 50f, 56f, 350f, 64f,
                 new Color(0.93f, 0.60f, 0.13f, 1f), CARD_INK, 22, out rerollKey);
             rerollButton.onClick.AddListener(OnRerollClicked);
             AttachKeyFeedback(rerollButton, new Color(1f, 0.85f, 0.35f, 1f));
-            Label(parent, "RerollHint", "R", 10, 50f, 174f, 350f, 12f, STAT_LABEL_COLOR);
+            Label(parent, "RerollHint", "R", 10, 50f, 148f, 350f, 12f, STAT_LABEL_COLOR);
         }
 
         private void BuildTacticalControls(Transform parent)
         {
-            Label(parent, "TacticalLabel", "TACTICAL", 11, 480f, 30f, 246f, 14f, STAT_LABEL_COLOR);
+            Label(parent, "TacticalLabel", "TACTICAL", 11, 480f, 22f, 246f, 14f, STAT_LABEL_COLOR);
 
-            skipButton = CreateConsoleButton(parent, "SkipButton", "SKIP", 480f, 66f, 110f, 84f,
+            skipButton = CreateConsoleButton(parent, "SkipButton", "SKIP", 480f, 50f, 110f, 64f,
                 new Color(0.40f, 0.43f, 0.50f, 1f), STAT_VALUE_COLOR, 14, out _);
             skipButton.onClick.AddListener(OnSkipClicked);
             AttachKeyFeedback(skipButton, Color.white);
 
             // MAP minimizes the draft; it is there in dev mode and player mode alike
-            minimizeButton = CreateConsoleButton(parent, "MinimizeDraftButton", "MAP", 616f, 66f, 110f, 84f,
+            minimizeButton = CreateConsoleButton(parent, "MinimizeDraftButton", "MAP", 616f, 50f, 110f, 64f,
                 new Color(0.30f, 0.36f, 0.46f, 1f), STAT_VALUE_COLOR, 14, out minimizeKey);
             minimizeButton.onClick.AddListener(() => StartCoroutine(MinimizeAfterClick()));
             AttachKeyFeedback(minimizeButton, Color.white);
-            Label(parent, "MapHint", "M", 10, 616f, 174f, 110f, 12f, STAT_LABEL_COLOR);
+            Label(parent, "MapHint", "M", 10, 616f, 142f, 110f, 12f, STAT_LABEL_COLOR);
         }
 
         private void BuildSystemSwitches(Transform parent)
         {
-            Label(parent, "SystemLabel", "SYSTEM", 11, 800f, 30f, 480f, 14f, STAT_LABEL_COLOR);
-            oddsSwitch = CreateSwitch(parent, "DraftOddsToggle", "DRAFT ODDS", 806f, 70f, ToggleDraftOdds);
-            skipSwitch = CreateSwitch(parent, "SkipAnimationToggle", "SKIP ANIM", 1056f, 70f, ToggleSkipCardAnimation);
+            Label(parent, "SystemLabel", "SYSTEM", 11, 800f, 22f, 480f, 14f, STAT_LABEL_COLOR);
+            oddsSwitch = CreateSwitch(parent, "DraftOddsToggle", "DRAFT ODDS", 806f, 50f, ToggleDraftOdds);
+            skipSwitch = CreateSwitch(parent, "SkipAnimationToggle", "SKIP ANIM", 1056f, 50f, ToggleSkipCardAnimation);
             RefreshOddsVisibility();
             RefreshSkipAnimationToggle();
         }
 
         private void BuildAuthorizeButton(Transform parent)
         {
-            Stripes(parent, 1360f, 24f, 500f, 150f, Color.white);
-            Shape(parent, "Well", 1376f, 40f, 468f, 118f, CARD_INK);
-            confirmGlow = Box(parent, "ConfirmGlow", 1360f, -14f, 500f, 220f, Color.clear);
+            Stripes(parent, 1360f, 16f, 500f, 124f, Color.white);
+            Shape(parent, "Well", 1376f, 28f, 468f, 98f, CARD_INK);
+            confirmGlow = Box(parent, "ConfirmGlow", 1360f, -8f, 500f, 190f, Color.clear);
             confirmGlow.sprite = GetGlowSprite();
 
-            confirmButton = CreateConsoleButton(parent, "ConfirmButton", "AWAITING SELECTION", 1394f, 56f, 432f, 76f,
+            confirmButton = CreateConsoleButton(parent, "ConfirmButton", "AWAITING SELECTION", 1394f, 38f, 432f, 64f,
                 new Color(0.20f, 0.72f, 0.42f, 1f), CARD_INK, 26, out confirmKey);
             confirmButtonText = confirmKey.GetComponentInChildren<Text>();
             confirmButton.onClick.AddListener(OnConfirmClicked);
             confirmButton.interactable = false;
             AttachKeyFeedback(confirmButton, ACCENT_BRIGHT);
-            Label(parent, "ConfirmHint", "ENTER", 10, 1360f, 180f, 500f, 12f, STAT_LABEL_COLOR);
+            Label(parent, "ConfirmHint", "ENTER", 10, 1360f, 148f, 500f, 12f, STAT_LABEL_COLOR);
         }
 
         /// <summary>A push button: a dark well, the cap's side wall and its face (moved by <see cref="ConsoleKey"/>).</summary>
