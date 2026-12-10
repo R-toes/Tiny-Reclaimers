@@ -183,13 +183,17 @@ namespace TrashTD.UI
                 (BottomRightPanelHeightPx - yFromTop) * pxScale);
 
             // Start Wave button fills the hazard-striped screen
-            startWaveButton = CreateButton(panel.transform, "StartWaveButton", "START\nWAVE", new Vector2(152f, 100f), ButtonContainerType.Primary);
+            startWaveButton = CreateButton(panel.transform, "StartWaveButton", "START\nWAVE", new Vector2(152f, 100f), ButtonContainerType.Danger);
             startWaveButtonText = startWaveButton.GetComponentInChildren<Text>();
+            // Labels change length (DRAFTING... is the longest), so shrink to fit instead of being cut off.
+            startWaveButtonText.resizeTextForBestFit = true;
+            startWaveButtonText.resizeTextMinSize = 10;
+            startWaveButtonText.resizeTextMaxSize = 22;
             SetPosition(startWaveButton.GetComponent<RectTransform>(), PanelPx(108f, 82.5f), new Vector2(1f, 0f),
                 new Vector2(152f, 100f), new Vector2(0.5f, 0.5f));
-            ApplyButtonContainer(startWaveButton, ButtonContainerType.Primary);
+            ApplyButtonContainer(startWaveButton, ButtonContainerType.Danger);
             startWaveButton.onClick.AddListener(StartWave);
-            startWaveFeedback = AttachFeedback(startWaveButton, AccentColor, 1.06f, () => PlaySfx(clickClip, 1.1f));
+            startWaveFeedback = AttachFeedback(startWaveButton, LifeColor, 1.06f, () => PlaySfx(clickClip, 1.1f));
 
             squadCountText = CreateText(panel.transform, "SquadCountText", "SQUAD 0/8", 16, TextAnchor.MiddleCenter);
             SetPosition(squadCountText.GetComponent<RectTransform>(), PanelPx(47.5f, 81.5f), new Vector2(1f, 0f),

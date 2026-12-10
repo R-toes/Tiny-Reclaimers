@@ -55,8 +55,8 @@ namespace TrashTD.UI
                     phaseColorTarget = DraftColor;
                     startWaveButton.interactable = false;
                     if (startWaveButtonText != null) startWaveButtonText.text = "DRAFTING...";
-                    ApplyButtonContainer(startWaveButton, ButtonContainerType.Dark);
-                    startWaveFeedback.SetBaseColor(WaitingColor);
+                    ApplyButtonContainer(startWaveButton, ButtonContainerType.DangerPressed);
+                    startWaveFeedback.SetBaseColor(Color.white);
                     startWaveFeedback.glowAlways = false;
                     break;
 
@@ -65,7 +65,7 @@ namespace TrashTD.UI
                     phaseColorTarget = PrepColor;
                     startWaveButton.interactable = true;
                     if (startWaveButtonText != null) startWaveButtonText.text = "START\nWAVE";
-                    ApplyButtonContainer(startWaveButton, ButtonContainerType.Primary);
+                    ApplyButtonContainer(startWaveButton, ButtonContainerType.Danger);
                     startWaveFeedback.SetBaseColor(Color.white);
                     startWaveFeedback.glowAlways = true;
                     break;
@@ -75,8 +75,8 @@ namespace TrashTD.UI
                     phaseColorTarget = WaveColor;
                     startWaveButton.interactable = false;
                     if (startWaveButtonText != null) startWaveButtonText.text = "WAVE\nACTIVE";
-                    ApplyButtonContainer(startWaveButton, ButtonContainerType.Dark);
-                    startWaveFeedback.SetBaseColor(WaitingColor);
+                    ApplyButtonContainer(startWaveButton, ButtonContainerType.DangerPressed);
+                    startWaveFeedback.SetBaseColor(Color.white);
                     startWaveFeedback.glowAlways = false;
                     break;
             }
@@ -563,7 +563,7 @@ namespace TrashTD.UI
         {
             if (startWaveButton == null) return;
             startWaveButton.interactable = true;
-            ApplyButtonContainer(startWaveButton, active ? ButtonContainerType.Danger : ButtonContainerType.Primary);
+            ApplyButtonContainer(startWaveButton, active ? ButtonContainerType.DangerPressed : ButtonContainerType.Danger);
             if (startWaveButtonText != null)
                 startWaveButtonText.text = active ? "END\nWAVE" : "START\nWAVE";
         }

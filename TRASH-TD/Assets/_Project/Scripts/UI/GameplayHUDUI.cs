@@ -43,7 +43,8 @@ namespace TrashTD.UI
             IconDark,
             IconDanger,
             IconPrimary,
-            IconSecondary
+            IconSecondary,
+            DangerPressed
         }
 
         private static readonly Dictionary<ButtonContainerType, Sprite> ButtonContainerSprites = new Dictionary<ButtonContainerType, Sprite>();

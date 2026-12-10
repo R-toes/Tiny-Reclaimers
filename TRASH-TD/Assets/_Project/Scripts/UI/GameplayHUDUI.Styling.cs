@@ -56,6 +56,7 @@ namespace TrashTD.UI
                 ButtonContainerType.Secondary => "UI/buttons/btn_secondary_normal",
                 ButtonContainerType.Dark => "UI/buttons/btn_dark_normal",
                 ButtonContainerType.Danger => "UI/buttons/btn_danger_normal",
+                ButtonContainerType.DangerPressed => "UI/buttons/btn_danger_pressed",
                 ButtonContainerType.Warning => "UI/buttons/btn_warning_normal",
                 ButtonContainerType.IconDark => "UI/buttons/btn_icon_dark_normal",
                 ButtonContainerType.IconDanger => "UI/buttons/btn_icon_danger_normal",
