@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using static TrashTD.UI.MachineKit;
 using static TrashTD.UI.UiKit;
 
 namespace TrashTD.UI

@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using TrashTD.Audio;
+using static TrashTD.UI.MachineKit;
 using static TrashTD.UI.UiKit;
 
 namespace TrashTD.UI
@@ -29,36 +30,6 @@ namespace TrashTD.UI
         private const float MonitorHeight = 220f;
         private const float MonitorFloorY = 26f;
         private const float MonitorSpriteMax = 176f;
-
-        // The draft console's steel and lamps (CardDraftOverlayUI); computed, since other partial files' statics have no fixed order
-        private static Color Metal => new Color(0.17f, 0.20f, 0.26f, 1f);
-        private static Color MetalHi => new Color(0.30f, 0.35f, 0.43f, 1f);
-        private static Color MetalLo => new Color(0.07f, 0.085f, 0.115f, 1f);
-        private static Color Ink => new Color(0.035f, 0.035f, 0.05f, 1f);
-        private static Color SignFace => new Color(0.055f, 0.07f, 0.10f, 1f);
-        private static Color PlateValue => new Color(0.95f, 0.95f, 0.98f, 1f);
-        private static Color LampGreen => new Color(0.30f, 0.95f, 0.58f, 1f);
-        private static Color LampAmber => new Color(0.98f, 0.72f, 0.16f, 1f);
-        private static Color ScrewHead => new Color(0.50f, 0.58f, 0.68f, 1f);
-        private static Color KeyGrey => new Color(0.40f, 0.43f, 0.50f, 1f);
-        private static Color HazardYellow => new Color(0.98f, 0.80f, 0.18f, 1f);
-
-        /// <summary>An indicator light: a lens in a dark socket, with a halo and a shine while lit.</summary>
-        private sealed class ConsoleLamp
-        {
-            public Image Halo;
-            public Image Lens;
-            public Image Shine;
-
-            public void Set(Color color, bool lit)
-            {
-                Halo.enabled = lit;
-                Halo.color = new Color(color.r, color.g, color.b, 0.55f);
-                Shine.enabled = lit;
-                Shine.color = Color.Lerp(color, Color.white, 0.75f);
-                Lens.color = lit ? color : Color.Lerp(color, Color.black, 0.78f);
-            }
-        }
 
         private sealed class DossierBay
         {
@@ -195,88 +166,6 @@ namespace TrashTD.UI
             open.onClick.AddListener(() => OpenFromClick(index));
             AttachKeyFeedback(open, SfxId.UiConfirm).Clicked = null; // OpenFromClick plays the sound
             return bay;
-        }
-
-        // ── Console parts (as CardDraftOverlayUI.Console builds them) ──
-
-        private static Image ConsoleBox(Transform parent, string objectName, float x, float y, float width, float height, Color color)
-        {
-            Image image = CreateImage(parent, objectName, color);
-            image.raycastTarget = false;
-            PlaceTopLeft(image.rectTransform, x, y, width, height);
-            return image;
-        }
-
-        /// <summary>A box with stepped, cut-off corners.</summary>
-        private static Image ConsoleShape(Transform parent, string objectName, float x, float y, float width, float height, Color color)
-        {
-            Image image = ConsoleBox(parent, objectName, x, y, width, height, color);
-            image.sprite = SteppedPlateSprite();
-            image.type = Image.Type.Sliced;
-            return image;
-        }
-
-        /// <summary>A bevelled steel plate in a 3 px ink outline. Returns its face, for children placed from its corner.</summary>
-        private static Image SteelPlate(Transform parent, string objectName, float x, float y, float width, float height,
-            Color face, Color highlight, Color shadow)
-        {
-            Image edge = ConsoleShape(parent, objectName, x - 3f, y - 3f, width + 6f, height + 6f, Ink);
-            Image plate = ConsoleShape(edge.transform, "Face", 3f, 3f, width, height, face);
-            ConsoleBox(plate.transform, "Top", 8f, 0f, width - 16f, 3f, highlight);
-            ConsoleBox(plate.transform, "Left", 0f, 8f, 3f, height - 16f, highlight);
-            ConsoleBox(plate.transform, "Bottom", 8f, height - 3f, width - 16f, 3f, shadow);
-            ConsoleBox(plate.transform, "Right", width - 3f, 8f, 3f, height - 16f, shadow);
-            return plate;
-        }
-
-        private static void ConsoleScrew(Transform parent, float x, float y)
-        {
-            Image head = ConsoleBox(parent, "Screw", x, y, 15f, 15f, ScrewHead);
-            head.sprite = ScrewHeadSprite();
-            ConsoleBox(head.transform, "Slot", 0f, 0f, 15f, 15f, Ink).sprite = ScrewSlotSprite();
-        }
-
-        private static ConsoleLamp CreateConsoleLamp(Transform parent, float centreX, float centreY, float size)
-        {
-            var lamp = new ConsoleLamp();
-            lamp.Halo = ConsoleBox(parent, "Halo", centreX - size * 2f, centreY - size * 2f, size * 4f, size * 4f, Color.clear);
-            lamp.Halo.sprite = RadialGlowSprite();
-            float half = size * 0.5f;
-            ConsoleShape(parent, "Socket", centreX - half - 3f, centreY - half - 3f, size + 6f, size + 6f, Ink);
-            lamp.Lens = ConsoleBox(parent, "Lens", centreX - half, centreY - half, size, size, Color.black);
-            lamp.Shine = ConsoleBox(parent, "Shine", centreX - half + 3f, centreY - half + 2f, size * 0.3f, size * 0.22f, Color.white);
-            return lamp;
-        }
-
-        private static Text PlateText(Transform parent, string content, int size, float x, float y, float width, float height,
-            Color color, TextAnchor anchor)
-        {
-            Text text = CreateText(parent, content, size, anchor, color);
-            text.raycastTarget = false;
-            PlaceTopLeft(text.rectTransform, x, y, width, height);
-            return text;
-        }
-
-        /// <summary>A push button: a dark well, the cap's side wall and its face, which <see cref="ConsoleKey"/> sinks when pressed.</summary>
-        private static Button CreateConsoleKey(Transform parent, string objectName, string caption, float x, float y,
-            float width, float height, Color color, Color ink, int fontSize)
-        {
-            Image well = ConsoleShape(parent, objectName, x - 8f, y - 8f, width + 16f, height + 22f, Ink);
-            well.raycastTarget = true;
-            Button button = well.gameObject.AddComponent<Button>();
-            button.transition = Selectable.Transition.None;
-            button.navigation = new Navigation { mode = Navigation.Mode.None };
-
-            RectTransform cap = CreateRect(well.transform, "Cap");
-            PlaceTopLeft(cap, 8f, 8f, width, height);
-            Image side = ConsoleShape(cap, "Side", 0f, 10f, width, height, color);
-            Image face = ConsoleShape(cap, "Face", 0f, 0f, width, height, color);
-            Image topLight = ConsoleBox(face.transform, "TopLight", 10f, 4f, width - 20f, 4f, color);
-            ConsoleBox(face.transform, "BottomShade", 10f, height - 8f, width - 20f, 4f, new Color(0f, 0f, 0f, 0.2f));
-            Text label = PlateText(face.transform, caption, fontSize, 10f, 8f, width - 20f, height - 16f, ink, TextAnchor.MiddleCenter);
-
-            well.gameObject.AddComponent<ConsoleKey>().Bind(button, face.rectTransform, face, side, topLight, label, color, ink);
-            return button;
         }
 
         /// <summary>Hover glow and sounds only: the cap does the moving, so the well neither grows nor darkens.</summary>

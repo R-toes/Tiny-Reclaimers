@@ -162,7 +162,7 @@ namespace TrashTD.Audio
             panel.SetActive(true);
             showTime = 0f;
             panelGroup.alpha = 0f;
-            card.localScale = Vector3.one * 0.94f;
+            PopRoot.localScale = Vector3.one * 0.94f;
         }
 
         private void Hide()

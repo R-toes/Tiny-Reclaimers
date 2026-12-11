@@ -6,9 +6,8 @@ namespace TrashTD.UI
 {
     // The inspection screens' shapes, drawn in code once and cached (white, tinted by the Image): angled tabs and cut-corner
     // panels (polygons), the holo pad's rings, a soft glow, the perspective floor grid, scanlines, ruler ticks, containment
-    // bars, a hollow frame, the scan beam, a small document icon, the picker console's plates, screws, monitor lines and
-    // hazard stripes, and the monitor housing's steel grain and grime. Sizes match where they are shown, so the pixel-art
-    // look holds; the floor and the glows are smooth (bilinear) because they stretch.
+    // bars, a hollow frame, the scan beam, and a small document icon (the console hardware is in MachineKit). Sizes match where
+    // they are shown, so the pixel-art look holds; the floor and the glows are smooth (bilinear) because they stretch.
     public partial class ReclaimersIntelUI
     {
         private static readonly Dictionary<string, Sprite> inspectionArt = new Dictionary<string, Sprite>();
@@ -176,60 +175,6 @@ namespace TrashTD.UI
 
         /// <summary>A beam brightest in the middle (the scan line).</summary>
         private static Sprite BeamSprite() => ArtSprite("beam", 64, 2, (x, y) => 1f - Mathf.Abs((x + 0.5f) / 32f - 1f), true);
-
-        // ── Console hardware (the dossier picker, drawn like CardDraftOverlayUI's console) ──
-
-        /// <summary>A 9-sliced box whose corners are cut in two 4 px steps (the draft console's plate shape).</summary>
-        private static Sprite SteppedPlateSprite()
-        {
-            int[] cuts = { 2, 1 };
-            return ArtSprite("steppedPlate", 24, 24, (x, y) =>
-            {
-                int column = Mathf.Min(x, 23 - x) / 4, row = Mathf.Min(y, 23 - y) / 4;
-                return row < cuts.Length && column < cuts[row] ? 0f : 1f;
-            }, false, new Vector4(8f, 8f, 8f, 8f));
-        }
-
-        /// <summary>A 5 px screw head with its corners off; <see cref="ScrewSlotSprite"/> is drawn over it.</summary>
-        private static Sprite ScrewHeadSprite() => ArtSprite("screwHead", 5, 5, (x, y) => (x == 0 || x == 4) && (y == 0 || y == 4) ? 0f : 1f);
-
-        /// <summary>The screw's slot, a short diagonal.</summary>
-        private static Sprite ScrewSlotSprite() => ArtSprite("screwSlot", 5, 5, (x, y) => x == 4 - y && x > 0 && x < 4 ? 1f : 0f);
-
-        /// <summary>One line every 4 px (the console monitors' scanlines).</summary>
-        private static Sprite ScreenLineSprite() => ArtSprite("screenLines", 4, 4, (x, y) => y == 0 ? 1f : 0f, repeat: true);
-
-        /// <summary>Diagonal hazard stripes in 4 px steps, tiling every 32 px (yellow over an ink box behind).</summary>
-        private static Sprite HazardStripeSprite() => ArtSprite("hazardStripes", 32, 32,
-            (x, y) => (x / 4 + 7 - y / 4) % 8 < 4 ? 1f : 0f, repeat: true);
-
-        /// <summary>Brushed steel: faint horizontal streaks of uneven length and a few specks, tiled (tinted dark).</summary>
-        private static Sprite SteelGrainSprite() => ArtSprite("steelGrain", 128, 128, (x, y) =>
-        {
-            float streak = GrainHash(y, x / 37 + (y % 3) * 11);
-            float speck = GrainHash(x * 7 + 3, y * 13 + 5) > 0.985f ? 0.8f : 0f;
-            return Mathf.Max(streak * streak * 0.6f, speck);
-        }, repeat: true);
-
-        /// <summary>Clear in the middle, darkening towards the edges (grime on the monitor's steel; stretched, so smooth).</summary>
-        private static Sprite EdgeShadeSprite() => ArtSprite("edgeShade", 64, 64, (x, y) =>
-        {
-            float dx = Mathf.Abs((x + 0.5f) / 32f - 1f), dy = Mathf.Abs((y + 0.5f) / 32f - 1f);
-            return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.6f, 1f, Mathf.Max(dx, dy)));
-        }, true);
-
-        /// <summary>A repeatable 0..1 value for a pair of integers.</summary>
-        private static float GrainHash(int a, int b)
-        {
-            unchecked
-            {
-                uint h = (uint)(a * 73856093) ^ (uint)(b * 19349663);
-                h ^= h >> 13;
-                h *= 0x5bd1e995;
-                h ^= h >> 15;
-                return (h & 0xFFFF) / 65535f;
-            }
-        }
 
         /// <summary>A small document with a folded corner and two lines of text, as pixel art.</summary>
         private static Sprite DocumentIconSprite()

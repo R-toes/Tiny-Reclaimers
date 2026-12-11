@@ -134,6 +134,7 @@ namespace TrashTD.Audio
                 ResolveReferences(panel, out _);
             }
             Wire();
+            BuildMachineHousing(); // AudioSettingsUI.Machine: the steel housing round the card
 
             RefreshGraphicsControls();
             RefreshControls();

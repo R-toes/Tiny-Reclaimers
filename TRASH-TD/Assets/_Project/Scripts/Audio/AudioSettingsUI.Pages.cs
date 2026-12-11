@@ -241,7 +241,7 @@ namespace TrashTD.Audio
             float k = Mathf.Clamp01(showTime / ShowDuration);
             float eased = 1f - (1f - k) * (1f - k) * (1f - k);
             panelGroup.alpha = eased;
-            card.localScale = Vector3.one * Mathf.Lerp(0.94f, 1f, eased);
+            PopRoot.localScale = Vector3.one * Mathf.Lerp(0.94f, 1f, eased);
         }
     }
 }
