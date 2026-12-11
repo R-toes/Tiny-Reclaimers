@@ -23,6 +23,10 @@ namespace TrashTD.UI
 
         private const float LorePictureMaxWidth = DetailWidth - LoreImageMargin * 2f;
         private const float LorePictureMaxHeight = 380f;
+        // A site's text is a sentence or two, so its stage may take every pixel of height the card has left above that
+        private const float LoreSiteMinBodyHeight = 120f;
+        private const float LoreSitePictureMaxHeight =
+            GalleryHeight - 32f - LoreSiteMinBodyHeight - LoreHeadingHeight - LoreHeadingGap - LoreImageMargin * 2f - LoreImageTop;
         private const float LoreMinFrameWidth = 320f;
         private const float LoreHeadingGap = 20f;
 
@@ -54,9 +58,11 @@ namespace TrashTD.UI
                 return LoreImageTop;
             }
 
-            // Whole-number scales when the picture is at least twice as small as the space (pixel art stays crisp)
-            float scale = Mathf.Min(LorePictureMaxWidth / pixels.x, LorePictureMaxHeight / pixels.y);
-            if (scale >= 2f) scale = Mathf.Floor(scale);
+            // A site's stage fills all the space its aspect ratio allows (the full width, or the full height left above a short
+            // text). Other pictures keep whole-number scales when they are at least twice as small (pixel art stays crisp).
+            float maxHeight = stagePicture != null ? LoreSitePictureMaxHeight : LorePictureMaxHeight;
+            float scale = Mathf.Min(LorePictureMaxWidth / pixels.x, maxHeight / pixels.y);
+            if (stagePicture == null && scale >= 2f) scale = Mathf.Floor(scale);
             Vector2 size = new Vector2(Mathf.Round(pixels.x * scale), Mathf.Round(pixels.y * scale));
             float frameWidth = Mathf.Max(LoreMinFrameWidth, size.x + LoreImageMargin * 2f);
             float frameHeight = size.y + LoreImageMargin * 2f;

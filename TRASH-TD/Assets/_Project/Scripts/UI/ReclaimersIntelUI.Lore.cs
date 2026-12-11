@@ -28,6 +28,7 @@ namespace TrashTD.UI
         private const int LoreBodyFontSize = 15;
         private const int LoreRedactionBars = 11;
         private const float LoreRedactionBarStep = 30f;
+        private const float LoreHeadingHeight = 112f;   // file id, title and tag line, from the heading's top to the text
         private static readonly Color LoreLockedImageTint = new Color(0.16f, 0.13f, 0.09f, 1f);
         private static readonly Color LoreStampColor = new Color(0.95f, 0.33f, 0.30f, 0.9f);
         private static readonly Color LoreRedactionColor = new Color(0.30f, 0.22f, 0.08f, 0.9f);
@@ -221,7 +222,7 @@ namespace TrashTD.UI
             PlaceTopLeft(loreFileText.rectTransform, DetailX, top, width, 20f);
             PlaceTopLeft(loreTitleText.rectTransform, DetailX, top + 24f, width, 40f);
             PlaceTopLeft(loreTagText.rectTransform, DetailX, top + 70f, width, 20f);
-            float bodyTop = top + (hasTag ? 112f : 86f);
+            float bodyTop = top + (hasTag ? LoreHeadingHeight : LoreHeadingHeight - 26f);
             PlaceTopLeft(loreRule.rectTransform, DetailX, bodyTop - 14f, width, 2f);
 
             float bodyHeight = Mathf.Max(80f, GalleryHeight - bodyTop - 32f);
@@ -317,11 +318,14 @@ namespace TrashTD.UI
 
                 Text id = CreateText(rect, "FILE " + item.File.FileId, 9, TextAnchor.MiddleLeft, new Color(AmberColor.r, AmberColor.g, AmberColor.b, 0.75f));
                 PlaceTopLeft(id.rectTransform, 20f, 12f, 260f, 18f);
-                string status = item.Locked ? "CLASSIFIED" : LoreCatalog.GetCategoryLabel(item.File.Category);
-                Text tag = CreateText(rect, status, 9, TextAnchor.MiddleRight, item.Locked ? LoreStampColor : HintColor);
-                tag.rectTransform.anchorMin = tag.rectTransform.anchorMax = tag.rectTransform.pivot = new Vector2(1f, 1f);
-                tag.rectTransform.anchoredPosition = new Vector2(-16f, -12f);
-                tag.rectTransform.sizeDelta = new Vector2(220f, 18f);
+                // The tab already names the category, so a row only flags a locked file
+                if (item.Locked)
+                {
+                    Text tag = CreateText(rect, "CLASSIFIED", 9, TextAnchor.MiddleRight, LoreStampColor);
+                    tag.rectTransform.anchorMin = tag.rectTransform.anchorMax = tag.rectTransform.pivot = new Vector2(1f, 1f);
+                    tag.rectTransform.anchoredPosition = new Vector2(-16f, -12f);
+                    tag.rectTransform.sizeDelta = new Vector2(220f, 18f);
+                }
 
                 string titleText = item.File.Title.ToUpperInvariant();
                 Text title = CreateText(rect, item.Locked ? Scramble(titleText) : titleText, 13, TextAnchor.MiddleLeft, item.Locked ? HintColor : LoreBright);
@@ -351,7 +355,6 @@ namespace TrashTD.UI
 
             LoreItem item = loreFiltered[index];
             LoreFile file = item.File;
-            string category = LoreCatalog.GetCategoryLabel(file.Category);
             scrambled.RemoveAll(entry => entry.text == loreTitleText);
 
             float top = ShowLorePicture(file, item.Locked);
@@ -360,7 +363,7 @@ namespace TrashTD.UI
 
             if (item.Locked)
             {
-                loreFileText.text = "FILE " + file.FileId + "    // " + category + "    // CLASSIFIED";
+                loreFileText.text = "FILE " + file.FileId + "    // CLASSIFIED";
                 string template = file.Title.ToUpperInvariant();
                 loreTitleText.text = Scramble(template);
                 scrambled.Add((loreTitleText, template));
@@ -370,7 +373,7 @@ namespace TrashTD.UI
                 return;
             }
 
-            loreFileText.text = "FILE " + file.FileId + "    // " + category;
+            loreFileText.text = "FILE " + file.FileId; // the open tab names the category
             loreTitleText.text = file.Title.ToUpperInvariant();
             loreTitleText.color = LoreBright;
             loreRedaction.gameObject.SetActive(false);
