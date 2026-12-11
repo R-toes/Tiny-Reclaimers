@@ -39,27 +39,6 @@ namespace TrashTD.UI
             return button;
         }
 
-        private static void SetToggleVisual(Button button, bool selected, Color accent, Color idle)
-        {
-            if (button == null) return;
-            MenuButtonFeedback feedback = button.GetComponent<MenuButtonFeedback>();
-            Color fill = selected ? accent : idle;
-            if (feedback != null)
-            {
-                feedback.SetBaseColor(fill);
-                feedback.glowAlways = selected;
-            }
-            else
-            {
-                button.GetComponent<Image>().color = fill;
-            }
-
-            foreach (Text label in button.GetComponentsInChildren<Text>())
-                label.color = selected ? SelectedLabel : LabelColor;
-            foreach (Image image in button.GetComponentsInChildren<Image>())
-                if (image.gameObject != button.gameObject && image.name == "Star") image.color = selected ? SelectedLabel : AmberColor;
-        }
-
         private static MenuButtonFeedback AttachFeedback(Button button, SfxId clickSound, Color glow)
         {
             button.transition = Selectable.Transition.None;

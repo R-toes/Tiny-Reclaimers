@@ -41,7 +41,6 @@ namespace TrashTD.UI
         private static readonly Color LabelColor = new Color(0.45f, 0.78f, 0.56f, 1f);
         private static readonly Color HintColor = new Color(0.45f, 0.78f, 0.56f, 0.7f);
         private static readonly Color BodyColor = new Color(0.78f, 0.92f, 0.82f, 1f);
-        private static readonly Color SelectedLabel = new Color(0.02f, 0.10f, 0.05f, 1f);
 
         // Enemy dossier accent: hazard red / amber
         private static readonly Color HostileColor = new Color(0.95f, 0.33f, 0.36f, 1f);
@@ -52,7 +51,6 @@ namespace TrashTD.UI
 
         // Lore dossier accent: archive amber
         private static readonly Color LoreBright = new Color(1f, 0.86f, 0.52f, 1f);
-        private static readonly Color LoreButton = new Color(0.10f, 0.07f, 0.02f, 1f);
         private static readonly Color LorePanel = new Color(0.060f, 0.043f, 0.014f, 1f);
         private static readonly Color LoreStage = new Color(0.028f, 0.020f, 0.008f, 1f);
 
@@ -75,12 +73,12 @@ namespace TrashTD.UI
         private const float OptionHeight = 452f;
         private const float GalleryWidth = 1760f;
         private const float GalleryHeight = 980f;
-        // The lore card's list and document columns
-        private const float ListX = 32f;
-        private const float ListWidth = 640f;
-        private const float GridTop = 168f;
-        private const float DetailX = 720f;
-        private const float DetailWidth = GalleryWidth - DetailX - 32f;   // 1008
+        // The lore card's file list (inside its FILE INDEX rail) and document column (inside its reading bay)
+        private const float ListX = 46f;
+        private const float ListWidth = 632f;
+        private const float GridTop = 180f;
+        private const float DetailX = 756f;
+        private const float DetailWidth = GalleryWidth - DetailX - 64f;   // 940
         private const float ShowDuration = 0.18f;
 
         // Locked enemy files
@@ -272,6 +270,7 @@ namespace TrashTD.UI
             AnimateInspection(dt);
             AnimateScrambledNames(dt);
             AnimateLorePicture(dt);
+            AnimateLoreFrame(dt);
             HandleKeyboard();
         }
 

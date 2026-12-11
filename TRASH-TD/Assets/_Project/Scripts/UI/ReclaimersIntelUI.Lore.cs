@@ -9,9 +9,10 @@ using static TrashTD.UI.UiKit;
 
 namespace TrashTD.UI
 {
-    // The Lore dossier: its own card with tabs and a list of files on the left and the open file on the right (a picture in a
-    // frame sized to it, see ReclaimersIntelUI.LorePicture, then the title and tag, and the text). Files come from LoreCatalog;
-    // a locked file shows a scrambled title, a darkened picture, redacted text and what opens it.
+    // The Lore dossier: its own card (framed like the inspection screen, in amber: ReclaimersIntelUI.LoreFrame) with the category
+    // tabs and a list of files in the FILE INDEX rail on the left and the open file in the reading bay on the right (a picture
+    // in a frame sized to it, see ReclaimersIntelUI.LorePicture, then the title and tag, and the text). Files come from
+    // LoreCatalog; a locked file shows a scrambled title, a darkened picture, redacted text and what opens it.
     public partial class ReclaimersIntelUI
     {
         private sealed class LoreItem
@@ -24,7 +25,7 @@ namespace TrashTD.UI
         private const float LoreRowGap = 8f;
         private const float LoreListPadding = 12f;
         private const float LoreSubtopicIndent = 36f;   // how far a subtopic's row sits in from its main topic's
-        private const float LoreImageTop = 84f;
+        private const float LoreImageTop = BodyTop + 44f;  // under the reading bay's top labels
         private const float LoreImageMargin = 16f;
         private const int LoreBodyFontSize = 15;
         private const int LoreRedactionBars = 11;
@@ -89,6 +90,7 @@ namespace TrashTD.UI
                 if (!item.Locked) open++;
             }
             loreCount.text = open + " / " + loreItems.Count + " FILES DECLASSIFIED";
+            loreStatusText.text = "ARCHIVE STATUS: " + open + " / " + loreItems.Count + " FILES DECLASSIFIED";
         }
 
         // ─────────────────────────────────────────────────────
@@ -97,37 +99,28 @@ namespace TrashTD.UI
 
         private void BuildLoreCard()
         {
-            loreCard = CreateCard("IntelLoreCard", GalleryWidth, GalleryHeight, "RECLAIMERS' INTEL // LORE", out Text title, out Image headerLine);
-            title.color = LoreBright;
-            headerLine.color = new Color(AmberColor.r, AmberColor.g, AmberColor.b, 0.55f);
+            loreCard = CreateCard("IntelLoreCard", GalleryWidth, GalleryHeight, string.Empty, out Text title, out Image headerLine);
+            BuildLoreFrame(title, headerLine); // ReclaimersIntelUI.LoreFrame: command bar, FILE INDEX rail, reading bay
 
-            Button closeButton = CreateHeaderButton(loreCard, "CloseButton", "CLOSE", GalleryWidth - Padding - 140f, 140f);
-            closeButton.onClick.AddListener(Close);
-            Button backButton = CreateHeaderButton(loreCard, "BackButton", "< BACK", GalleryWidth - Padding - 140f - 16f - 160f, 160f);
-            backButton.onClick.AddListener(ShowChoice);
-
-            // ── Left: tabs + file list ──
+            // ── Left, in the rail: count, category tabs, file list ──
+            loreListCount = CreateText(loreCard, string.Empty, 9, TextAnchor.MiddleLeft, LoreHint);
+            PlaceTopLeft(loreListCount.rectTransform, ListX + 120f, BodyTop + 14f, 300f, 24f);
             loreTabRow = CreateRect(loreCard, "TabRow");
-            PlaceTopLeft(loreTabRow, ListX, 84f, ListWidth, 40f);
+            PlaceTopLeft(loreTabRow, ListX, LoreTabTop, ListWidth, LoreTabHeight);
             BuildLoreTabs();
 
-            loreListCount = CreateText(loreCard, string.Empty, 10, TextAnchor.MiddleLeft, HintColor);
-            PlaceTopLeft(loreListCount.rectTransform, ListX, 136f, ListWidth, 20f);
-
-            loreListScroll = CreateVerticalScroll(loreCard, "FileListScroll", ListX, GridTop, ListWidth, GalleryHeight - GridTop - 32f,
-                new Color(0f, 0f, 0f, 0.18f), out loreListContent);
+            loreListScroll = CreateVerticalScroll(loreCard, "FileListScroll", ListX - 6f, GridTop, ListWidth + 12f,
+                BodyTop + BodyHeight - 14f - GridTop, new Color(0f, 0f, 0f, 0f), out loreListContent);
             var list = loreListContent.gameObject.AddComponent<VerticalLayoutGroup>();
-            list.padding = new RectOffset((int)LoreListPadding, (int)LoreListPadding + 8, (int)LoreListPadding, (int)LoreListPadding);
+            list.padding = new RectOffset(6, 18, 4, (int)LoreListPadding);
             list.spacing = LoreRowGap;
             list.childControlWidth = true;
             list.childControlHeight = false;
             list.childForceExpandWidth = true;
             list.childForceExpandHeight = false;
 
-            Image divider = CreateImage(loreCard, "Divider", new Color(AmberColor.r, AmberColor.g, AmberColor.b, 0.3f));
-            PlaceTopLeft(divider.rectTransform, DetailX - 24f, 84f, 2f, GalleryHeight - 116f);
-
             BuildLoreDocument();
+            BuildLoreFrameOverlay(); // status bar and scanlines, over everything
             loreCard.gameObject.SetActive(false);
         }
 
@@ -137,7 +130,7 @@ namespace TrashTD.UI
             foreach (LoreCategory category in LoreTabOrder) labels.Add(LoreCatalog.GetCategoryLabel(category));
 
             const int fontSize = 9;
-            const float tabGap = 6f;
+            const float tabGap = 4f;
             float textWidth = 0f;
             foreach (string label in labels) textWidth += label.Length * fontSize;
             float padding = Mathf.Max(8f, (ListWidth - textWidth - tabGap * (labels.Count - 1)) / (labels.Count * 2f));
@@ -146,9 +139,10 @@ namespace TrashTD.UI
             for (int i = 0; i < labels.Count; i++)
             {
                 float width = labels[i].Length * fontSize + padding * 2f;
-                Button tab = CreateButtonObject(loreTabRow, "Tab_" + labels[i], LoreButton);
-                PlaceTopLeft(tab.GetComponent<RectTransform>(), x, 0f, width, 40f);
-                Text text = CreateText(tab.transform, labels[i], fontSize, TextAnchor.MiddleCenter, LabelColor);
+                Button tab = CreateButtonObject(loreTabRow, "Tab_" + labels[i], ArchiveIdle);
+                tab.GetComponent<Image>().sprite = SlantSprite(Mathf.RoundToInt(width), (int)LoreTabHeight, 8);
+                PlaceTopLeft(tab.GetComponent<RectTransform>(), x, 0f, width, LoreTabHeight);
+                Text text = CreateText(tab.transform, labels[i], fontSize, TextAnchor.MiddleCenter, LoreHint);
                 SetStretch(text.rectTransform);
                 int captured = i;
                 tab.onClick.AddListener(() => SetLoreFilter(captured));
@@ -184,7 +178,7 @@ namespace TrashTD.UI
             stampOutline.effectDistance = new Vector2(3f, -3f);
 
             // ── Heading (placed under the picture per file: LayoutLoreDocument) ──
-            loreFileText = CreateText(loreCard, string.Empty, 10, TextAnchor.MiddleLeft, HintColor);
+            loreFileText = CreateText(loreCard, string.Empty, 10, TextAnchor.MiddleLeft, LoreHint);
             loreBadges = BuildClassBadges(loreCard, DetailX + width, 0f); // a site's R-Ø7 classification
             loreTitleText = CreateText(loreCard, string.Empty, 28, TextAnchor.MiddleLeft, LoreBright);
             loreTitleText.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -237,7 +231,7 @@ namespace TrashTD.UI
             float bodyTop = top + (hasTag ? LoreHeadingHeight : LoreHeadingHeight - 26f);
             PlaceTopLeft(loreRule.rectTransform, DetailX, bodyTop - 14f, width, 2f);
 
-            float bodyHeight = Mathf.Max(80f, GalleryHeight - bodyTop - 32f);
+            float bodyHeight = Mathf.Max(80f, LoreBottom - bodyTop);
             PlaceTopLeft((RectTransform)loreBodyScroll.transform, DetailX, bodyTop, width, bodyHeight);
             PlaceTopLeft(loreRedaction, DetailX, bodyTop, width, bodyHeight);
         }
@@ -298,8 +292,8 @@ namespace TrashTD.UI
                 if (item.File.Category == LoreTabOrder[loreFilterIndex]) loreFiltered.Add(item);
             }
 
-            for (int i = 0; i < loreTabButtons.Count; i++) SetToggleVisual(loreTabButtons[i], i == loreFilterIndex, AmberColor, LoreButton);
-            loreListCount.text = loreFiltered.Count + (loreFiltered.Count == 1 ? " FILE" : " FILES") + "    [ARROWS] BROWSE";
+            for (int i = 0; i < loreTabButtons.Count; i++) ShowLoreTab(loreTabButtons[i], i == loreFilterIndex);
+            loreListCount.text = loreFiltered.Count + (loreFiltered.Count == 1 ? " FILE" : " FILES");
 
             BuildLoreRows();
             loreListScroll.verticalNormalizedPosition = 1f;
@@ -328,15 +322,13 @@ namespace TrashTD.UI
                 float indent = file.Depth * LoreSubtopicIndent;
                 if (file.Depth > 0) AddSubtopicConnector(slot, file, indent);
 
-                Button row = CreateButtonObject(slot, "File_" + file.FileId, LorePanel);
+                Button row = CreateButtonObject(slot, "File_" + file.FileId, ArchivePanel);
                 RectTransform rect = row.GetComponent<RectTransform>();
                 rect.anchorMin = Vector2.zero;
                 rect.anchorMax = Vector2.one;
                 rect.offsetMin = new Vector2(indent, 0f);
                 rect.offsetMax = Vector2.zero;
-                Outline outline = row.gameObject.AddComponent<Outline>();
-                outline.effectColor = new Color(AmberColor.r, AmberColor.g, AmberColor.b, 0.25f);
-                outline.effectDistance = new Vector2(2f, -2f);
+                CreateFrame(rect, Faded(AmberColor, 0.2f)).name = "Border";
 
                 Image bar = CreateImage(rect, "AccentBar", new Color(AmberColor.r, AmberColor.g, AmberColor.b, item.Locked ? 0.25f : 0.8f));
                 PlaceTopLeft(bar.rectTransform, 0f, 0f, file.Depth > 0 ? 2f : 4f, LoreRowHeight);
@@ -347,14 +339,14 @@ namespace TrashTD.UI
                 string flag = item.Locked ? "CLASSIFIED" : file.Children.Count > 0 ? file.Children.Count + (file.Children.Count == 1 ? " SUBFILE" : " SUBFILES") : null;
                 if (flag != null)
                 {
-                    Text tag = CreateText(rect, flag, 9, TextAnchor.MiddleRight, item.Locked ? LoreStampColor : HintColor);
+                    Text tag = CreateText(rect, flag, 9, TextAnchor.MiddleRight, item.Locked ? LoreStampColor : LoreHint);
                     tag.rectTransform.anchorMin = tag.rectTransform.anchorMax = tag.rectTransform.pivot = new Vector2(1f, 1f);
                     tag.rectTransform.anchoredPosition = new Vector2(-16f, -12f);
                     tag.rectTransform.sizeDelta = new Vector2(220f, 18f);
                 }
 
                 string titleText = file.Title.ToUpperInvariant();
-                Text title = CreateText(rect, item.Locked ? Scramble(titleText) : titleText, file.Depth > 0 ? 12 : 13, TextAnchor.MiddleLeft, item.Locked ? HintColor : LoreBright);
+                Text title = CreateText(rect, item.Locked ? Scramble(titleText) : titleText, file.Depth > 0 ? 12 : 13, TextAnchor.MiddleLeft, item.Locked ? LoreHint : LoreBright);
                 if (item.Locked) scrambled.Add((title, titleText));
                 title.horizontalOverflow = HorizontalWrapMode.Wrap;
                 title.verticalOverflow = VerticalWrapMode.Truncate;
@@ -367,7 +359,6 @@ namespace TrashTD.UI
                 int captured = i;
                 row.onClick.AddListener(() => SelectLore(captured));
                 MenuButtonFeedback feedback = AttachFeedback(row, SfxId.UiClick, LoreBright);
-                feedback.glowOutline = outline;
                 feedback.hoverScale = 1.02f;
                 loreRowButtons.Add(row);
             }
@@ -397,7 +388,7 @@ namespace TrashTD.UI
         {
             if (index < 0 || index >= loreFiltered.Count) return;
             loreSelected = index;
-            for (int i = 0; i < loreRowButtons.Count; i++) SetGlow(loreRowButtons[i], i == index);
+            HighlightLoreRow(index);
 
             LoreItem item = loreFiltered[index];
             LoreFile file = item.File;
@@ -407,6 +398,7 @@ namespace TrashTD.UI
             loreTagText.text = item.Locked ? string.Empty : file.Tag.ToUpperInvariant();
             ShowClassBadges(loreBadges, file.Classification, item.Locked, file.Classification != null);
             LayoutLoreDocument(top, item.Locked || !string.IsNullOrEmpty(loreTagText.text));
+            ShowLoreBay(item);
 
             if (item.Locked)
             {
@@ -414,7 +406,7 @@ namespace TrashTD.UI
                 string template = file.Title.ToUpperInvariant();
                 loreTitleText.text = Scramble(template);
                 scrambled.Add((loreTitleText, template));
-                loreTitleText.color = HintColor;
+                loreTitleText.color = LoreHint;
                 loreBodyScroll.gameObject.SetActive(false);
                 ClearLoreGuide();
                 ShowRedaction(file);
@@ -434,7 +426,7 @@ namespace TrashTD.UI
         }
 
         private void SetLoreBody(string body) =>
-            SetParagraphs(loreBodyParagraphs, loreBodyLines, body, LoreBodyFontSize, BodyColor, LoreLineSpacing);
+            SetParagraphs(loreBodyParagraphs, loreBodyLines, body, LoreBodyFontSize, LoreInk, LoreLineSpacing);
 
         /// <summary>Blacked-out lines in place of the text (a different pattern per file), under what opens it.</summary>
         private void ShowRedaction(LoreFile file)
@@ -463,6 +455,7 @@ namespace TrashTD.UI
             scrambled.RemoveAll(entry => entry.text == loreTitleText);
             LayoutLoreDocument(ShowLorePicture(null, false), false);
             loreFileText.text = string.Empty;
+            ShowLoreBay(null);
             ShowClassBadges(loreBadges, null, false, false);
             loreTitleText.text = "NO FILES";
             loreTitleText.color = LoreBright;
@@ -509,7 +502,7 @@ namespace TrashTD.UI
             float contentHeight = loreListContent.rect.height;
             if (contentHeight <= viewHeight) return;
 
-            float top = LoreListPadding + index * (LoreRowHeight + LoreRowGap);
+            float top = 4f + index * (LoreRowHeight + LoreRowGap);
             float bottom = top + LoreRowHeight;
             float scrollY = loreListContent.anchoredPosition.y;
             if (top < scrollY) scrollY = top - 8f;

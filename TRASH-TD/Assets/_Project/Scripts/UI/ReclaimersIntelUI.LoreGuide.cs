@@ -115,9 +115,9 @@ namespace TrashTD.UI
             if (!caption) return;
             RectTransform labels = GuideBox(parent, "GaugeCaption", false, new RectOffset(0, 0, 0, 0), 0f, null);
             GuidePrefer(labels, height: 14f);
-            Text low = CreateText(labels, "LOWEST", 9, TextAnchor.MiddleLeft, HintColor);
+            Text low = CreateText(labels, "LOWEST", 9, TextAnchor.MiddleLeft, LoreHint);
             GuidePrefer(low, flexibleWidth: 1f);
-            Text high = CreateText(labels, "HIGHEST", 9, TextAnchor.MiddleRight, HintColor);
+            Text high = CreateText(labels, "HIGHEST", 9, TextAnchor.MiddleRight, LoreHint);
             GuidePrefer(high, flexibleWidth: 1f);
         }
 
@@ -153,7 +153,7 @@ namespace TrashTD.UI
                 RectTransform descriptionBox = GuideBox(row, "Description", true, new RectOffset(0, 0, 14, 14), 0f, null);
                 GuidePrefer(descriptionBox, flexibleWidth: 1f);
                 descriptionBox.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
-                CreateParagraphText(descriptionBox, (grade.description ?? string.Empty).Trim(), GuideTextSize, BodyColor, GuideLineSpacing);
+                CreateParagraphText(descriptionBox, (grade.description ?? string.Empty).Trim(), GuideTextSize, LoreInk, GuideLineSpacing);
 
                 RectTransform meter = CreateRect(row, "Meter");
                 GuidePrefer(meter, width: GuideMeterWidth);
@@ -180,7 +180,7 @@ namespace TrashTD.UI
 
         private static void AddColumnHeading(RectTransform parent, string label, float width, TextAnchor anchor)
         {
-            Text text = CreateText(parent, label.Trim().ToUpperInvariant(), 9, anchor, HintColor);
+            Text text = CreateText(parent, label.Trim().ToUpperInvariant(), 9, anchor, LoreHint);
             if (width > 0f) GuidePrefer(text, width: width);
             else GuidePrefer(text, flexibleWidth: 1f);
         }
@@ -223,7 +223,7 @@ namespace TrashTD.UI
             Text text = CreateText(box.transform, code, 22, TextAnchor.MiddleCenter, color);
             SetStretch(text.rectTransform);
 
-            Text label = CreateText(part, meaning, 9, TextAnchor.UpperCenter, HintColor);
+            Text label = CreateText(part, meaning, 9, TextAnchor.UpperCenter, LoreHint);
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
             label.verticalOverflow = VerticalWrapMode.Overflow;
         }
@@ -233,7 +233,7 @@ namespace TrashTD.UI
             // In a column of its own so it lines up with the boxes, not with the boxes plus their labels
             RectTransform column = GuideBox(strip, "Slash", true, new RectOffset(0, 0, 0, 0), 0f, null);
             GuidePrefer(column, width: 22f);
-            Text slash = CreateText(column, "/", 22, TextAnchor.MiddleCenter, HintColor);
+            Text slash = CreateText(column, "/", 22, TextAnchor.MiddleCenter, LoreHint);
             GuidePrefer(slash, height: 64f);
         }
 
@@ -271,7 +271,7 @@ namespace TrashTD.UI
                 RectTransform words = GuideBox(card.transform, "Words", true, new RectOffset(0, 0, 14, 14), 6f, null);
                 GuidePrefer(words, width: 300f);
                 Text title = CreateText(words, scale.Title.ToUpperInvariant(), 13, TextAnchor.MiddleLeft, LoreBright);
-                Text range = CreateText(words, first + " TO " + last + "    // FILE " + scale.FileId, 9, TextAnchor.MiddleLeft, HintColor);
+                Text range = CreateText(words, first + " TO " + last + "    // FILE " + scale.FileId, 9, TextAnchor.MiddleLeft, LoreHint);
 
                 RectTransform gaugeBox = GuideBox(card.transform, "MiniGauge", true, new RectOffset(0, 0, 22, 22), 0f, null);
                 GuidePrefer(gaugeBox, flexibleWidth: 1f);
@@ -334,7 +334,7 @@ namespace TrashTD.UI
             var paragraph = new StringBuilder();
             void Flush()
             {
-                if (paragraph.Length > 0) CreateParagraphText(blocks, paragraph.ToString(), GuideTextSize, BodyColor, GuideLineSpacing);
+                if (paragraph.Length > 0) CreateParagraphText(blocks, paragraph.ToString(), GuideTextSize, LoreInk, GuideLineSpacing);
                 paragraph.Clear();
             }
 
@@ -347,7 +347,7 @@ namespace TrashTD.UI
                     bullet.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
                     Text mark = CreateText(bullet, ">", GuideTextSize, TextAnchor.UpperLeft, AmberColor);
                     GuidePrefer(mark, width: GuideBulletIndent);
-                    Text text = CreateParagraphText(bullet, line.Substring(BulletMark.Length), GuideTextSize, BodyColor, GuideLineSpacing);
+                    Text text = CreateParagraphText(bullet, line.Substring(BulletMark.Length), GuideTextSize, LoreInk, GuideLineSpacing);
                     GuidePrefer(text, flexibleWidth: 1f);
                 }
                 else if (string.IsNullOrWhiteSpace(line)) Flush();

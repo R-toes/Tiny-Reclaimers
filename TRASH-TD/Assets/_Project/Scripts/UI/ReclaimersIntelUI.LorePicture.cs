@@ -26,7 +26,7 @@ namespace TrashTD.UI
         // A site's text is a sentence or two, so its stage may take every pixel of height the card has left above that
         private const float LoreSiteMinBodyHeight = 120f;
         private const float LoreSitePictureMaxHeight =
-            GalleryHeight - 32f - LoreSiteMinBodyHeight - LoreHeadingHeight - LoreHeadingGap - LoreImageMargin * 2f - LoreImageTop;
+            LoreBottom - LoreSiteMinBodyHeight - LoreHeadingHeight - LoreHeadingGap - LoreImageMargin * 2f - LoreImageTop;
         private const float LoreMinFrameWidth = 320f;
         private const float LoreHeadingGap = 20f;
 
