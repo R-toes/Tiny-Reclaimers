@@ -31,6 +31,7 @@ namespace TrashTD.UI
             BuildChoiceCard();
             BuildGalleryCard();
             BuildLoreCard();
+            BuildMonitorHousing(); // ReclaimersIntelUI.Monitor: the inspection and lore cards go into its screen
             panel.SetActive(false);
         }
 

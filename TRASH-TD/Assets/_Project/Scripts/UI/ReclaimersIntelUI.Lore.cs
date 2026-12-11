@@ -280,6 +280,7 @@ namespace TrashTD.UI
         {
             choiceCard.gameObject.SetActive(false);
             galleryCard.gameObject.SetActive(false);
+            ShowMonitor(true);
             loreCard.gameObject.SetActive(true);
             playingFrames = null;
             SetLoreFilter(0);

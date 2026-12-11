@@ -202,6 +202,7 @@ namespace TrashTD.UI
         {
             galleryCard.gameObject.SetActive(false);
             loreCard.gameObject.SetActive(false);
+            ShowMonitor(false);
             choiceCard.gameObject.SetActive(true);
             playingFrames = null;
             RefreshChoiceCards(); // ReclaimersIntelUI.Choice
@@ -214,6 +215,7 @@ namespace TrashTD.UI
             dossier = which;
             choiceCard.gameObject.SetActive(false);
             loreCard.gameObject.SetActive(false);
+            ShowMonitor(true);
             galleryCard.gameObject.SetActive(true);
             CloseNotes(false);
             ApplyDossierTheme();
@@ -224,8 +226,21 @@ namespace TrashTD.UI
             PopIn(galleryCard);
         }
 
+        /// <summary>
+        /// The picker pops in (fade and a slight grow). The inspection and lore screens are on the monitor, so only its screen
+        /// redraws (ReclaimersIntelUI.Monitor); the steel round it never fades or moves.
+        /// </summary>
         private void PopIn(RectTransform card)
         {
+            if (card == galleryCard || card == loreCard)
+            {
+                activeCard = null;
+                showTime = ShowDuration;
+                panelGroup.alpha = 1f;
+                card.localScale = Vector3.one;
+                RedrawMonitor(card == loreCard ? LoreBright : Tinted(Tint.Bright));
+                return;
+            }
             activeCard = card;
             showTime = 0f;
             panelGroup.alpha = 0f;
@@ -247,6 +262,7 @@ namespace TrashTD.UI
             }
 
             AnimateChoice(dt);
+            AnimateMonitor(dt);
             AnimateDetailSprite(dt);
             AnimateInspection(dt);
             AnimateScrambledNames(dt);
