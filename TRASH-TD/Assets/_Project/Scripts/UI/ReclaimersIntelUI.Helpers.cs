@@ -22,6 +22,18 @@ namespace TrashTD.UI
             return button;
         }
 
+        /// <summary>
+        /// Sets <paramref name="text"/>'s size so its longest line fits <paramref name="width"/>: PressStart2P glyphs are as wide
+        /// as the font size, so a size is the width over the letter count (at most <paramref name="maxSize"/>, at least 8).
+        /// Best fit can't do this for a line that is allowed to overflow sideways.
+        /// </summary>
+        private static void FitPixelFont(Text text, int maxSize, float width)
+        {
+            int longest = 1;
+            foreach (string line in (text.text ?? string.Empty).Split('\n')) longest = Mathf.Max(longest, line.Length);
+            text.fontSize = Mathf.Clamp(Mathf.FloorToInt(width / longest), 8, maxSize);
+        }
+
         private static Button CreateButtonObject(Transform parent, string name, Color fill)
         {
             GameObject buttonObject = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));

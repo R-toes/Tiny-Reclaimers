@@ -147,9 +147,6 @@ namespace TrashTD.UI
             glow.raycastTarget = false;
             PlaceTopLeft(glow.rectTransform, IdentityX - 40f, 30f, 480f, 84f);
             nameText = Themed(CreateText(dataRoot, string.Empty, 44, TextAnchor.MiddleLeft, Color.white), Tint.Bright);
-            nameText.resizeTextForBestFit = true;
-            nameText.resizeTextMinSize = 20;
-            nameText.resizeTextMaxSize = 44;
             PlaceTopLeft(nameText.rectTransform, IdentityX, 46f, IdentityWidth, 52f);
 
             chipRow = CreateRect(dataRoot, "ChipRow");
@@ -488,6 +485,7 @@ namespace TrashTD.UI
             {
                 fileText.text = string.Empty;
                 nameText.text = "NO ENTRIES";
+                FitPixelFont(nameText, 44, IdentityWidth);
                 ClearChildren(chipRow);
                 ShowEntryClassification(null, false);
                 return;
@@ -496,6 +494,7 @@ namespace TrashTD.UI
             fileText.text = "FILE " + entry.FileId + (!Hostile ? " // RECLAIMER" : entry.Locked ? " // UNIDENTIFIED" : " // HOSTILE");
             string name = entry.Name.ToUpperInvariant();
             nameText.text = entry.Locked ? Scramble(name) : name;
+            FitPixelFont(nameText, 44, IdentityWidth); // IRONHOWL MK-IX: 14 letters at 36 px
             if (entry.Locked) scrambled.Add((nameText, name));
             ShowEntryClassification(entry, entry.Locked);
             BuildChips(entry);

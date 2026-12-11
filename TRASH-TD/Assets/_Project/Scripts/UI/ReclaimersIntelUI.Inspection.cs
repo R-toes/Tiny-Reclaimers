@@ -582,6 +582,7 @@ namespace TrashTD.UI
                 : entry.Locked ? UnknownText
                 : entry.Operator != null ? entry.Operator.operatorClass.ToString().ToUpperInvariant()
                 : ArchetypeLabel(entry.Enemy.archetype);
+            FitPixelFont(stageWatermark, 96, stageWatermark.rectTransform.sizeDelta.x); // SPECIALIST: 10 letters at 72 px
 
             string counter = entry == null ? string.Empty
                 : (Hostile ? "SPECIMEN " : "UNIT ") + (selectedIndex + 1).ToString("00") + " / " + filtered.Count.ToString("00");

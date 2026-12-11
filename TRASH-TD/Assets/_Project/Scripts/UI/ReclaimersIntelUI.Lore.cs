@@ -405,6 +405,7 @@ namespace TrashTD.UI
                 loreFileText.text = "FILE " + file.FileId + "    // CLASSIFIED";
                 string template = file.Title.ToUpperInvariant();
                 loreTitleText.text = Scramble(template);
+                FitPixelFont(loreTitleText, 28, DetailWidth);
                 scrambled.Add((loreTitleText, template));
                 loreTitleText.color = LoreHint;
                 loreBodyScroll.gameObject.SetActive(false);
@@ -416,6 +417,7 @@ namespace TrashTD.UI
             // The open tab names the category; a subtopic names its main topic
             loreFileText.text = "FILE " + file.FileId + (file.Parent != null ? "    // " + file.Parent.Title.ToUpperInvariant() : string.Empty);
             loreTitleText.text = file.Title.ToUpperInvariant();
+            FitPixelFont(loreTitleText, 28, DetailWidth);
             loreTitleText.color = LoreBright;
             loreRedaction.gameObject.SetActive(false);
             loreBodyScroll.gameObject.SetActive(true);
@@ -458,6 +460,7 @@ namespace TrashTD.UI
             ShowLoreBay(null);
             ShowClassBadges(loreBadges, null, false, false);
             loreTitleText.text = "NO FILES";
+            FitPixelFont(loreTitleText, 28, DetailWidth);
             loreTitleText.color = LoreBright;
             loreTagText.text = string.Empty;
             SetLoreBody(string.Empty);
