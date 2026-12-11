@@ -28,6 +28,19 @@ namespace TrashTD.UI
         private static readonly Color GuideCallout = new Color(0.11f, 0.08f, 0.025f, 0.92f);
         private static readonly Color GuideMeterOff = new Color(1f, 0.75f, 0.25f, 0.12f);
         private static readonly Regex GuideCodePattern = new Regex(@"\b([CBT])-([0-9])\b");
+        private static readonly Regex ParagraphBreak = new Regex(@"\n[ \t]*\n\s*");
+
+        // One vertical rhythm for the lore pages (team 2026-12-11): lines inside a paragraph sit close, paragraphs get a fixed
+        // gap a little wider than a line's (rather than a whole blank line), and blocks (text, gauge, table, callouts) a wider one.
+        private const float LoreLineSpacing = 1.6f;   // 15 px text: 24 px lines
+        private const float GuideLineSpacing = 1.5f;  // 12 px text: 18 px lines
+        private const int GuideTextSize = 12;
+        private const float LoreParagraphGap = 14f;
+        private const float GuideParagraphGap = 10f;
+        private const float LoreBlockGap = 28f;
+        private const float GuideSectionGap = 12f;   // a heading to what it heads
+        private const float GuideBulletIndent = 26f;
+        private static string BulletMark => "<color=" + Hex(AmberColor) + ">></color> ";
 
         private RectTransform loreGuide;
 
@@ -39,7 +52,7 @@ namespace TrashTD.UI
         {
             loreGuide = CreateRect(bodyContent, "ReferenceSheet");
             var layout = loreGuide.gameObject.AddComponent<VerticalLayoutGroup>();
-            layout.spacing = 16f;
+            layout.spacing = LoreBlockGap;
             layout.childControlWidth = true;
             layout.childControlHeight = true;
             layout.childForceExpandWidth = true;
@@ -86,6 +99,7 @@ namespace TrashTD.UI
         /// <summary>One segment per grade, lowest to highest, coloured by severity, with the codes on them.</summary>
         private static void AddGuideGauge(RectTransform parent, IList<LoreGuideRow> rows, float height, bool caption)
         {
+            if (caption) parent = GuideBox(parent, "GaugeBlock", true, new RectOffset(0, 0, 0, 0), 6f, null); // the caption hugs the gauge
             RectTransform gauge = GuideBox(parent, "Gauge", false, new RectOffset(0, 0, 0, 0), 4f, null);
             GuidePrefer(gauge, height: height);
             int top = rows.Count - 1;
@@ -109,11 +123,11 @@ namespace TrashTD.UI
 
         private void AddGuideTable(LoreFile file)
         {
-            RectTransform table = GuideBox(loreGuide, "RatingTable", true, new RectOffset(0, 0, 0, 0), 3f, null);
+            RectTransform table = GuideBox(loreGuide, "RatingTable", true, new RectOffset(0, 0, 0, 0), 2f, null);
 
             // Column headings, lined up with the row cells
             string[] columns = file.GuideColumns;
-            RectTransform head = GuideBox(table, "Columns", false, new RectOffset(0, 16, 0, 6), GuideGap, null);
+            RectTransform head = GuideBox(table, "Columns", false, new RectOffset(0, 16, 0, 8), GuideGap, null);
             AddColumnHeading(head, Column(columns, 0, "GRADE"), GuideBadgeWidth, TextAnchor.MiddleCenter);
             AddColumnHeading(head, Column(columns, 1, "CLASSIFICATION"), GuideNameWidth, TextAnchor.MiddleLeft);
             AddColumnHeading(head, Column(columns, 2, "DESCRIPTION"), -1f, TextAnchor.MiddleLeft);
@@ -136,12 +150,10 @@ namespace TrashTD.UI
                 Text name = CreateText(row, (grade.name ?? string.Empty).Trim().ToUpperInvariant(), 12, TextAnchor.MiddleLeft, color);
                 GuidePrefer(name, width: GuideNameWidth);
 
-                RectTransform descriptionBox = GuideBox(row, "Description", true, new RectOffset(0, 0, 12, 12), 0f, null);
+                RectTransform descriptionBox = GuideBox(row, "Description", true, new RectOffset(0, 0, 14, 14), 0f, null);
                 GuidePrefer(descriptionBox, flexibleWidth: 1f);
-                Text description = CreateText(descriptionBox, (grade.description ?? string.Empty).Trim(), 12, TextAnchor.MiddleLeft, BodyColor);
-                description.horizontalOverflow = HorizontalWrapMode.Wrap;
-                description.verticalOverflow = VerticalWrapMode.Overflow;
-                description.lineSpacing = 1.35f;
+                descriptionBox.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
+                CreateParagraphText(descriptionBox, (grade.description ?? string.Empty).Trim(), GuideTextSize, BodyColor, GuideLineSpacing);
 
                 RectTransform meter = CreateRect(row, "Meter");
                 GuidePrefer(meter, width: GuideMeterWidth);
@@ -185,8 +197,8 @@ namespace TrashTD.UI
         /// <summary>R-Ø7 / C-3 / B-2 / T-4 in big boxes, each with what it stands for under it.</summary>
         private void AddCodeAnatomy()
         {
-            AddGuideHeading(loreGuide, "ANATOMY OF A CLASSIFICATION");
-            RectTransform strip = GuideBox(loreGuide, "CodeAnatomy", false, new RectOffset(0, 0, 0, 0), 8f, null);
+            RectTransform section = AddGuideSection(loreGuide, "ANATOMY OF A CLASSIFICATION");
+            RectTransform strip = GuideBox(section, "CodeAnatomy", false, new RectOffset(0, 0, 0, 0), 8f, null);
             AddCodePart(strip, R07Scale.Designation, "DESIGNATION", AmberColor);
             AddCodeSlash(strip);
             AddCodePart(strip, "C-3", "CONTAMINATION SEVERITY", SeverityColor(3, R07Scale.MaxContamination));
@@ -230,11 +242,12 @@ namespace TrashTD.UI
         {
             var scales = file.Children.FindAll(child => child.GuideRows.Count > 0);
             if (scales.Count == 0) return;
-            AddGuideHeading(loreGuide, "THE " + (scales.Count == 3 ? "THREE " : string.Empty) + "SCALES");
+            RectTransform section = AddGuideSection(loreGuide, "THE " + (scales.Count == 3 ? "THREE " : string.Empty) + "SCALES");
+            RectTransform cards = GuideBox(section, "ScaleCards", true, new RectOffset(0, 0, 0, 0), 10f, null);
 
             foreach (LoreFile scale in scales)
             {
-                Button card = CreateButtonObject(loreGuide, "Scale_" + scale.FileId, GuideRowA);
+                Button card = CreateButtonObject(cards, "Scale_" + scale.FileId, GuideRowA);
                 var layout = card.gameObject.AddComponent<HorizontalLayoutGroup>();
                 layout.padding = new RectOffset(0, 18, 0, 0);
                 layout.spacing = GuideGap;
@@ -294,21 +307,94 @@ namespace TrashTD.UI
         /// </summary>
         private static void AddGuideCalloutsTo(RectTransform parent, string notes)
         {
-            foreach ((string heading, string body) in ParseCallouts(notes))
+            List<(string heading, string body)> boxes = ParseCallouts(notes);
+            if (boxes.Count == 0) return;
+            parent = GuideBox(parent, "Callouts", true, new RectOffset(0, 0, 0, 0), 14f, null);
+            foreach ((string heading, string body) in boxes)
             {
                 RectTransform box = GuideBox(parent, "Callout", false, new RectOffset(0, 0, 0, 0), 0f, GuideCallout);
                 Image edge = CreateImage(box, "Edge", AmberColor);
                 edge.raycastTarget = false;
                 GuidePrefer(edge, width: 4f);
 
-                RectTransform content = GuideBox(box, "Content", true, new RectOffset(20, 20, 14, 16), 8f, null);
+                RectTransform content = GuideBox(box, "Content", true, new RectOffset(20, 22, 16, 18), GuideSectionGap, null);
                 GuidePrefer(content, flexibleWidth: 1f);
                 CreateText(content, "// " + heading, 11, TextAnchor.MiddleLeft, AmberColor);
-                Text text = CreateText(content, body, 13, TextAnchor.UpperLeft, BodyColor);
-                text.supportRichText = true;
-                text.horizontalOverflow = HorizontalWrapMode.Wrap;
-                text.verticalOverflow = VerticalWrapMode.Overflow;
-                text.lineSpacing = 1.4f;
+                AddCalloutBody(content, body);
+            }
+        }
+
+        /// <summary>
+        /// A callout's paragraphs (split at blank lines) and bullets, each its own text so the gaps between them are set here
+        /// rather than by blank lines; a bullet's wrapped lines hang under its text, not under the mark.
+        /// </summary>
+        private static void AddCalloutBody(RectTransform content, string body)
+        {
+            RectTransform blocks = GuideBox(content, "Body", true, new RectOffset(0, 0, 0, 0), GuideParagraphGap, null);
+            var paragraph = new StringBuilder();
+            void Flush()
+            {
+                if (paragraph.Length > 0) CreateParagraphText(blocks, paragraph.ToString(), GuideTextSize, BodyColor, GuideLineSpacing);
+                paragraph.Clear();
+            }
+
+            foreach (string line in body.Split('\n'))
+            {
+                if (line.StartsWith(BulletMark))
+                {
+                    Flush();
+                    RectTransform bullet = GuideBox(blocks, "Bullet", false, new RectOffset(0, 0, 0, 0), 0f, null);
+                    bullet.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = false;
+                    Text mark = CreateText(bullet, ">", GuideTextSize, TextAnchor.UpperLeft, AmberColor);
+                    GuidePrefer(mark, width: GuideBulletIndent);
+                    Text text = CreateParagraphText(bullet, line.Substring(BulletMark.Length), GuideTextSize, BodyColor, GuideLineSpacing);
+                    GuidePrefer(text, flexibleWidth: 1f);
+                }
+                else if (string.IsNullOrWhiteSpace(line)) Flush();
+                else
+                {
+                    if (paragraph.Length > 0) paragraph.Append('\n');
+                    paragraph.Append(line);
+                }
+            }
+            Flush();
+        }
+
+        /// <summary>A wrapping rich text sized by its layout (one paragraph).</summary>
+        private static Text CreateParagraphText(Transform parent, string content, int size, Color color, float lineSpacing)
+        {
+            Text text = CreateText(parent, content, size, TextAnchor.UpperLeft, color);
+            text.supportRichText = true;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.lineSpacing = lineSpacing;
+            text.raycastTarget = false;
+            return text;
+        }
+
+        /// <summary>Text split at its blank lines into paragraphs (trimmed, empty ones dropped). Pure, for the tests.</summary>
+        internal static List<string> SplitParagraphs(string text)
+        {
+            var paragraphs = new List<string>();
+            if (string.IsNullOrWhiteSpace(text)) return paragraphs;
+            foreach (string part in ParagraphBreak.Split(text.Replace("\r", string.Empty)))
+            {
+                string paragraph = part.Trim('\n', ' ', '\t');
+                if (paragraph.Length > 0) paragraphs.Add(paragraph);
+            }
+            return paragraphs;
+        }
+
+        /// <summary>Shows <paramref name="text"/> as one text per paragraph in <paramref name="parent"/>, reusing the pool's.</summary>
+        private static void SetParagraphs(RectTransform parent, List<Text> pool, string text, int size, Color color, float lineSpacing)
+        {
+            List<string> paragraphs = SplitParagraphs(text);
+            for (int i = 0; i < Mathf.Max(paragraphs.Count, pool.Count); i++)
+            {
+                if (i >= pool.Count) pool.Add(CreateParagraphText(parent, string.Empty, size, color, lineSpacing));
+                bool used = i < paragraphs.Count;
+                pool[i].text = used ? paragraphs[i] : string.Empty;
+                pool[i].gameObject.SetActive(used);
             }
         }
 
@@ -339,7 +425,7 @@ namespace TrashTD.UI
                     continue;
                 }
                 if (body.Length > 0) body.Append('\n');
-                body.Append(line.StartsWith("- ") ? "<color=" + Hex(AmberColor) + ">></color> " + line.Substring(2) : line);
+                body.Append(line.StartsWith("- ") ? BulletMark + line.Substring(2) : line);
             }
             Flush();
             return boxes;
@@ -362,9 +448,17 @@ namespace TrashTD.UI
         //  Layout helpers
         // ─────────────────────────────────────────────────────
 
+        /// <summary>A heading with what it heads kept close under it (the blocks around it keep the wider gap).</summary>
+        private static RectTransform AddGuideSection(RectTransform parent, string label)
+        {
+            RectTransform section = GuideBox(parent, "Section", true, new RectOffset(0, 0, 0, 0), GuideSectionGap, null);
+            AddGuideHeading(section, label);
+            return section;
+        }
+
         private static void AddGuideHeading(RectTransform parent, string label)
         {
-            RectTransform row = GuideBox(parent, "Heading", false, new RectOffset(0, 0, 6, 0), 12f, null);
+            RectTransform row = GuideBox(parent, "Heading", false, new RectOffset(0, 0, 0, 0), 12f, null);
             Text text = CreateText(row, "// " + label, 11, TextAnchor.MiddleLeft, AmberColor);
             GuidePrefer(text, width: label.Length * 11f + 40f);
             Image rule = CreateImage(row, "Rule", new Color(AmberColor.r, AmberColor.g, AmberColor.b, 0.3f));

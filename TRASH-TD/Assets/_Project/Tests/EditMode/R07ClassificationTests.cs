@@ -67,6 +67,16 @@ namespace TrashTD.Tests
         }
 
         [Test]
+        public void LoreText_IsSplitIntoParagraphs_AtBlankLines()
+        {
+            var paragraphs = TrashTD.UI.ReclaimersIntelUI.SplitParagraphs("First line\nstill first.\n\n\nSecond.\r\n  \r\nThird.\n");
+
+            CollectionAssert.AreEqual(new[] { "First line\nstill first.", "Second.", "Third." }, paragraphs,
+                "a single line break stays inside its paragraph; any run of blank lines is one gap");
+            CollectionAssert.IsEmpty(TrashTD.UI.ReclaimersIntelUI.SplitParagraphs(" \n\n "));
+        }
+
+        [Test]
         public void GradeCodesInNotes_AreColouredBySeverity_OnTheirOwnScale()
         {
             string text = TrashTD.UI.ReclaimersIntelUI.ColorGradeCodes("C-0, B-4, T-5 and B-7 or ABC-1");

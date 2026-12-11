@@ -46,7 +46,8 @@ namespace TrashTD.UI
         private Text loreTagText;
         private Image loreRule;
         private ScrollRect loreBodyScroll;
-        private Text loreBodyText;
+        private RectTransform loreBodyParagraphs;
+        private readonly List<Text> loreBodyLines = new List<Text>(); // one per paragraph (SetParagraphs)
         private RectTransform loreRedaction;
         private Text loreHintText;
         private readonly List<Image> loreRedactionBars = new List<Image>();
@@ -196,13 +197,19 @@ namespace TrashTD.UI
             loreBodyScroll = CreateVerticalScroll(loreCard, "BodyScroll", DetailX, 0f, width, 100f,
                 new Color(0f, 0f, 0f, 0.22f), out RectTransform bodyContent);
             var layout = bodyContent.gameObject.AddComponent<VerticalLayoutGroup>();
-            layout.padding = new RectOffset(20, 28, 18, 18);
+            layout.padding = new RectOffset(20, 28, 20, 24);
             layout.childControlWidth = true;
             layout.childControlHeight = true;
             layout.childForceExpandWidth = true;
             layout.childForceExpandHeight = false;
-            loreBodyText = CreateNotesText(bodyContent, string.Empty, LoreBodyFontSize, BodyColor);
-            loreBodyText.lineSpacing = 1.5f;
+            layout.spacing = LoreBlockGap; // the text to its reference sheet
+            loreBodyParagraphs = CreateRect(bodyContent, "Paragraphs");
+            var paragraphs = loreBodyParagraphs.gameObject.AddComponent<VerticalLayoutGroup>();
+            paragraphs.spacing = LoreParagraphGap;
+            paragraphs.childControlWidth = true;
+            paragraphs.childControlHeight = true;
+            paragraphs.childForceExpandWidth = true;
+            paragraphs.childForceExpandHeight = false;
             BuildLoreGuideContainer(bodyContent); // a reference sheet's tables and callouts, under the text
 
             // ── Redacted view for a locked file ──
@@ -425,10 +432,13 @@ namespace TrashTD.UI
             string body = string.IsNullOrWhiteSpace(file.Body) ? "No records recovered yet." : file.Body;
             if (file.Classification != null)
                 body += "\n\n<color=" + Hex(AmberColor) + ">" + ClassificationHeader + "</color>\n" + ClassificationBreakdown(file.Classification);
-            loreBodyText.text = body;
+            SetLoreBody(body);
             ShowLoreGuide(file);
             loreBodyScroll.verticalNormalizedPosition = 1f;
         }
+
+        private void SetLoreBody(string body) =>
+            SetParagraphs(loreBodyParagraphs, loreBodyLines, body, LoreBodyFontSize, BodyColor, LoreLineSpacing);
 
         /// <summary>Blacked-out lines in place of the text (a different pattern per file), under what opens it.</summary>
         private void ShowRedaction(LoreFile file)
@@ -461,7 +471,7 @@ namespace TrashTD.UI
             loreTitleText.text = "NO FILES";
             loreTitleText.color = LoreBright;
             loreTagText.text = string.Empty;
-            loreBodyText.text = string.Empty;
+            SetLoreBody(string.Empty);
             ClearLoreGuide();
             loreRedaction.gameObject.SetActive(false);
             loreBodyScroll.gameObject.SetActive(true);
