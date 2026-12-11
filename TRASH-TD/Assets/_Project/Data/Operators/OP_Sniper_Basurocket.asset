@@ -50,3 +50,8 @@ MonoBehaviour:
   projectileOrigin: {x: -0.28, y: 0.27}
   intelQuote: "If it fits in the tube, it flies."
   intelLore: "A scrapyard tabby who built a launcher out of drainpipe, duct tape and a fire extinguisher. Basurocket loads anything heavy enough to hurt and refuses to fire at anything close enough to touch. Quartermaster's note: stop letting it \"borrow\" the squad's spare parts."
+  classification:
+    assessed: 1
+    contamination: 1
+    biological: 1
+    threat: 3

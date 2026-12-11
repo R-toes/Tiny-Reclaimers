@@ -52,3 +52,8 @@ MonoBehaviour:
   abilityDescription: Every 5s, stops and zaps the deployed operator with the lowest DEF globally for 20 Arts damage. When an operator is within 2 tiles, channels a ramping laser (5 -> 15 -> 30 -> 50 -> 70 -> 90 Arts damage every 0.5s). At 70 and 90 damage, the overheating weapon consumes 5% of its Max HP per tick.
   intelQuote: 
   intelLore: A stray dog that acquired a high-tech military laser in the ruins of Calder Basin. It roams the battlefield picking off soft targets from afar, but once an operator steps within reach, it plants its paws and fires an escalating beam. When pushed to its highest output, the overheating laser begins burning through the dog's own body.
+  classification:
+    assessed: 1
+    contamination: 1
+    biological: 1
+    threat: 3

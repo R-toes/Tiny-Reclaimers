@@ -47,3 +47,8 @@ MonoBehaviour:
   intelQuote: 
   intelLore: A bizarre creature resembling a monochrome framed picture recovered from the ruins. Framiliar studies the squad and flawlessly copies any Reclaimer, fighting in their exact shape and style while completely drained of color. Nobody knows what it looks like when it drops the frame
   talentRangePattern: []
+  classification:
+    assessed: 1
+    contamination: 2
+    biological: 3
+    threat: 2

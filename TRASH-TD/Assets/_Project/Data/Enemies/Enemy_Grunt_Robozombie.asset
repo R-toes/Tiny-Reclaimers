@@ -33,3 +33,8 @@ MonoBehaviour:
   abilityDescription: "25% chance on death to explode, dealing heavy true damage to operators on the 4 adjacent tiles."
   intelQuote: "...REBOOTING... REBOOTING..."
   intelLore: "A NERC maintenance bot that kept walking after everyone stopped giving it orders. Robozombie shambles down the lane like any other grunt, but its cracked power cell sometimes goes off when it finally drops."
+  classification:
+    assessed: 1
+    contamination: 1
+    biological: 0
+    threat: 1

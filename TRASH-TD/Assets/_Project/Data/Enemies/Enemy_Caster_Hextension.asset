@@ -52,3 +52,8 @@ MonoBehaviour:
   abilityDescription: "Translucent and untargetable by ranged operators until it binds. Binds the lowest-RES operator in range for up to 15s with live wires, disabling their attacks, blocking, and skills while dealing 25 Arts damage every second. Afterwards, it becomes fully visible, gains +60% ATK, and attacks as a ranged caster."
   intelQuote: "*high-voltage humming*"
   intelLore: A phantom covered in tangled wires and frayed high-voltage cables drifting silently down the lane. Unseen until it strikes, Hextension snares nearby operators with live, humming cords to siphon their life force.
+  classification:
+    assessed: 1
+    contamination: 3
+    biological: 3
+    threat: 3

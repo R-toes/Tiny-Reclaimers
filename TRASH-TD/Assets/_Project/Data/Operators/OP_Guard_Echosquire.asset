@@ -45,3 +45,8 @@ MonoBehaviour:
   intelQuote: Every cut comes back to me.
   intelLore: A long-eared knight in a tattered cape who learned to fight by sparring with its own echo. Echosquire draws strength back from every physical blow it lands and refuses outside healing on principle. Its armor squeaks. It does not find this funny.
   talentRangePattern: []
+  classification:
+    assessed: 1
+    contamination: 1
+    biological: 1
+    threat: 2

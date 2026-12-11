@@ -44,3 +44,8 @@ MonoBehaviour:
   projectileOrigin: {x: -0.34, y: 0.28}
   intelQuote: "Give me room. I don't share."
   intelLore: "A blade-armed mantis that fights best with nobody around to watch. Vespierce hits twice as hard when no ally stands near it, and quietly knits itself back together once the fighting lets up. Prefers the night shift."
+  classification:
+    assessed: 1
+    contamination: 2
+    biological: 2
+    threat: 3

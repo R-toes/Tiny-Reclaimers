@@ -42,3 +42,8 @@ MonoBehaviour:
   abilityDescription: "Flying, unblockable and fast, but fragile. Spits at operators from up to 2.5 tiles away, going for ranged operators first."
   intelQuote: "*hiss* ...*drip*"
   intelLore: "A scavenger bird soaked through with contaminated runoff from The Pale. Acid Flyer drifts over the lanes on half-rotted wings, dripping as it goes. Don't stand under it."
+  classification:
+    assessed: 1
+    contamination: 4
+    biological: 2
+    threat: 1

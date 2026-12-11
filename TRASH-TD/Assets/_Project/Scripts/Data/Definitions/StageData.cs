@@ -95,6 +95,9 @@ namespace TrashTD.Data
         [Tooltip("Short description shown in the stage selector")]
         public string shortDescription;
 
+        [Tooltip("NERC R-Ø7 classification of the site (Contamination / Biological Response / Threat), shown on its Intel lore file")]
+        public R07Classification classification = new R07Classification();
+
         [Header("Map Layout")]
         [Tooltip("Width of the grid in tiles")]
         public int gridWidth = 10;

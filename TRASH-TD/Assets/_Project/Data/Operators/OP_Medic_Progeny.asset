@@ -49,3 +49,8 @@ MonoBehaviour:
   intelQuote: Share it. There's enough.
   intelLore: A fragile infant subjected to genetic and Arts experiments inside the deepest laboratory tanks of Calder Basin. Drifting gently across the field, Progeny hums quiet nursery melodies while linking pulses of restorative vitality between comrades, seemingly unable to keep any comfort for itself.
   talentRangePattern: []
+  classification:
+    assessed: 1
+    contamination: 4
+    biological: 4
+    threat: 1

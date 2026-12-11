@@ -17,7 +17,12 @@ MonoBehaviour:
   category: 1
   tagLine: "Humanity's Last Hope"
   order: 6
+  parentFileId: 
   body: "With civilization pushed to the brink of extinction, the remaining settlements have little choice but to fight back. Among the last organized efforts to reclaim the planet is the Tiny Reclaimers Program.\n\nThe program recruits and deploys enhanced individuals who have developed extraordinary abilities through R-\u00D87 exposure while retaining enough of their original minds to function. Some are volunteers, others are outcasts, and a few are simply individuals who have nowhere else to go.\n\nTheir mission is straightforward, though far from easy: eliminate hostile creatures, secure abandoned territories, protect surviving settlements, and reclaim the land that humanity once called home.\n\nEvery cleared facility, every recovered supply route, and every defended settlement brings humanity one step closer to rebuilding what it has lost.\n\nBut the Reclaimers are not fighting an ordinary enemy. They are fighting the consequences of generations of human greed, and some of them carry those consequences in their own bodies.\n\nThe world may never return to what it once was. But that doesn't mean it has to remain what it has become."
   image: {fileID: 0}
+  guideStyle: 0
+  guideColumns: ""
+  guideRows: []
+  guideNotes: ""
   unlock: 0
   unlockStageId: 

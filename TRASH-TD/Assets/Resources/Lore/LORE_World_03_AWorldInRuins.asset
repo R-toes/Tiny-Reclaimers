@@ -17,7 +17,12 @@ MonoBehaviour:
   category: 0
   tagLine: ""
   order: 3
+  parentFileId: 
   body: "The remaining human population has retreated into heavily fortified settlements and sealed dome cities, many built high above the contaminated surface. These cities preserve the last remnants of civilization, keeping their inhabitants isolated from the hostile world below.\n\nBeyond their walls lies a strange combination of old and new: abandoned cybernetic infrastructure, decaying industrial facilities, ruined city districts, forgotten research complexes, and technological relics from an era that believed it could overcome any natural limit.\n\nThe old world has not entirely disappeared. Its remains are everywhere, buried beneath layers of contamination and decay.\n\nAnd somewhere beneath it all, there may still be something worth reclaiming."
   image: {fileID: 0}
+  guideStyle: 0
+  guideColumns: ""
+  guideRows: []
+  guideNotes: ""
   unlock: 0
   unlockStageId: 

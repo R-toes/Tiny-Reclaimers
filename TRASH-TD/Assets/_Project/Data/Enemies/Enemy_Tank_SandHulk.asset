@@ -48,3 +48,8 @@ MonoBehaviour:
   abilityDescription: "Hits very hard. Operator attacks have a 20% chance to miss it."
   intelQuote: "*the ground shakes*"
   intelLore: "A mass of fused sand and broken glass that lumbers out of the storms around Railyard Drain. Sand Hulk slams anything in its way, and its swirling dust makes it hard to land a clean hit."
+  classification:
+    assessed: 1
+    contamination: 2
+    biological: 3
+    threat: 3

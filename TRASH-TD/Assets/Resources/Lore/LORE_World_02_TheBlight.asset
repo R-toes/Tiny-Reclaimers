@@ -17,7 +17,12 @@ MonoBehaviour:
   category: 0
   tagLine: "Official Designation: R-\u00D87  //  Scientific Classification: Reactive Organic Anomaly"
   order: 2
+  parentFileId: 
   body: "Commonly known as The Blight, R-\u00D87 is an anomalous substance believed to have emerged from the accumulated consequences of human pollution, industrial waste, and environmental contamination.\n\nInitially dismissed as an unusual chemical residue, R-\u00D87 soon demonstrated properties that defied conventional scientific understanding. It exhibited unusual reactive properties, adapting to its surroundings and fundamentally altering almost any organic matter it came into contact with.\n\nSome believe it to be nature's response to centuries of exploitation, an ecological correction that has spiraled beyond anything imaginable. Others consider it an entirely new form of life. Its true origin remains unknown.\n\nWhatever it is, R-\u00D87 does not distinguish between the guilty and the innocent. It consumes, mutates, and reshapes without purpose or mercy.\n\nExposure is unpredictable. Some organisms develop extraordinary abilities, heightened senses, or unnatural physical traits. Others suffer horrific mutations, losing their original forms and instincts until little remains of what they once were. Some retain their minds and learn to control their newfound abilities. Others become little more than mindless beasts.\n\nThe Blight has turned the world into something unrecognizable. Once-bustling cities now stand abandoned, their towering skyscrapers and concrete megastructures overtaken by twisted vegetation, toxic growths, and mutated organisms. Former industrial districts have become sprawling contamination zones, while entire ecosystems have been replaced by hostile, mutated life.\n\nHumanity's greatest mistake has become its greatest threat."
   image: {fileID: 0}
+  guideStyle: 0
+  guideColumns: ""
+  guideRows: []
+  guideNotes: ""
   unlock: 0
   unlockStageId: 

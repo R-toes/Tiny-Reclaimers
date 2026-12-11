@@ -148,6 +148,9 @@ namespace TrashTD.Data
         [TextArea(3, 6)]
         public string intelLore;
 
+        [Tooltip("NERC R-Ø7 classification (Contamination / Biological Response / Threat), shown in Reclaimers' Intel")]
+        public R07Classification classification = new R07Classification();
+
         // TODO: Skill data — GDD mentions skills/abilities with cooldowns but
         // doesn't define specific skills per class. Awaiting design input from Raim.
 

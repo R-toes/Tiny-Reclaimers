@@ -14,16 +14,17 @@ namespace TrashTD.Editor
     /// export to / import from a CSV so the text can be edited in a spreadsheet.
     /// Edits go through SerializedObject, so they support Undo and are written to the assets like Inspector edits (use Save).
     /// Unit names are locked by default: some code matches on them (see "Unlock names").
-    /// The window is split into this file (tabs, rows, drawing) and LoreSheetWindow.Tools (find and replace, CSV, old names).
+    /// The window is split into this file (tabs, rows, drawing), LoreSheetWindow.Tools (find and replace, CSV, old names) and
+    /// LoreSheetWindow.Classification (the R-Ø7 ratings of operators, enemies and sites, edited with dropdowns).
     /// </summary>
     public sealed partial class LoreSheetWindow : EditorWindow
     {
         private const string OldTermsPrefKey = "TrashTD.LoreSheet.OldTerms";
         private const string TabPrefKey = "TrashTD.LoreSheet.Tab";
 
-        private enum Tab { Operators, Enemies, Stages, Acts, Tutorial, Lore }
+        private enum Tab { Operators, Enemies, Stages, Acts, Tutorial, Lore, Classification }
 
-        private static readonly string[] TabNames = { "Operators", "Enemies", "Stages", "Acts", "Tutorial", "Lore" };
+        private static readonly string[] TabNames = { "Operators", "Enemies", "Stages", "Acts", "Tutorial", "Lore", "Classification" };
         private static readonly Color WarningColor = new Color(0.95f, 0.75f, 0.3f);
         private static readonly Color InfoColor = new Color(0.6f, 0.75f, 0.95f);
         private static readonly Color OverLimitColor = new Color(0.95f, 0.45f, 0.35f);
@@ -186,11 +187,19 @@ namespace TrashTD.Editor
                 case Tab.Lore:
                     // The Intel Lore dossier's own files (Resources/Lore); its Zone and Sites files are the Acts and Stages tabs' text
                     foreach (LoreEntryData entry in LoadAll<LoreEntryData>())
+                    {
                         result.Add(MakeRow(t, entry, string.IsNullOrEmpty(entry.fileId) ? entry.name : entry.fileId,
-                            entry.category + (entry.unlock == LoreUnlock.ReachStage ? ", opens at " + entry.unlockStageId : ", always open"),
+                            entry.category + (string.IsNullOrWhiteSpace(entry.parentFileId) ? string.Empty : ", subtopic of " + entry.parentFileId) +
+                            (entry.unlock == LoreUnlock.ReachStage ? ", opens at " + entry.unlockStageId : ", always open"),
                             MakeCell("title", "Title", 0.2f, 40, true),
                             MakeCell("tagLine", "Tag line", 0.2f, 80, false),
                             MakeCell("body", "Text", 0.6f, 2500, true)));
+                        AddLoreGuideRows(result, entry); // LoreSheetWindow.Classification
+                    }
+                    break;
+
+                case Tab.Classification:
+                    BuildClassificationRows(result); // LoreSheetWindow.Classification
                     break;
             }
             return result;
@@ -466,6 +475,13 @@ namespace TrashTD.Editor
                 EditorGUIUtility.PingObject(row.asset);
             }
             EditorGUILayout.EndHorizontal();
+
+            if (row.tab == Tab.Classification)
+            {
+                DrawClassification(row);
+                EditorGUILayout.EndVertical();
+                return;
+            }
 
             float totalWeight = 0f;
             foreach (Cell cell in row.cells) totalWeight += cell.weight;

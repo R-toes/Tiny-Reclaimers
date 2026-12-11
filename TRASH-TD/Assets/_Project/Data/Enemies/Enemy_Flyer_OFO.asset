@@ -50,3 +50,8 @@ MonoBehaviour:
   intelQuote: "*low droning hum from above*"
   intelLore: "Occu Flying Object — a hovering bio-mechanical vessel that scours the surface, seeding sludge-dwelling horrors from the air."
 
+  classification:
+    assessed: 1
+    contamination: 4
+    biological: 3
+    threat: 3

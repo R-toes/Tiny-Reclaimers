@@ -48,3 +48,8 @@ MonoBehaviour:
   abilityDescription: Small, skittering alien parasite spawned in swarms from broken carriers. Immune to acid rain and hazard pools.
   intelQuote: 
   intelLore: An unknown alien creature with multiple blinking eyes that was experimented on in Calder Basin. Closely related to the other 'Ocu' organisms, these skittering parasites burst forth from carriers to swarm the exit.
+  classification:
+    assessed: 1
+    contamination: 4
+    biological: 3
+    threat: 1

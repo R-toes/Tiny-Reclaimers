@@ -48,3 +48,8 @@ MonoBehaviour:
   abilityDescription: Reduces its blocker's block count by 1. Immune to acid rain and hazard pools. On death, bursts open to release 3 Occulites.
   intelQuote: 
   intelLore: An abomination of a clump of Occulites stuffed inside a high-tech canister. One of the grotesque 'Ocu' entities experimented on in Calder Basin, its crushing bulk exhausts blockers, and shattering its shell only unleashes the writhing brood within.
+  classification:
+    assessed: 1
+    contamination: 4
+    biological: 4
+    threat: 3

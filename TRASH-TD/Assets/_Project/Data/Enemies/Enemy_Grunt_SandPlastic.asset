@@ -42,3 +42,8 @@ MonoBehaviour:
   abilityDescription: "Operator attacks have a 40% chance to miss it."
   intelQuote: "*rustle rustle*"
   intelLore: "A plastic sack stuffed with sand and spite. Sand Plastic is slow and soft, but it flaps around so much that almost half of all attacks go straight through the gaps."
+  classification:
+    assessed: 1
+    contamination: 2
+    biological: 2
+    threat: 1

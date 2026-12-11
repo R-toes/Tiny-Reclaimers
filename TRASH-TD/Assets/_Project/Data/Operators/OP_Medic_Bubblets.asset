@@ -51,3 +51,8 @@ MonoBehaviour:
   projectileOrigin: {x: -0.22, y: -0.14}
   intelQuote: "Pop! ...Sorry. Pop!"
   intelLore: "Three soap-film bubbles who insist they are one person. Bubblets wraps an ally in a shield that takes a hit for them, then bursts into a healing splash that stings whatever is standing too close. Nobody can tell which of the three is in charge, including Bubblets."
+  classification:
+    assessed: 1
+    contamination: 1
+    biological: 3
+    threat: 0

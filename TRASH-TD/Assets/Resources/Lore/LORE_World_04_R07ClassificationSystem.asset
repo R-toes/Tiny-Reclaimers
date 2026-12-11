@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 253a53391cc94db4a6bf5fba8abf311c, type: 3}
+  m_Name: LORE_World_04_R07ClassificationSystem
+  m_EditorClassIdentifier: TrashTD.Runtime::TrashTD.Data.LoreEntryData
+  fileId: WLD-04
+  title: "R-\u00D87 CLASSIFICATION SYSTEM"
+  category: 0
+  tagLine: "NERC Scientific and Operational Classification Standard"
+  order: 4
+  parentFileId: 
+  body: "The R-\u00D87 Classification System is the scientific and operational standard used by NERC to document the Blight, its effects on organisms, and the threats it poses.\n\nEvery record is classified on three independent scales, written together as a single code:"
+  image: {fileID: 0}
+  guideStyle: 2
+  guideColumns: ""
+  guideRows: []
+  guideNotes: "## READING A CODE\nR-\u00D87 / C-3 / B-2 / T-4 reads: severe contamination, a mutative biological response, and a severe threat.\n## INDEPENDENT SCALES\nEach scale remains independent. High contamination does not automatically mean high threat, and severe mutation does not necessarily mean hostility."
+  unlock: 0
+  unlockStageId: 

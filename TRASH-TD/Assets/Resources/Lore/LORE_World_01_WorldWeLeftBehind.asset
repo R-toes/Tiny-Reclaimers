@@ -17,7 +17,12 @@ MonoBehaviour:
   category: 0
   tagLine: ""
   order: 1
+  parentFileId: 
   body: "Humanity spent centuries taking from the world without ever considering what it would cost. Forests were stripped bare, oceans became dumping grounds, and entire landscapes were consumed by factories, mines, and endless industrial expansion. Towering cities grew into concrete jungles of brutalist megastructures, sprawling industrial complexes, and interconnected highways. Technology advanced, cities expanded, and progress became an excuse for endless consumption.\n\nBut beneath the neon skylines and steel monuments, the planet was dying.\n\nEventually, something began to emerge from the accumulated waste and contamination. Something that humanity could neither predict nor control."
   image: {fileID: 0}
+  guideStyle: 0
+  guideColumns: ""
+  guideRows: []
+  guideNotes: ""
   unlock: 0
   unlockStageId: 

@@ -31,3 +31,8 @@ MonoBehaviour:
   abilityDescription: "Fast. On death it explodes, dealing 65 physical damage to operators on the 4 adjacent tiles."
   intelQuote: "*click click click* ...BOOM"
   intelLore: "A factory beetle with a belly full of something volatile. Exploding Bug sprints for the exit, and whoever finally stops it gets caught in the blast."
+  classification:
+    assessed: 1
+    contamination: 2
+    biological: 2
+    threat: 2

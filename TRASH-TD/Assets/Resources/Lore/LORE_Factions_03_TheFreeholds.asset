@@ -15,9 +15,14 @@ MonoBehaviour:
   fileId: FAC-03
   title: "THE FREEHOLDS"
   category: 1
-  tagLine: "The Remnants"
+  tagLine: ""
   order: 3
+  parentFileId: FAC-02
   body: "Independent settlements built around surviving pockets of habitable land. Their priorities are simple: protect their people, preserve what little remains, and avoid becoming caught between larger powers."
   image: {fileID: 0}
+  guideStyle: 0
+  guideColumns: ""
+  guideRows: []
+  guideNotes: ""
   unlock: 0
   unlockStageId: 

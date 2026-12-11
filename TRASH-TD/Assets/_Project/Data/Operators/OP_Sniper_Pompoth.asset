@@ -51,3 +51,8 @@ MonoBehaviour:
   intelQuote: More bullets, same result.
   intelLore: "Pompoth fires in rapid bursts, keeping enemies suppressed with a relentless stream of shots. The more crowded her range, the more she gets into the rhythm \u2014 her trigger finger tightens with every new target."
   talentRangePattern: []
+  classification:
+    assessed: 1
+    contamination: 1
+    biological: 1
+    threat: 2

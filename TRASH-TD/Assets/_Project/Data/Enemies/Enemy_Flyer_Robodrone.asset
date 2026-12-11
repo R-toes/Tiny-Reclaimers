@@ -42,3 +42,8 @@ MonoBehaviour:
   intelQuote: "*BZZZT*"
   intelLore: "A salvaged industrial drone retrofitted with a jury-rigged weapon mount. Robodrone doesn't land, doesn't stop, and doesn't care who it hits. Field teams report it prefers to take potshots at operators in elevated positions."
 
+  classification:
+    assessed: 1
+    contamination: 0
+    biological: 0
+    threat: 1

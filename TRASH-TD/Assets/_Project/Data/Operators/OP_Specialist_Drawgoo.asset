@@ -44,3 +44,8 @@ MonoBehaviour:
   projectileOrigin: {x: -0.09, y: -0.13}
   intelQuote: "If I pop, open your hand."
   intelLore: "A cheerful blob of pink goo that holds the line mostly by being in the way. When Drawgoo finally bursts it leaves fresh recruits behind, and an upgraded Drawgoo leaves better ones. It considers this a perfectly fair trade."
+  classification:
+    assessed: 1
+    contamination: 3
+    biological: 4
+    threat: 1

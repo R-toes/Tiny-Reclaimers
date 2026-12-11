@@ -34,3 +34,8 @@ MonoBehaviour:
   abilityDescription: "Slow and heavily armored, with very high HP."
   intelQuote: "*grinding gears*"
   intelLore: "A rolling container of compacted industrial waste. Pollution Tank has more HP than almost anything else in the zone and soaks up hits while smaller trash slips past."
+  classification:
+    assessed: 1
+    contamination: 4
+    biological: 0
+    threat: 2

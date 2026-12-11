@@ -43,3 +43,8 @@ MonoBehaviour:
   projectileOrigin: {x: -0.03, y: 0.03}
   intelQuote: "Go ahead. Touch me."
   intelLore: "A sea urchin barely bigger than a bottle cap. Thornchin holds its tile and lets enemies learn the hard way: every attack it takes is answered with a spray of spines. Small, round, and very, very rude."
+  classification:
+    assessed: 1
+    contamination: 1
+    biological: 1
+    threat: 1

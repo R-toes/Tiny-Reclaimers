@@ -44,3 +44,8 @@ MonoBehaviour:
   intelQuote: "*armored clanking* Try getting through me!"
   intelLore: "A towering colossus cobbled together from scrap engine blocks, reinforced rebar, and dumpster hulls. The Junkernaut thumps down the lane, drawing all enemy fire while its magnetic bulk shields surrounding junk from harm."
 
+  classification:
+    assessed: 1
+    contamination: 2
+    biological: 0
+    threat: 3

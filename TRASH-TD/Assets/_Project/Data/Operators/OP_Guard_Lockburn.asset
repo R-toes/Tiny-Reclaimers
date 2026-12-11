@@ -47,3 +47,8 @@ MonoBehaviour:
   projectileOrigin: {x: -0.25, y: 0.13}
   intelQuote: "Close or far, you're getting burned."
   intelLore: "A cinder drake who burned his way out of the NERC Works Plant holding cells, with a long list of arson charges behind him. A furnace burns where his heart should be, and if he ever stops venting flame he cooks from the inside, so every fire he sets is his next breath. Lockburn claws whatever stands on his tile and spits fire down the lane at everything else, and he fights hardest with something in his grip. The guards who came after him are ash. He does not remember their names."
+  classification:
+    assessed: 1
+    contamination: 3
+    biological: 3
+    threat: 3

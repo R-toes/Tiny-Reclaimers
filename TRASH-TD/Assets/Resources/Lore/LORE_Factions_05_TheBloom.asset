@@ -15,9 +15,14 @@ MonoBehaviour:
   fileId: FAC-05
   title: "THE BLOOM"
   category: 1
-  tagLine: "The Remnants"
+  tagLine: ""
   order: 5
+  parentFileId: FAC-02
   body: "A mysterious collective of heavily mutated individuals who believe the Blight is not a catastrophe, but the next stage of evolution. They willingly embrace its transformations and consider those who resist it to be clinging to an obsolete existence."
   image: {fileID: 0}
+  guideStyle: 0
+  guideColumns: ""
+  guideRows: []
+  guideNotes: ""
   unlock: 0
   unlockStageId: 

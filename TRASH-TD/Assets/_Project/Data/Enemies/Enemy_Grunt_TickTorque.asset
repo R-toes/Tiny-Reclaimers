@@ -43,3 +43,8 @@ MonoBehaviour:
   abilityDescription: "Drills into whatever blocks it: light hits every 0.6 s that keep chipping even heavily armoured Defenders."
   intelQuote: "*whirrr-clack-clack-clack*"
   intelLore: "A mechanical bug that has an industrial drill tool as its body. Skittering aggressively down the lane, it bores directly into anything in its way with rapid-fire torque strikes."
+  classification:
+    assessed: 1
+    contamination: 1
+    biological: 0
+    threat: 2

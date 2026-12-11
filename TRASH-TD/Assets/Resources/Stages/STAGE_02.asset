@@ -2541,3 +2541,8 @@ MonoBehaviour:
   timeLimit: 0
   threeStarCondition: Clear with no life points lost
   mapPrefab: {fileID: 0}
+  classification:
+    assessed: 1
+    contamination: 1
+    biological: 1
+    threat: 2

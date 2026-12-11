@@ -44,3 +44,8 @@ MonoBehaviour:
   abilityDescription: "Flying, unblockable and fast. Attacks from up to 2 tiles away. Very high RES."
   intelQuote: "*whistling wind*"
   intelLore: "A shard of glass and wire that rides the updrafts above the Development Zone. Skyshard is fast, shrugs off Arts attacks, and fires down on operators from range."
+  classification:
+    assessed: 1
+    contamination: 2
+    biological: 3
+    threat: 2

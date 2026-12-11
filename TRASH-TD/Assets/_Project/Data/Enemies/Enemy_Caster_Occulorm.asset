@@ -53,3 +53,8 @@ MonoBehaviour:
   abilityDescription: "Enemy Rusher. Leaps into ground operators within 3 tiles ahead and starts attacking with 20% Lifesteal. Immune to acid rain and pools."
   intelQuote: "*ravenous chittering*"
   intelLore: "A swift, voracious worm entity that dashes down lanes. When blocked, it tears into operators and absorbs their vitality to heal itself."
+  classification:
+    assessed: 1
+    contamination: 3
+    biological: 3
+    threat: 2

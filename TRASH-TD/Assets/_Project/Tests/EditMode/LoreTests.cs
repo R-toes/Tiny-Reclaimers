@@ -248,6 +248,117 @@ namespace TrashTD.Tests
             LoreFile remnants = factions.Find(f => f.Title == "THE REMNANTS");
             Assert.IsNotNull(remnants, "the overview of the groups that emerged");
             StringAssert.DoesNotContain("Independent settlements", remnants.Body, "the Freeholds' text lives in their own file");
+            CollectionAssert.AreEqual(new[] { "THE FREEHOLDS", "THE SALVAGERS", "THE BLOOM" }, remnants.Children.ConvertAll(f => f.Title),
+                "the three groups are the Remnants' subtopics");
+        }
+
+        [Test]
+        public void ProjectLore_TheClassificationSystem_IsUnderWorld_WithItsThreeScalesAsSubtopics()
+        {
+            List<LoreFile> files = LoreCatalog.LoadAll();
+            LoreFile system = files.Find(f => f.FileId == "WLD-04");
+            Assert.IsNotNull(system);
+            Assert.AreEqual(LoreCategory.World, system.Category);
+            CollectionAssert.AreEqual(new[] { "WLD-04-C", "WLD-04-B", "WLD-04-T" }, system.Children.ConvertAll(f => f.FileId));
+            int at = files.IndexOf(system);
+            CollectionAssert.AreEqual(system.Children, files.GetRange(at + 1, 3), "listed right under the main topic");
+        }
+
+        [Test]
+        public void ProjectLore_TheThreeScales_AreRatingGuides_WithEveryGradeDescribed()
+        {
+            List<LoreFile> files = LoreCatalog.LoadAll();
+            Assert.AreEqual(LoreGuideStyle.ClassificationCode, files.Find(f => f.FileId == "WLD-04").GuideStyle, "the overview takes the code apart");
+
+            var scales = new[] { ("WLD-04-C", "C", R07Scale.ContaminationNames), ("WLD-04-B", "B", R07Scale.BiologicalNames), ("WLD-04-T", "T", R07Scale.ThreatNames) };
+            foreach ((string id, string letter, string[] names) in scales)
+            {
+                LoreFile scale = files.Find(f => f.FileId == id);
+                Assert.AreEqual(LoreGuideStyle.RatingScale, scale.GuideStyle, id);
+                Assert.AreEqual(names.Length, scale.GuideRows.Count, id + ": one row per grade");
+                for (int i = 0; i < names.Length; i++)
+                {
+                    Assert.AreEqual(letter + "-" + i, scale.GuideRows[i].code, id + " grades run lowest to highest");
+                    Assert.AreEqual(names[i], scale.GuideRows[i].name, id + " names match the R-\u00D87 scale the units are rated on");
+                    Assert.IsFalse(string.IsNullOrWhiteSpace(scale.GuideRows[i].description), id + " " + names[i] + " is described");
+                }
+                Assert.IsFalse(string.IsNullOrWhiteSpace(scale.GuideNotes), id + " has its example / distinction callout");
+            }
+        }
+
+        [Test]
+        public void AGuidesRowsWithoutACode_AreLeftOut()
+        {
+            LoreEntryData entry = MakeEntry("WLD-09", "Scale", LoreCategory.World, 9);
+            entry.guideStyle = LoreGuideStyle.RatingScale;
+            entry.guideColumns = "GRADE | NAME |  WHAT IT MEANS";
+            entry.guideRows = new[]
+            {
+                new LoreGuideRow { code = "X-0", name = "Low" },
+                new LoreGuideRow { code = " ", name = "Half-written" },
+                null,
+                new LoreGuideRow { code = "X-1", name = "High" },
+            };
+
+            LoreFile file = LoreCatalog.Build(null, null, new[] { entry })[0];
+
+            CollectionAssert.AreEqual(new[] { "X-0", "X-1" }, file.GuideRows.ConvertAll(r => r.code));
+            CollectionAssert.AreEqual(new[] { "GRADE", "NAME", "WHAT IT MEANS" }, file.GuideColumns, "columns are trimmed");
+        }
+
+        // ── Subtopics ──
+
+        [Test]
+        public void Subtopics_AreListedUnderTheirMainTopic_InItsTab_ByTheirOwnOrder()
+        {
+            LoreEntryData topic = MakeEntry("FAC-02", "Topic", LoreCategory.Factions, 2);
+            LoreEntryData next = MakeEntry("FAC-03", "Next topic", LoreCategory.Factions, 3);
+            LoreEntryData second = MakeEntry("FAC-02-B", "Second", LoreCategory.World, 2); // the tab comes from the main topic
+            LoreEntryData first = MakeEntry("FAC-02-A", "First", LoreCategory.Factions, 1);
+            second.parentFileId = "FAC-02";
+            first.parentFileId = " fac-02 ";
+
+            List<LoreFile> files = LoreCatalog.Build(null, null, new[] { second, next, first, topic });
+
+            CollectionAssert.AreEqual(new[] { "FAC-02", "FAC-02-A", "FAC-02-B", "FAC-03" }, files.ConvertAll(f => f.FileId));
+            LoreFile secondFile = files[2];
+            Assert.AreEqual(LoreCategory.Factions, secondFile.Category);
+            Assert.AreSame(files[0], secondFile.Parent);
+            Assert.AreEqual(1, secondFile.Depth);
+            Assert.AreEqual(0, files[0].Depth);
+            Assert.AreEqual(2, files[0].Children.Count);
+        }
+
+        [Test]
+        public void AMissingOrCircularParent_LeavesTheFileAMainTopic()
+        {
+            LoreEntryData orphan = MakeEntry("WLD-01", "Orphan", LoreCategory.World, 1);
+            orphan.parentFileId = "NOPE-99";
+            LoreEntryData self = MakeEntry("WLD-02", "Self", LoreCategory.World, 2);
+            self.parentFileId = "WLD-02";
+            LoreEntryData a = MakeEntry("WLD-03", "A", LoreCategory.World, 3);
+            LoreEntryData b = MakeEntry("WLD-04", "B", LoreCategory.World, 4);
+            a.parentFileId = "WLD-04";
+            b.parentFileId = "WLD-03";
+
+            List<LoreFile> files = LoreCatalog.Build(null, null, new[] { orphan, self, a, b });
+
+            Assert.AreEqual(4, files.Count, "no file is lost");
+            Assert.IsNull(files.Find(f => f.FileId == "WLD-01").Parent);
+            Assert.IsNull(files.Find(f => f.FileId == "WLD-02").Parent);
+            Assert.AreEqual(1, files.FindAll(f => f.Parent == null && (f.FileId == "WLD-03" || f.FileId == "WLD-04")).Count,
+                "a loop is broken: one of the two stays a main topic");
+        }
+
+        [Test]
+        public void ASiteFile_CarriesItsStagesClassification()
+        {
+            StageData stage = MakeStage("STAGE_02", "Station", "s");
+            stage.classification = new R07Classification { assessed = true, contamination = 1, biological = 1, threat = 2 };
+
+            LoreFile site = LoreCatalog.Build(null, new[] { stage }, null)[0];
+
+            Assert.AreSame(stage.classification, site.Classification);
         }
 
         // ── Helpers ──

@@ -44,3 +44,8 @@ MonoBehaviour:
   intelQuote: 
   intelLore: "True to its name meaning \"cure-all,\" Panacea belongs to an elusive species of nine-tailed foxes roaming the barren wasteland loaded with survival gear and apothecary flasks. It took great personal offense when Drawgoo stubbornly refused to be healed. Don't ask how they brew their potions\u2014we have no idea."
   talentRangePattern: []
+  classification:
+    assessed: 1
+    contamination: 1
+    biological: 2
+    threat: 1

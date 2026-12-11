@@ -46,3 +46,8 @@ MonoBehaviour:
   projectileOrigin: {x: 0.03, y: 0.31}
   intelQuote: "More of you? Good. More fuel."
   intelLore: "A lump of slag that caught fire and decided to keep going. Mechonk throws bursts of violet flame that land on whole groups, and burns hotter the more enemies crowd into its range. Warm to sit next to. Terrible at board games."
+  classification:
+    assessed: 1
+    contamination: 2
+    biological: 3
+    threat: 2

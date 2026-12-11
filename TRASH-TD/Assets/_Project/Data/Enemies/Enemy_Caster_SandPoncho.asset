@@ -45,3 +45,8 @@ MonoBehaviour:
   abilityDescription: "Ranged Arts attacker. Operator attacks have a 20% chance to miss it."
   intelQuote: "Dust in your eyes, amigo."
   intelLore: "A drifter wrapped in a sand-caked poncho who walks out of the sandstorms around Railyard Drain. Sand Poncho flings stinging grit from a distance, and the haze around it makes it hard to pin down."
+  classification:
+    assessed: 1
+    contamination: 2
+    biological: 1
+    threat: 2

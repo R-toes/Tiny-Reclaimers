@@ -51,3 +51,8 @@ MonoBehaviour:
   abilityDescription: "Takes 2 block slots and costs 2 lives. Smashes ground operators on or next to its tile (the first hit on each stuns for 2 seconds). Otherwise fires rockets at the weakest operator within 3 tiles; every 4th rocket is a heavy shell."
   intelQuote: "TARGET ACQUIRED. TARGET ERASED."
   intelLore: "A NERC demolition mech built to clear whole districts, still running its last work order. THE ERADICATOR walks slowly and fills the lane, crushing anything within arm's reach and shelling everything else. Do not let it reach the exit."
+  classification:
+    assessed: 1
+    contamination: 1
+    biological: 0
+    threat: 5

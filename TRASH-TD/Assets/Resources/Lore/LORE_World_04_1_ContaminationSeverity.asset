@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 253a53391cc94db4a6bf5fba8abf311c, type: 3}
+  m_Name: LORE_World_04_1_ContaminationSeverity
+  m_EditorClassIdentifier: TrashTD.Runtime::TrashTD.Data.LoreEntryData
+  fileId: WLD-04-C
+  title: "CONTAMINATION SEVERITY"
+  category: 0
+  tagLine: "Scale C-0 to C-5"
+  order: 1
+  parentFileId: WLD-04
+  body: "This measures the concentration and activity of R-\u00D87 within an environment, object, or living organism."
+  image: {fileID: 0}
+  guideStyle: 1
+  guideColumns: "GRADE|CLASSIFICATION|DESCRIPTION"
+  guideRows:
+  - code: "C-0"
+    name: "Clear"
+    description: "No detectable traces of R-\u00D87."
+  - code: "C-1"
+    name: "Trace"
+    description: "Minor residue detected. No significant biological effects observed."
+  - code: "C-2"
+    name: "Active"
+    description: "R-\u00D87 is actively reacting with its surroundings. Initial mutations may occur."
+  - code: "C-3"
+    name: "Severe"
+    description: "Extensive contamination. Biological and environmental alterations are common."
+  - code: "C-4"
+    name: "Critical"
+    description: "Unstable contamination with rapid propagation and severe mutation potential."
+  - code: "C-5"
+    name: "Terminal"
+    description: "Extreme contamination. Conventional containment is considered unreliable."
+  guideNotes: "## EXAMPLE\nA building with small Blight deposits might be C-1, while an abandoned research facility overtaken by enormous organic growths could be C-4 or C-5."
+  unlock: 0
+  unlockStageId: 

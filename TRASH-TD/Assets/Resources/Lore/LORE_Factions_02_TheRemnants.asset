@@ -15,9 +15,14 @@ MonoBehaviour:
   fileId: FAC-02
   title: "THE REMNANTS"
   category: 1
-  tagLine: "Freeholds // Salvagers // Bloom"
+  tagLine: ""
   order: 2
+  parentFileId: 
   body: "As civilization collapsed, different groups emerged with their own ideas about what humanity should become.\n\nNot everyone exposed to the Blight becomes a monster. And not everyone who remains human is necessarily on humanity's side."
   image: {fileID: 0}
+  guideStyle: 0
+  guideColumns: ""
+  guideRows: []
+  guideNotes: ""
   unlock: 0
   unlockStageId: 

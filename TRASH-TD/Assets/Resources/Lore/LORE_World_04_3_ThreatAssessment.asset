@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 253a53391cc94db4a6bf5fba8abf311c, type: 3}
+  m_Name: LORE_World_04_3_ThreatAssessment
+  m_EditorClassIdentifier: TrashTD.Runtime::TrashTD.Data.LoreEntryData
+  fileId: WLD-04-T
+  title: "THREAT ASSESSMENT"
+  category: 0
+  tagLine: "Scale T-0 to T-5"
+  order: 3
+  parentFileId: WLD-04
+  body: "This is NERC's operational rating for hostile organisms and contaminated entities. It determines how dangerous something is to personnel and infrastructure."
+  image: {fileID: 0}
+  guideStyle: 1
+  guideColumns: "GRADE|THREAT LEVEL|DESCRIPTION"
+  guideRows:
+  - code: "T-0"
+    name: "Negligible"
+    description: "No observable threat."
+  - code: "T-1"
+    name: "Low"
+    description: "Limited offensive capabilities. Easily contained."
+  - code: "T-2"
+    name: "Moderate"
+    description: "Capable of injuring personnel. Requires armed response."
+  - code: "T-3"
+    name: "High"
+    description: "Considerable offensive capabilities. Requires specialized units."
+  - code: "T-4"
+    name: "Severe"
+    description: "Extremely dangerous. Capable of overwhelming standard containment teams."
+  - code: "T-5"
+    name: "Catastrophic"
+    description: "Potential for widespread destruction or containment failure."
+  guideNotes: "## IMPORTANT DISTINCTION\nContamination severity does not automatically determine threat level.\n\nA heavily contaminated organism might be relatively passive, while a seemingly minor mutation could develop extremely dangerous offensive capabilities.\n\nThis lets NERC distinguish between something that is dangerous to study and something that is dangerous to fight."
+  unlock: 0
+  unlockStageId: 

@@ -23,6 +23,7 @@ namespace TrashTD.UI
         private const float LoreRowHeight = 76f;
         private const float LoreRowGap = 8f;
         private const float LoreListPadding = 12f;
+        private const float LoreSubtopicIndent = 36f;   // how far a subtopic's row sits in from its main topic's
         private const float LoreImageTop = 84f;
         private const float LoreImageMargin = 16f;
         private const int LoreBodyFontSize = 15;
@@ -40,6 +41,7 @@ namespace TrashTD.UI
         private RectTransform loreListContent;
         private Text loreStamp;
         private Text loreFileText;
+        private Text loreClassText;
         private Text loreTitleText;
         private Text loreTagText;
         private Image loreRule;
@@ -50,6 +52,7 @@ namespace TrashTD.UI
         private readonly List<Image> loreRedactionBars = new List<Image>();
         private readonly List<Button> loreTabButtons = new List<Button>();
         private readonly List<Button> loreRowButtons = new List<Button>();
+        private readonly List<RectTransform> loreRowSlots = new List<RectTransform>();
         private readonly List<LoreItem> loreItems = new List<LoreItem>();
         private readonly List<LoreItem> loreFiltered = new List<LoreItem>();
         private int loreFilterIndex;
@@ -182,6 +185,8 @@ namespace TrashTD.UI
 
             // ── Heading (placed under the picture per file: LayoutLoreDocument) ──
             loreFileText = CreateText(loreCard, string.Empty, 10, TextAnchor.MiddleLeft, HintColor);
+            loreClassText = CreateText(loreCard, string.Empty, 10, TextAnchor.MiddleRight, LabelColor); // a site's R-Ø7 code
+            loreClassText.supportRichText = true;
             loreTitleText = CreateText(loreCard, string.Empty, 28, TextAnchor.MiddleLeft, LoreBright);
             loreTitleText.horizontalOverflow = HorizontalWrapMode.Overflow;
             loreTagText = CreateText(loreCard, string.Empty, 11, TextAnchor.MiddleLeft, AmberColor);
@@ -198,6 +203,7 @@ namespace TrashTD.UI
             layout.childForceExpandHeight = false;
             loreBodyText = CreateNotesText(bodyContent, string.Empty, LoreBodyFontSize, BodyColor);
             loreBodyText.lineSpacing = 1.5f;
+            BuildLoreGuideContainer(bodyContent); // a reference sheet's tables and callouts, under the text
 
             // ── Redacted view for a locked file ──
             loreRedaction = CreateRect(loreCard, "Redaction");
@@ -220,6 +226,7 @@ namespace TrashTD.UI
         {
             float width = DetailWidth;
             PlaceTopLeft(loreFileText.rectTransform, DetailX, top, width, 20f);
+            PlaceTopLeft(loreClassText.rectTransform, DetailX, top, width, 20f);
             PlaceTopLeft(loreTitleText.rectTransform, DetailX, top + 24f, width, 40f);
             PlaceTopLeft(loreTagText.rectTransform, DetailX, top + 70f, width, 20f);
             float bodyTop = top + (hasTag ? LoreHeadingHeight : LoreHeadingHeight - 26f);
@@ -298,37 +305,51 @@ namespace TrashTD.UI
 
         private void BuildLoreRows()
         {
-            foreach (Button row in loreRowButtons) Destroy(row.gameObject);
+            foreach (RectTransform slot in loreRowSlots) Destroy(slot.gameObject);
+            loreRowSlots.Clear();
             loreRowButtons.Clear();
             scrambled.Clear(); // the row titles go with the rows; SelectLore re-adds the document title
 
             for (int i = 0; i < loreFiltered.Count; i++)
             {
                 LoreItem item = loreFiltered[i];
-                Button row = CreateButtonObject(loreListContent, "File_" + item.File.FileId, LorePanel);
-                row.gameObject.AddComponent<LayoutElement>().preferredHeight = LoreRowHeight;
+                LoreFile file = item.File;
+
+                // A full-width slot in the list; the row sits in it, indented by how deep the topic is
+                RectTransform slot = CreateRect(loreListContent, "Slot_" + file.FileId);
+                slot.gameObject.AddComponent<LayoutElement>().preferredHeight = LoreRowHeight;
+                slot.sizeDelta = new Vector2(0f, LoreRowHeight);
+                loreRowSlots.Add(slot);
+                float indent = file.Depth * LoreSubtopicIndent;
+                if (file.Depth > 0) AddSubtopicConnector(slot, file, indent);
+
+                Button row = CreateButtonObject(slot, "File_" + file.FileId, LorePanel);
                 RectTransform rect = row.GetComponent<RectTransform>();
-                rect.sizeDelta = new Vector2(0f, LoreRowHeight);
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.offsetMin = new Vector2(indent, 0f);
+                rect.offsetMax = Vector2.zero;
                 Outline outline = row.gameObject.AddComponent<Outline>();
                 outline.effectColor = new Color(AmberColor.r, AmberColor.g, AmberColor.b, 0.25f);
                 outline.effectDistance = new Vector2(2f, -2f);
 
                 Image bar = CreateImage(rect, "AccentBar", new Color(AmberColor.r, AmberColor.g, AmberColor.b, item.Locked ? 0.25f : 0.8f));
-                PlaceTopLeft(bar.rectTransform, 0f, 0f, 4f, LoreRowHeight);
+                PlaceTopLeft(bar.rectTransform, 0f, 0f, file.Depth > 0 ? 2f : 4f, LoreRowHeight);
 
-                Text id = CreateText(rect, "FILE " + item.File.FileId, 9, TextAnchor.MiddleLeft, new Color(AmberColor.r, AmberColor.g, AmberColor.b, 0.75f));
+                Text id = CreateText(rect, "FILE " + file.FileId, 9, TextAnchor.MiddleLeft, new Color(AmberColor.r, AmberColor.g, AmberColor.b, 0.75f));
                 PlaceTopLeft(id.rectTransform, 20f, 12f, 260f, 18f);
-                // The tab already names the category, so a row only flags a locked file
-                if (item.Locked)
+                // The tab already names the category: a row only flags a locked file, or how many subtopics a topic holds
+                string flag = item.Locked ? "CLASSIFIED" : file.Children.Count > 0 ? file.Children.Count + (file.Children.Count == 1 ? " SUBFILE" : " SUBFILES") : null;
+                if (flag != null)
                 {
-                    Text tag = CreateText(rect, "CLASSIFIED", 9, TextAnchor.MiddleRight, LoreStampColor);
+                    Text tag = CreateText(rect, flag, 9, TextAnchor.MiddleRight, item.Locked ? LoreStampColor : HintColor);
                     tag.rectTransform.anchorMin = tag.rectTransform.anchorMax = tag.rectTransform.pivot = new Vector2(1f, 1f);
                     tag.rectTransform.anchoredPosition = new Vector2(-16f, -12f);
                     tag.rectTransform.sizeDelta = new Vector2(220f, 18f);
                 }
 
-                string titleText = item.File.Title.ToUpperInvariant();
-                Text title = CreateText(rect, item.Locked ? Scramble(titleText) : titleText, 13, TextAnchor.MiddleLeft, item.Locked ? HintColor : LoreBright);
+                string titleText = file.Title.ToUpperInvariant();
+                Text title = CreateText(rect, item.Locked ? Scramble(titleText) : titleText, file.Depth > 0 ? 12 : 13, TextAnchor.MiddleLeft, item.Locked ? HintColor : LoreBright);
                 if (item.Locked) scrambled.Add((title, titleText));
                 title.horizontalOverflow = HorizontalWrapMode.Wrap;
                 title.verticalOverflow = VerticalWrapMode.Truncate;
@@ -347,6 +368,26 @@ namespace TrashTD.UI
             }
         }
 
+        /// <summary>
+        /// The tree line in front of a subtopic: down from the row above (through the gap between rows) to this row's middle,
+        /// on past it when a later sibling follows, and across into the row.
+        /// </summary>
+        private static void AddSubtopicConnector(RectTransform slot, LoreFile file, float indent)
+        {
+            var color = new Color(AmberColor.r, AmberColor.g, AmberColor.b, 0.45f);
+            float x = indent - LoreSubtopicIndent * 0.5f;
+            List<LoreFile> siblings = file.Parent.Children;
+            bool last = siblings[siblings.Count - 1] == file;
+            float bottom = last ? LoreRowHeight * 0.5f : LoreRowHeight;
+
+            Image down = CreateImage(slot, "TreeLine", color);
+            down.raycastTarget = false;
+            PlaceTopLeft(down.rectTransform, x, -LoreRowGap, 2f, bottom + LoreRowGap + 1f);
+            Image across = CreateImage(slot, "TreeBranch", color);
+            across.raycastTarget = false;
+            PlaceTopLeft(across.rectTransform, x, LoreRowHeight * 0.5f - 1f, indent - x, 2f);
+        }
+
         private void SelectLore(int index)
         {
             if (index < 0 || index >= loreFiltered.Count) return;
@@ -359,6 +400,7 @@ namespace TrashTD.UI
 
             float top = ShowLorePicture(file, item.Locked);
             loreTagText.text = item.Locked ? string.Empty : file.Tag.ToUpperInvariant();
+            loreClassText.text = file.Classification != null ? RichClassificationCode(file.Classification, item.Locked) : string.Empty;
             LayoutLoreDocument(top, item.Locked || !string.IsNullOrEmpty(loreTagText.text));
 
             if (item.Locked)
@@ -369,16 +411,22 @@ namespace TrashTD.UI
                 scrambled.Add((loreTitleText, template));
                 loreTitleText.color = HintColor;
                 loreBodyScroll.gameObject.SetActive(false);
+                ClearLoreGuide();
                 ShowRedaction(file);
                 return;
             }
 
-            loreFileText.text = "FILE " + file.FileId; // the open tab names the category
+            // The open tab names the category; a subtopic names its main topic
+            loreFileText.text = "FILE " + file.FileId + (file.Parent != null ? "    // " + file.Parent.Title.ToUpperInvariant() : string.Empty);
             loreTitleText.text = file.Title.ToUpperInvariant();
             loreTitleText.color = LoreBright;
             loreRedaction.gameObject.SetActive(false);
             loreBodyScroll.gameObject.SetActive(true);
-            loreBodyText.text = string.IsNullOrWhiteSpace(file.Body) ? "No records recovered yet." : file.Body;
+            string body = string.IsNullOrWhiteSpace(file.Body) ? "No records recovered yet." : file.Body;
+            if (file.Classification != null)
+                body += "\n\n<color=" + Hex(AmberColor) + ">" + ClassificationHeader + "</color>\n" + ClassificationBreakdown(file.Classification);
+            loreBodyText.text = body;
+            ShowLoreGuide(file);
             loreBodyScroll.verticalNormalizedPosition = 1f;
         }
 
@@ -409,10 +457,12 @@ namespace TrashTD.UI
             scrambled.RemoveAll(entry => entry.text == loreTitleText);
             LayoutLoreDocument(ShowLorePicture(null, false), false);
             loreFileText.text = string.Empty;
+            loreClassText.text = string.Empty;
             loreTitleText.text = "NO FILES";
             loreTitleText.color = LoreBright;
             loreTagText.text = string.Empty;
             loreBodyText.text = string.Empty;
+            ClearLoreGuide();
             loreRedaction.gameObject.SetActive(false);
             loreBodyScroll.gameObject.SetActive(true);
         }

@@ -58,3 +58,8 @@ MonoBehaviour:
   projectileOrigin: {x: -0.4, y: -0.05}
   intelQuote: "Mlem."
   intelLore: "A squat, slick-skinned scavenger with a tongue far longer than he is. Mlem lets the wave come to him, then swallows whatever looks most dangerous in one wet gulp and sits very still while it settles. He does not chew. He does not apologise."
+  classification:
+    assessed: 1
+    contamination: 2
+    biological: 2
+    threat: 2

@@ -44,3 +44,8 @@ MonoBehaviour:
   operatorPrefab: {fileID: 7272833774495134628, guid: e3be5a76b71b4dc09d5f90a82354c2f9, type: 3}
   intelQuote: "Nobody gets past the door."
   intelLore: "A guard dog bolted into hull plating salvaged from Blackwater Facilities. IRONHOWL MK-IX plants itself in the lane and only gets steadier the more enemies pile against it. It has never once moved for anyone, including the people who feed it."
+  classification:
+    assessed: 1
+    contamination: 1
+    biological: 1
+    threat: 1

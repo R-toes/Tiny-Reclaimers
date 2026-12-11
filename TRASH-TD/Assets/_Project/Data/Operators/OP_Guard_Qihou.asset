@@ -44,3 +44,8 @@ MonoBehaviour:
   intelQuote: Breathe in. Step back. ...Not you. Them.
   intelLore: Qihou's  energy persists independently of its body, leaving glowing pawprints on surfaces. These marks remain active for hours, discharging violently when touched. Qihou often returns to old pawprints, pressing its paws against them and remaining motionless until their glow fades, suggesting the lingering energy may serve as a source of comfort tied to an unresolved memory. Whether it is reliving something lost or simply unable to let go remains unknown.
   talentRangePattern: []
+  classification:
+    assessed: 1
+    contamination: 2
+    biological: 2
+    threat: 2

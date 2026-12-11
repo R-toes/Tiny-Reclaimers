@@ -50,3 +50,8 @@ MonoBehaviour:
   projectileOrigin: {x: -0.3, y: 0.06}
   intelQuote: 
   intelLore: 
+  classification:
+    assessed: 1
+    contamination: 1
+    biological: 2
+    threat: 0

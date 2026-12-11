@@ -193,6 +193,7 @@ namespace TrashTD.UI
             string ability = entry.Operator != null ? entry.Operator.skillDescription : entry.Enemy.abilityDescription;
             abilityText.text = string.IsNullOrWhiteSpace(ability) ? "No special abilities on record." : ability.Trim();
             abilityHeader.text = entry.Operator != null ? "// SKILL" : "// ABILITY";
+            ShowEntryClassification(entry, false);
 
             bool showSightings = entry.Enemy != null;
             sightedHeader.gameObject.SetActive(showSightings);
@@ -226,6 +227,7 @@ namespace TrashTD.UI
             loreText.text = UnknownText;
             abilityHeader.text = "// ABILITY";
             abilityText.text = UnknownText;
+            ShowEntryClassification(entry, true);
             sightedHeader.gameObject.SetActive(true);
             sightedText.gameObject.SetActive(true);
             sightedText.text = UnknownText;
@@ -303,6 +305,7 @@ namespace TrashTD.UI
             playingFrames = null;
             SetPixelSprite(stageSprite, null, 0f);
             fileText.text = string.Empty;
+            ShowEntryClassification(null, false);
             nameText.text = "NO ENTRIES";
             loreText.text = string.Empty;
             statusText.text = string.Empty;

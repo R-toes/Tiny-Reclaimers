@@ -50,3 +50,8 @@ MonoBehaviour:
   intelQuote: Wings just make bigger targets.
   intelLore: 'The Blight killed its eyes years ago, but crystals continued growing inside their empty sockets, burrowing deeper each day, its countless facets scatter light into thousands of reflections, letting it see through almost any space. Yet some reflections reveal things that should not exist: faces in agony, familiar silhouettes disfigured, and entities that mimics its movements a fraction too late. The last time it saw its reflection, something inside it was still blinking.'
   talentRangePattern: []
+  classification:
+    assessed: 1
+    contamination: 3
+    biological: 3
+    threat: 2

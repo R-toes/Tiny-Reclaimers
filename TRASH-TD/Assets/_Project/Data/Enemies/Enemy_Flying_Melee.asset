@@ -52,3 +52,8 @@ MonoBehaviour:
   abilityDescription: Flying and unblockable. Swoops at operators along its route, pausing briefly over each attack. High DEF and RES.
   intelQuote: '*SCREEEECH*'
   intelLore: A rat that learned to glide on a stolen tarp and never came back down. Talon Rat is heavily plated and dives at operators from above. Field teams recommend looking up.
+  classification:
+    assessed: 1
+    contamination: 1
+    biological: 1
+    threat: 2

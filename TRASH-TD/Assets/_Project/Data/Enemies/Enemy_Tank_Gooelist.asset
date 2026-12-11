@@ -43,3 +43,8 @@ MonoBehaviour:
   abilityDescription: "When blocked it duels: only its blocker can damage it. During the duel its DEF drops by 75% and its blocker's DEF drops by 50%."
   intelQuote: "En garde. Just you and me."
   intelLore: "A gentleman of green goo, decorated with flowers it grew itself. Gooelist challenges whoever blocks it to a one-on-one duel and ignores every other attack. Honourable, sticky, and very hard to scratch any other way."
+  classification:
+    assessed: 1
+    contamination: 5
+    biological: 4
+    threat: 2

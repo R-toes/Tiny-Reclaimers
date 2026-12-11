@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 253a53391cc94db4a6bf5fba8abf311c, type: 3}
+  m_Name: LORE_World_04_2_BiologicalResponse
+  m_EditorClassIdentifier: TrashTD.Runtime::TrashTD.Data.LoreEntryData
+  fileId: WLD-04-B
+  title: "BIOLOGICAL RESPONSE"
+  category: 0
+  tagLine: "Scale B-0 to B-4"
+  order: 2
+  parentFileId: WLD-04
+  body: "This describes what R-\u00D87 does to an exposed organism.\n\nMutation is not, by itself, a sign of hostility. Some of NERC's own Reclaimers are products of exposure: the scale records what has changed, not whose side it is on."
+  image: {fileID: 0}
+  guideStyle: 1
+  guideColumns: "CODE|CLASSIFICATION|DESCRIPTION"
+  guideRows:
+  - code: "B-0"
+    name: "Unaltered"
+    description: "No observable biological changes."
+  - code: "B-1"
+    name: "Adaptive"
+    description: "Develops unusual abilities or enhanced physical characteristics while retaining its original form."
+  - code: "B-2"
+    name: "Mutative"
+    description: "Experiences significant physical alterations, potentially gaining unusual biological functions."
+  - code: "B-3"
+    name: "Aberrant"
+    description: "Severe deformation and unpredictable biological behavior. Original characteristics may become unrecognizable."
+  - code: "B-4"
+    name: "Aberrational"
+    description: "Extensive restructuring of the organism, with little resemblance to its original biological composition."
+  guideNotes: "## KEY DISTINCTIONS\nThe distinction between B-1 and B-2 is particularly useful:\n- A B-1 organism might develop energy manipulation or enhanced senses.\n- A B-2 organism might develop additional limbs, unusual organs, or entirely new biological structures.\n- A B-3 organism might become a hostile creature with severely altered instincts.\n- A B-4 organism might become something that no longer resembles any known lifeform."
+  unlock: 0
+  unlockStageId: 

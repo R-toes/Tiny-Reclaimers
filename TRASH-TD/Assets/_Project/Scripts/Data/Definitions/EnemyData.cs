@@ -133,6 +133,9 @@ namespace TrashTD.Data
         [TextArea(3, 6)]
         public string intelLore;
 
+        [Tooltip("NERC R-Ø7 classification (Contamination / Biological Response / Threat), shown in Reclaimers' Intel")]
+        public R07Classification classification = new R07Classification();
+
         /// <summary>
         /// Get stats scaled by difficulty level multiplier.
         /// Difficulty scaling per GDD 1.5: "Stats (HP/ATK) scale per level."

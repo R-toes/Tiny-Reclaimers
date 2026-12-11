@@ -33,3 +33,8 @@ MonoBehaviour:
   operatorPrefab: {fileID: 4120733290429841632, guid: 76c65d7809ca45a9be8991dc10622e37, type: 3}
   intelQuote: "Bonk first. Questions never."
   intelLore: "A tiny pink brawler dragging a sledgehammer twice its size. Scrapper swings at whatever is in front of it and every so often rings a target so hard it forgets what it was doing. Its whole strategy fits in the quote above."
+  classification:
+    assessed: 1
+    contamination: 1
+    biological: 1
+    threat: 1

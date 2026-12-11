@@ -37,3 +37,8 @@ MonoBehaviour:
   - {fileID: -778048625425163850, guid: fb7e747a60597da4cad0a628dc2c7cbd, type: 3}
   - {fileID: -3832178603568851923, guid: fb7e747a60597da4cad0a628dc2c7cbd, type: 3}
   rareVariantChance: 0.05
+  classification:
+    assessed: 1
+    contamination: 3
+    biological: 2
+    threat: 1

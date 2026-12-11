@@ -51,3 +51,8 @@ MonoBehaviour:
   intelQuote: 
   intelLore: '"Is it an amber? Is it a resin? NO, it''s not a fire!" A quirky caster that hoards hardened clumps of prehistoric resin and slings them into enemy lines. It changes it''s color based on it''s rarity and its resin shifts into higher-energy colors to strike harder and bounce with greater force.'
   talentRangePattern: []
+  classification:
+    assessed: 1
+    contamination: 1
+    biological: 2
+    threat: 2

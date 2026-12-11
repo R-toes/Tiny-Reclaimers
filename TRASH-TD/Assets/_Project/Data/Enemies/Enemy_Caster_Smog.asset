@@ -44,3 +44,8 @@ MonoBehaviour:
   abilityDescription: "Ranged Arts attacker."
   intelQuote: "*wheeze* ...breathe deep."
   intelLore: "A bloated toad that lives inside a cloud of its own exhaust. Smog Caster lobs choking puffs at operators from a distance. Field teams report that the smell arrives several seconds before it does."
+  classification:
+    assessed: 1
+    contamination: 3
+    biological: 2
+    threat: 2
