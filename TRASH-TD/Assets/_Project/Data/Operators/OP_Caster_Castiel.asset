@@ -39,20 +39,35 @@ MonoBehaviour:
   - {x: 2, y: 0}
   damageType: 1
   drawTwoCardsOnDeath: 0
+  cannotBeHealed: 0
   bonusWhenIsolated: 0
   isolatedAttackMultiplier: 1.5
-  skillDescription: "<color=#FFD700>Base (2★):</color> Continuous light magic laser that locks onto one target. Damage ticks every 0.375 seconds and increases every 1.5 seconds from 5 to 15, 30, 80, 100, then 150.\n<color=#FFD700>1st upgrade (3★):</color> Ticks every 0.3 seconds and ramps every 1.2 seconds. Every step deals 20% more damage: 6, 18, 36, 96, 120, then 180.\n<color=#FFD700>2nd upgrade (4★):</color> Fires a second laser that locks onto another enemy in range and ramps on its own."
+  skillDescription: "<color=#FFD700>Base (2\u2605):</color> Continuous light magic laser that locks onto one target. Damage ticks every 0.375 seconds and increases every 1.5 seconds from 5 to 15, 30, 80, 100, then 150.\n<color=#FFD700>1st upgrade (3\u2605):</color> Ticks every 0.3 seconds and ramps every 1.2 seconds. Every step deals 20% more damage: 6, 18, 36, 96, 120, then 180.\n<color=#FFD700>2nd upgrade (4\u2605):</color> Fires a second laser that locks onto another enemy in range and ramps on its own."
   chillPerHit: 0
   chillSlowMultiplier: 0.65
   chillSlowDuration: 2.5
   chillFreezeThreshold: 100
   chillFreezeDuration: 1.5
+  digestSecondsRusher: 3
+  digestSecondsGrunt: 4.5
+  digestSecondsCaster: 6
+  digestSecondsTank: 12
+  digestDefBonusFraction: 0.15
+  digestTempHpFraction: 0.4
+  digestRegenFractionPerSecond: 0
+  digestTimeReductionUpgrade1: 0.2
+  digestRegenFractionPerSecondUpgrade1: 0.04
+  devourMaxSwallowBase: 1
+  devourMaxSwallowUpgrade2: 3
+  devourTriggersDeathEffects: 0
   portrait: {fileID: -1872746053690042025, guid: 525e95c0567c1734eab00f6c83fc2a88, type: 3}
   operatorPrefab: {fileID: 1724151342938439340, guid: 7e1c5a9d3b4f48a6c2e0d8f7b5a1c9e6, type: 3}
-  intelQuote: "Hold still. It only hurts more if you run."
-  intelLore: "Not built. Not born. Castiel is a relic of something cast down from the heavens: a shard of an unknown entity sent to burn away impurity, and it has found a great deal of it here. The NERC researchers who dug it from the crust called it a lens crystal. That is only the part of it that fits inside this world. Look too long and its shape stops agreeing with itself, too many edges, a face that is only ever the thing you just looked away from. It holds one beam on one target, and the light grows hotter the longer it is held. It speaks in a single calm, ringing tone. Those who stayed to listen were never counted."
+  projectileOrigin: {x: 0, y: 0}
+  intelQuote: Hold still. It only hurts more if you run.
+  intelLore: 'Not built. Not born. Castiel is a relic of something cast down from the heavens: a shard of an unknown entity sent to burn away impurity, and it has found a great deal of it here. The NERC researchers who dug it from the crust called it a lens crystal. That is only the part of it that fits inside this world. Look too long and its shape stops agreeing with itself, too many edges, a face that is only ever the thing you just looked away from. It holds one beam on one target, and the light grows hotter the longer it is held. It speaks in a single calm, ringing tone. Those who stayed to listen were never counted.'
   classification:
     assessed: 1
     contamination: 0
     biological: 0
-    threat: 4
+    threat: 5
+  talentRangePattern: []

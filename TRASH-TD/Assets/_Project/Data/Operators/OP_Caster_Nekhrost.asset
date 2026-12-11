@@ -38,20 +38,32 @@ MonoBehaviour:
   cannotBeHealed: 0
   bonusWhenIsolated: 0
   isolatedAttackMultiplier: 1.5
-  skillDescription: "<color=#FFD700>Base (1★):</color> Applies chill to slow and freeze enemies. Freezing an enemy grants 25% faster attacks for 3.5 seconds. Every 4th attack fires 1 extra shard at another enemy in range, or the same enemy if alone.\n<color=#FFD700>1st upgrade (2★):</color> While Nekhrost is deployed, all operators deal 50% more damage to frozen enemies.\n<color=#FFD700>2nd upgrade (3★):</color> Fires 3 shards per attack at different enemies when possible, repeating targets if fewer than 3 are in range. The every-4th-attack bonus adds 1 more shard, for 4 total. Her freeze haste remains."
+  skillDescription: "<color=#FFD700>Base (1\u2605):</color> Applies chill to slow and freeze enemies. Freezing an enemy grants 25% faster attacks for 3.5 seconds. Every 4th attack fires 1 extra shard at another enemy in range, or the same enemy if alone.\n<color=#FFD700>1st upgrade (2\u2605):</color> While Nekhrost is deployed, all operators deal 50% more damage to frozen enemies.\n<color=#FFD700>2nd upgrade (3\u2605):</color> Fires 3 shards per attack at different enemies when possible, repeating targets if fewer than 3 are in range. The every-4th-attack bonus adds 1 more shard, for 4 total. Her freeze haste remains."
   chillPerHit: 30
   chillSlowMultiplier: 0.5
   chillSlowDuration: 2.5
   chillFreezeThreshold: 90
   chillFreezeDuration: 1.5
+  digestSecondsRusher: 3
+  digestSecondsGrunt: 4.5
+  digestSecondsCaster: 6
+  digestSecondsTank: 12
+  digestDefBonusFraction: 0.15
+  digestTempHpFraction: 0.4
+  digestRegenFractionPerSecond: 0
+  digestTimeReductionUpgrade1: 0.2
+  digestRegenFractionPerSecondUpgrade1: 0.04
+  devourMaxSwallowBase: 1
+  devourMaxSwallowUpgrade2: 3
+  devourTriggersDeathEffects: 0
   portrait: {fileID: -8846849301509126494, guid: 594cd36f94a25cc4981b40f2404f7b5e, type: 3}
   operatorPrefab: {fileID: 1724151342938439338, guid: 9659243027b34e37af8209e5a328d005, type: 3}
   projectileOrigin: {x: -0.13, y: -2}
   intelQuote: Slow down. Breathe. Freeze.
   intelLore: A frost-furred cat whose paws stay cold even on the floor of the NERC Works Plant. Nekhrost frosts enemies until they lock up solid, and works faster once something stops moving. It treats every fight like an unhurried winter walk.
-  talentRangePattern: []
   classification:
     assessed: 1
     contamination: 1
-    biological: 2
-    threat: 2
+    biological: 3
+    threat: 1
+  talentRangePattern: []

@@ -67,6 +67,17 @@ namespace TrashTD.Tests
         }
 
         [Test]
+        public void RecordBadges_ShowTheCodeWithoutTheDash()
+        {
+            var rating = new R07Classification { assessed = true, contamination = 1, biological = 4, threat = 3 };
+
+            Assert.AreEqual("C1", TrashTD.UI.ReclaimersIntelUI.BadgeCode(R07Scale.ContaminationCode(rating)));
+            Assert.AreEqual("B4", TrashTD.UI.ReclaimersIntelUI.BadgeCode(R07Scale.BiologicalCode(rating)));
+            Assert.AreEqual("T3", TrashTD.UI.ReclaimersIntelUI.BadgeCode(R07Scale.ThreatCode(rating)));
+            Assert.AreEqual("C?", TrashTD.UI.ReclaimersIntelUI.BadgeCode(R07Scale.ContaminationCode(null)), "unassessed");
+        }
+
+        [Test]
         public void LoreText_IsSplitIntoParagraphs_AtBlankLines()
         {
             var paragraphs = TrashTD.UI.ReclaimersIntelUI.SplitParagraphs("First line\nstill first.\n\n\nSecond.\r\n  \r\nThird.\n");

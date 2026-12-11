@@ -32,20 +32,32 @@ MonoBehaviour:
   cannotBeHealed: 0
   bonusWhenIsolated: 0
   isolatedAttackMultiplier: 1.5
-  skillDescription: "<color=#FFD700>Base (3★):</color> Global range. Every 5s, heals the operator with the lowest HP% anywhere on the field.\n<color=#FFD700>1st upgrade (4★):</color> Cooldown is changed to 3s. Heals up to 2 operators.\n<color=#FFD700>2nd upgrade (5★):</color> Restores HP of all operators on the map by a fixed +5 HP per second (excluding Drawgoo)."
+  skillDescription: "<color=#FFD700>Base (3\u2605):</color> Global range. Every 5s, heals the operator with the lowest HP% anywhere on the field.\n<color=#FFD700>1st upgrade (4\u2605):</color> Cooldown is changed to 3s. Heals up to 2 operators.\n<color=#FFD700>2nd upgrade (5\u2605):</color> Restores HP of all operators on the map by a fixed +5 HP per second (excluding Drawgoo)."
   chillPerHit: 0
   chillSlowMultiplier: 0.65
   chillSlowDuration: 2.5
   chillFreezeThreshold: 100
   chillFreezeDuration: 1.5
+  digestSecondsRusher: 3
+  digestSecondsGrunt: 4.5
+  digestSecondsCaster: 6
+  digestSecondsTank: 12
+  digestDefBonusFraction: 0.15
+  digestTempHpFraction: 0.4
+  digestRegenFractionPerSecond: 0
+  digestTimeReductionUpgrade1: 0.2
+  digestRegenFractionPerSecondUpgrade1: 0.04
+  devourMaxSwallowBase: 1
+  devourMaxSwallowUpgrade2: 3
+  devourTriggersDeathEffects: 0
   portrait: {fileID: -5912481699741625291, guid: d8c90094290d4af4f96bfdf409a0352e, type: 3}
   operatorPrefab: {fileID: 727589208885156909, guid: 9e1fbbc36ca44f4e8e15501db61ed4be, type: 3}
   projectileOrigin: {x: -0.1, y: -0.12}
   intelQuote: 
   intelLore: "True to its name meaning \"cure-all,\" Panacea belongs to an elusive species of nine-tailed foxes roaming the barren wasteland loaded with survival gear and apothecary flasks. It took great personal offense when Drawgoo stubbornly refused to be healed. Don't ask how they brew their potions\u2014we have no idea."
-  talentRangePattern: []
   classification:
     assessed: 1
     contamination: 1
-    biological: 2
+    biological: 0
     threat: 1
+  talentRangePattern: []

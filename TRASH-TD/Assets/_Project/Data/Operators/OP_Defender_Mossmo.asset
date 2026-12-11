@@ -37,20 +37,32 @@ MonoBehaviour:
   cannotBeHealed: 0
   bonusWhenIsolated: 0
   isolatedAttackMultiplier: 1.5
-  skillDescription: "<color=#FFD700>Base (3★):</color> Does not attack and taunts nearby ranged enemies. When taking damage, heals up to 2 operators in range (including himself). If a blocked enemy is stalled for 20s, the enemy becomes Enraged: gains +35% ATK, but loses 5% max HP per second until defeated.\n<color=#FFD700>1st upgrade (4★):</color> Automatically heals operators in range if their HP is below 50%, and expands taunt range by 1 additional tile radius.\n<color=#FFD700>2nd upgrade (5★):</color> Expands healing range and reduces Enraged enemy damage by 10%."
+  skillDescription: "<color=#FFD700>Base (3\u2605):</color> Does not attack and taunts nearby ranged enemies. When taking damage, heals up to 2 operators in range (including himself). If a blocked enemy is stalled for 20s, the enemy becomes Enraged: gains +35% ATK, but loses 5% max HP per second until defeated.\n<color=#FFD700>1st upgrade (4\u2605):</color> Automatically heals operators in range if their HP is below 50%, and expands taunt range by 1 additional tile radius.\n<color=#FFD700>2nd upgrade (5\u2605):</color> Expands healing range and reduces Enraged enemy damage by 10%."
   chillPerHit: 0
   chillSlowMultiplier: 0.65
   chillSlowDuration: 2.5
   chillFreezeThreshold: 100
   chillFreezeDuration: 1.5
+  digestSecondsRusher: 3
+  digestSecondsGrunt: 4.5
+  digestSecondsCaster: 6
+  digestSecondsTank: 12
+  digestDefBonusFraction: 0.15
+  digestTempHpFraction: 0.4
+  digestRegenFractionPerSecond: 0
+  digestTimeReductionUpgrade1: 0.2
+  digestRegenFractionPerSecondUpgrade1: 0.04
+  devourMaxSwallowBase: 1
+  devourMaxSwallowUpgrade2: 3
+  devourTriggersDeathEffects: 0
   portrait: {fileID: -6106041438205602732, guid: 5e115e17c5c350c4ea8d0eb47e7bcf67, type: 3}
   operatorPrefab: {fileID: 4120733290429841632, guid: d7c3b8a1e2f4509618a3b2c1d4e5f6a7, type: 3}
   projectileOrigin: {x: 0, y: 0}
   intelQuote: Go on, hit me. It helps.
   intelLore: "A massive, gentle moose whose pelt and antlers have completely fused with living moss and fungal flora from a flooded culvert in Railyard Drain. Completely unbothered by the apocalyptic ruins, Mossmo never raises a hoof to attack, yet enemies can't resist charging it\u2014only for every blow against its thick hide to disperse soothing blooms that mend nearby allies."
-  talentRangePattern: []
   classification:
     assessed: 1
-    contamination: 3
+    contamination: 4
     biological: 3
     threat: 0
+  talentRangePattern: []

@@ -42,19 +42,32 @@ MonoBehaviour:
   cannotBeHealed: 0
   bonusWhenIsolated: 0
   isolatedAttackMultiplier: 1.5
-  skillDescription: "<color=#FFD700>Base (2★):</color> Shells deal physical AoE damage. Every 4th attack is a screech: it hits every enemy in range for half damage and knocks flyers to the ground, stunned for 2 seconds.\n<color=#FFD700>1st upgrade (3★):</color> The screech slows ground enemies by 25% for 2 seconds.\n<color=#FFD700>2nd upgrade (4★):</color> Shells hit a 3x3 area. +25% damage, +10% attack speed."
+  skillDescription: "<color=#FFD700>Base (2\u2605):</color> Shells deal physical AoE damage. Every 4th attack is a screech: it hits every enemy in range for half damage and knocks flyers to the ground, stunned for 2 seconds.\n<color=#FFD700>1st upgrade (3\u2605):</color> The screech slows ground enemies by 25% for 2 seconds.\n<color=#FFD700>2nd upgrade (4\u2605):</color> Shells hit a 3x3 area. +25% damage, +10% attack speed."
   chillPerHit: 0
   chillSlowMultiplier: 0.65
   chillSlowDuration: 2.5
   chillFreezeThreshold: 100
   chillFreezeDuration: 1.5
+  digestSecondsRusher: 3
+  digestSecondsGrunt: 4.5
+  digestSecondsCaster: 6
+  digestSecondsTank: 12
+  digestDefBonusFraction: 0.15
+  digestTempHpFraction: 0.4
+  digestRegenFractionPerSecond: 0
+  digestTimeReductionUpgrade1: 0.2
+  digestRegenFractionPerSecondUpgrade1: 0.04
+  devourMaxSwallowBase: 1
+  devourMaxSwallowUpgrade2: 3
+  devourTriggersDeathEffects: 0
   portrait: {fileID: 2852021855427992641, guid: 37337f455880fe142b7dfe738b883df5, type: 3}
   operatorPrefab: {fileID: 8073437536669919666, guid: fd776bb5e929446fb03fc18081ac6640, type: 3}
   projectileOrigin: {x: -0.31, y: 0.5}
-  intelQuote: ""
-  intelLore: ""
+  intelQuote: 
+  intelLore: 
   classification:
     assessed: 1
     contamination: 1
-    biological: 2
+    biological: 3
     threat: 3
+  talentRangePattern: []

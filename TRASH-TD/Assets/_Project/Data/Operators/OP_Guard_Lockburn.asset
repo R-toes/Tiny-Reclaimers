@@ -34,21 +34,35 @@ MonoBehaviour:
   - {x: 2, y: 0}
   damageType: 1
   drawTwoCardsOnDeath: 0
+  cannotBeHealed: 0
   bonusWhenIsolated: 0
   isolatedAttackMultiplier: 1.5
-  skillDescription: "<color=#FFD700>Base (2★):</color> Reduces attack interval when not blocking, and increases ATK by 25% when blocking. Deals Physical damage with a melee slash to enemies on his tile, and Arts damage with ranged attacks to all forward tiles in range.\n<color=#FFD700>1st upgrade (3★):</color> Extends attack range by 1.\n<color=#FFD700>2nd upgrade (4★):</color> Both buffs are now applied and deals physical/arts damage based on target's DEF/RES."
+  skillDescription: "<color=#FFD700>Base (2\u2605):</color> Reduces attack interval when not blocking, and increases ATK by 25% when blocking. Deals Physical damage with a melee slash to enemies on his tile, and Arts damage with ranged attacks to all forward tiles in range.\n<color=#FFD700>1st upgrade (3\u2605):</color> Extends attack range by 1.\n<color=#FFD700>2nd upgrade (4\u2605):</color> Both buffs are now applied and deals physical/arts damage based on target's DEF/RES."
   chillPerHit: 0
   chillSlowMultiplier: 0.65
   chillSlowDuration: 2.5
   chillFreezeThreshold: 100
   chillFreezeDuration: 1.5
+  digestSecondsRusher: 3
+  digestSecondsGrunt: 4.5
+  digestSecondsCaster: 6
+  digestSecondsTank: 12
+  digestDefBonusFraction: 0.15
+  digestTempHpFraction: 0.4
+  digestRegenFractionPerSecond: 0
+  digestTimeReductionUpgrade1: 0.2
+  digestRegenFractionPerSecondUpgrade1: 0.04
+  devourMaxSwallowBase: 1
+  devourMaxSwallowUpgrade2: 3
+  devourTriggersDeathEffects: 0
   portrait: {fileID: -1820305707, guid: 5f916e8f4d91062499ba93d080aec19d, type: 3}
   operatorPrefab: {fileID: 8120733290429841632, guid: f9a8b7c6d5e432109876543210abcdef, type: 3}
   projectileOrigin: {x: -0.25, y: 0.13}
-  intelQuote: "Close or far, you're getting burned."
-  intelLore: "A cinder drake who burned his way out of the NERC Works Plant holding cells, with a long list of arson charges behind him. A furnace burns where his heart should be, and if he ever stops venting flame he cooks from the inside, so every fire he sets is his next breath. Lockburn claws whatever stands on his tile and spits fire down the lane at everything else, and he fights hardest with something in his grip. The guards who came after him are ash. He does not remember their names."
+  intelQuote: Close or far, you're getting burned.
+  intelLore: A cinder drake who burned his way out of the NERC Works Plant holding cells, with a long list of arson charges behind him. A furnace burns where his heart should be, and if he ever stops venting flame he cooks from the inside, so every fire he sets is his next breath. Lockburn claws whatever stands on his tile and spits fire down the lane at everything else, and he fights hardest with something in his grip. The guards who came after him are ash. He does not remember their names.
   classification:
     assessed: 1
-    contamination: 3
-    biological: 3
-    threat: 3
+    contamination: 2
+    biological: 2
+    threat: 4
+  talentRangePattern: []

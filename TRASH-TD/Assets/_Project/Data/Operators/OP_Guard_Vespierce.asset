@@ -31,21 +31,35 @@ MonoBehaviour:
   - {x: 2, y: 0}
   damageType: 0
   drawTwoCardsOnDeath: 0
+  cannotBeHealed: 0
   bonusWhenIsolated: 1
   isolatedAttackMultiplier: 2
-  skillDescription: "<color=#FFD700>Base (3★):</color> Only enemies he blocks and Tanks can target him directly. Deals 2.0x damage while isolated and restores 2.5% max HP every second after 5 seconds without damage.\n<color=#FFD700>1st upgrade (4★):</color> Every third successful attack sends a phantom after the enemy closest to the exit, regardless of range. It deals 300% ATK, including the isolation multiplier when active.\n<color=#FFD700>2nd upgrade (5★):</color> Direct enemy attacks deal 35% less damage and reflect 20% of their original damage, once per attacker every 0.6 seconds."
+  skillDescription: "<color=#FFD700>Base (3\u2605):</color> Only enemies he blocks and Tanks can target him directly. Deals 2.0x damage while isolated and restores 2.5% max HP every second after 5 seconds without damage.\n<color=#FFD700>1st upgrade (4\u2605):</color> Every third successful attack sends a phantom after the enemy closest to the exit, regardless of range. It deals 300% ATK, including the isolation multiplier when active.\n<color=#FFD700>2nd upgrade (5\u2605):</color> Direct enemy attacks deal 35% less damage and reflect 20% of their original damage, once per attacker every 0.6 seconds."
   chillPerHit: 0
   chillSlowMultiplier: 0.65
   chillSlowDuration: 2.5
   chillFreezeThreshold: 100
   chillFreezeDuration: 1.5
+  digestSecondsRusher: 3
+  digestSecondsGrunt: 4.5
+  digestSecondsCaster: 6
+  digestSecondsTank: 12
+  digestDefBonusFraction: 0.15
+  digestTempHpFraction: 0.4
+  digestRegenFractionPerSecond: 0
+  digestTimeReductionUpgrade1: 0.2
+  digestRegenFractionPerSecondUpgrade1: 0.04
+  devourMaxSwallowBase: 1
+  devourMaxSwallowUpgrade2: 3
+  devourTriggersDeathEffects: 0
   portrait: {fileID: 2426505987633283266, guid: 40492eeb02783134cbc4e16243dc8a13, type: 3}
   operatorPrefab: {fileID: 4120733290429841632, guid: e1f7e3b66aa5452bb562337107704521, type: 3}
   projectileOrigin: {x: -0.34, y: 0.28}
-  intelQuote: "Give me room. I don't share."
-  intelLore: "A blade-armed mantis that fights best with nobody around to watch. Vespierce hits twice as hard when no ally stands near it, and quietly knits itself back together once the fighting lets up. Prefers the night shift."
+  intelQuote: Give me room. I don't share.
+  intelLore: A blade-armed mantis that fights best with nobody around to watch. Vespierce hits twice as hard when no ally stands near it, and quietly knits itself back together once the fighting lets up. Prefers the night shift.
   classification:
     assessed: 1
-    contamination: 2
+    contamination: 1
     biological: 2
-    threat: 3
+    threat: 4
+  talentRangePattern: []

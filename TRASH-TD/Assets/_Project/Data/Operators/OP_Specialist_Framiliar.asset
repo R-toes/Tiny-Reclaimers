@@ -35,20 +35,32 @@ MonoBehaviour:
   cannotBeHealed: 0
   bonusWhenIsolated: 0
   isolatedAttackMultiplier: 1.5
-  skillDescription: "<color=#FFD700>Base (2★):</color> Copies any operator in your deck, taking on their form in grayscale. When retreated in the same preparation phase, returns as Framiliar; if retreated in the next prep phase, returns as the copied operator. Specialists have no retreat cooldown.\n<color=#FFD700>1st upgrade (3★):</color> Copies any operator in your deck as 1x Upgraded (or their upgrade level if higher).\n<color=#FFD700>2nd upgrade (4★):</color> Copies any operator in your deck as 2x Upgraded."
+  skillDescription: "<color=#FFD700>Base (2\u2605):</color> Copies any operator in your deck, taking on their form in grayscale. When retreated in the same preparation phase, returns as Framiliar; if retreated in the next prep phase, returns as the copied operator. Specialists have no retreat cooldown.\n<color=#FFD700>1st upgrade (3\u2605):</color> Copies any operator in your deck as 1x Upgraded (or their upgrade level if higher).\n<color=#FFD700>2nd upgrade (4\u2605):</color> Copies any operator in your deck as 2x Upgraded."
   chillPerHit: 0
   chillSlowMultiplier: 0.65
   chillSlowDuration: 2.5
   chillFreezeThreshold: 100
   chillFreezeDuration: 1.5
+  digestSecondsRusher: 3
+  digestSecondsGrunt: 4.5
+  digestSecondsCaster: 6
+  digestSecondsTank: 12
+  digestDefBonusFraction: 0.15
+  digestTempHpFraction: 0.4
+  digestRegenFractionPerSecond: 0
+  digestTimeReductionUpgrade1: 0.2
+  digestRegenFractionPerSecondUpgrade1: 0.04
+  devourMaxSwallowBase: 1
+  devourMaxSwallowUpgrade2: 3
+  devourTriggersDeathEffects: 0
   portrait: {fileID: -2383767432185671046, guid: e47e00f265ee6fb43ae95c08488be5f9, type: 3}
   operatorPrefab: {fileID: 6120733290429841632, guid: e2f3a4b5c6d7890123456789abcdef02, type: 3}
   projectileOrigin: {x: -0.38, y: 0.03}
   intelQuote: 
   intelLore: A bizarre creature resembling a monochrome framed picture recovered from the ruins. Framiliar studies the squad and flawlessly copies any Reclaimer, fighting in their exact shape and style while completely drained of color. Nobody knows what it looks like when it drops the frame
-  talentRangePattern: []
   classification:
     assessed: 1
-    contamination: 2
-    biological: 3
-    threat: 2
+    contamination: 0
+    biological: 0
+    threat: 0
+  talentRangePattern: []

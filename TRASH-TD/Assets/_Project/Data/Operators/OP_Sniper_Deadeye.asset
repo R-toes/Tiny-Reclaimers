@@ -36,22 +36,35 @@ MonoBehaviour:
   - {x: 3, y: 1}
   damageType: 0
   drawTwoCardsOnDeath: 0
+  cannotBeHealed: 0
   bonusWhenIsolated: 0
   isolatedAttackMultiplier: 1.5
-  skillDescription: "<color=#FFD700>Base (1★):</color> Deals 20% more damage to flying enemies, but his attack interval is 20% longer while an aerial target is in range.\n<color=#FFD700>1st upgrade (2★):</color> Removes the attack interval penalty while keeping the flying-enemy damage bonus. Each landed hit against the same target adds 2% of ATK as damage, starting on the first hit and capped at +100%; switching targets resets the bonus.\n<color=#FFD700>2nd upgrade (3★):</color> After killing an enemy, his next shot deals an additional 100% damage."
+  skillDescription: "<color=#FFD700>Base (1\u2605):</color> Deals 20% more damage to flying enemies, but his attack interval is 20% longer while an aerial target is in range.\n<color=#FFD700>1st upgrade (2\u2605):</color> Removes the attack interval penalty while keeping the flying-enemy damage bonus. Each landed hit against the same target adds 2% of ATK as damage, starting on the first hit and capped at +100%; switching targets resets the bonus.\n<color=#FFD700>2nd upgrade (3\u2605):</color> After killing an enemy, his next shot deals an additional 100% damage."
   chillPerHit: 0
   chillSlowMultiplier: 0.65
   chillSlowDuration: 2.5
   chillFreezeThreshold: 100
   chillFreezeDuration: 1.5
+  digestSecondsRusher: 3
+  digestSecondsGrunt: 4.5
+  digestSecondsCaster: 6
+  digestSecondsTank: 12
+  digestDefBonusFraction: 0.15
+  digestTempHpFraction: 0.4
+  digestRegenFractionPerSecond: 0
+  digestTimeReductionUpgrade1: 0.2
+  digestRegenFractionPerSecondUpgrade1: 0.04
+  devourMaxSwallowBase: 1
+  devourMaxSwallowUpgrade2: 3
+  devourTriggersDeathEffects: 0
   portrait: {fileID: -4691806355717932049, guid: e5f3f422054a5ac47a0160148a848406, type: 3}
   operatorPrefab: {fileID: 685036189517171224, guid: 83469e4c69a448f58a694844db277f9d, type: 3}
   projectileOrigin: {x: -0.42, y: -0.08}
   intelQuote: Wings just make bigger targets.
   intelLore: 'The Blight killed its eyes years ago, but crystals continued growing inside their empty sockets, burrowing deeper each day, its countless facets scatter light into thousands of reflections, letting it see through almost any space. Yet some reflections reveal things that should not exist: faces in agony, familiar silhouettes disfigured, and entities that mimics its movements a fraction too late. The last time it saw its reflection, something inside it was still blinking.'
-  talentRangePattern: []
   classification:
     assessed: 1
     contamination: 3
-    biological: 3
-    threat: 2
+    biological: 4
+    threat: 4
+  talentRangePattern: []

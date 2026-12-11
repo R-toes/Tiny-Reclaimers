@@ -30,21 +30,35 @@ MonoBehaviour:
   - {x: 0, y: 0}
   damageType: 0
   drawTwoCardsOnDeath: 0
+  cannotBeHealed: 0
   bonusWhenIsolated: 0
   isolatedAttackMultiplier: 1.5
-  skillDescription: "<color=#FFD700>Base (2★):</color> Whenever Thornchin is attacked, it retaliates against the attacker with sharp urchin spines, dealing Physical damage equal to Thornchin's ATK.\n<color=#FFD700>1st upgrade (3★):</color> Retaliate spikes deal an additional DOT of 5 Arts damage for 5 seconds (stacks up to 4 times) and deal additional AoE damage in adjacent tiles.\n<color=#FFD700>2nd upgrade (4★):</color> AoE damage expands to all surrounding tiles."
+  skillDescription: "<color=#FFD700>Base (2\u2605):</color> Whenever Thornchin is attacked, it retaliates against the attacker with sharp urchin spines, dealing Physical damage equal to Thornchin's ATK.\n<color=#FFD700>1st upgrade (3\u2605):</color> Retaliate spikes deal an additional DOT of 5 Arts damage for 5 seconds (stacks up to 4 times) and deal additional AoE damage in adjacent tiles.\n<color=#FFD700>2nd upgrade (4\u2605):</color> AoE damage expands to all surrounding tiles."
   chillPerHit: 0
   chillSlowMultiplier: 0.65
   chillSlowDuration: 2.5
   chillFreezeThreshold: 100
   chillFreezeDuration: 1.5
+  digestSecondsRusher: 3
+  digestSecondsGrunt: 4.5
+  digestSecondsCaster: 6
+  digestSecondsTank: 12
+  digestDefBonusFraction: 0.15
+  digestTempHpFraction: 0.4
+  digestRegenFractionPerSecond: 0
+  digestTimeReductionUpgrade1: 0.2
+  digestRegenFractionPerSecondUpgrade1: 0.04
+  devourMaxSwallowBase: 1
+  devourMaxSwallowUpgrade2: 3
+  devourTriggersDeathEffects: 0
   portrait: {fileID: -5567693554339136048, guid: 729ff55dbb36a314f90b25846c7777e1, type: 3}
   operatorPrefab: {fileID: 7120733290429841632, guid: e8f7a6b5c4d32109876543210abcdef2, type: 3}
   projectileOrigin: {x: -0.03, y: 0.03}
-  intelQuote: "Go ahead. Touch me."
-  intelLore: "A sea urchin barely bigger than a bottle cap. Thornchin holds its tile and lets enemies learn the hard way: every attack it takes is answered with a spray of spines. Small, round, and very, very rude."
+  intelQuote: Go ahead. Touch me.
+  intelLore: 'A sea urchin barely bigger than a bottle cap. Thornchin holds its tile and lets enemies learn the hard way: every attack it takes is answered with a spray of spines. Small, round, and very, very rude.'
   classification:
     assessed: 1
     contamination: 1
     biological: 1
-    threat: 1
+    threat: 2
+  talentRangePattern: []

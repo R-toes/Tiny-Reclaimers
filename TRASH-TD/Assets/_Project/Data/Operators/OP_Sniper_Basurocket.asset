@@ -37,21 +37,35 @@ MonoBehaviour:
   - {x: 7, y: 0}
   damageType: 0
   drawTwoCardsOnDeath: 0
+  cannotBeHealed: 0
   bonusWhenIsolated: 0
   isolatedAttackMultiplier: 1.5
-  skillDescription: "<color=#FFD700>Base (3★):</color> Long-range explosive sniper. Fires up to 7 tiles forward, cannot attack the adjacent tile, and deals high physical area damage on impact.\n<color=#FFD700>1st upgrade (4★):</color> Fires every 2.3 seconds (was 2.8) and reaches 1 tile further, up to 8 tiles forward.\n<color=#FFD700>2nd upgrade (5★):</color> After the blast, 8 cluster bombs explode at once on and around it, each dealing 30% of the main blast's damage in its own small circle. An enemy can take one bomb on top of the main blast."
+  skillDescription: "<color=#FFD700>Base (3\u2605):</color> Long-range explosive sniper. Fires up to 7 tiles forward, cannot attack the adjacent tile, and deals high physical area damage on impact.\n<color=#FFD700>1st upgrade (4\u2605):</color> Fires every 2.3 seconds (was 2.8) and reaches 1 tile further, up to 8 tiles forward.\n<color=#FFD700>2nd upgrade (5\u2605):</color> After the blast, 8 cluster bombs explode at once on and around it, each dealing 30% of the main blast's damage in its own small circle. An enemy can take one bomb on top of the main blast."
   chillPerHit: 0
   chillSlowMultiplier: 0.65
   chillSlowDuration: 2.5
   chillFreezeThreshold: 100
   chillFreezeDuration: 1.5
+  digestSecondsRusher: 3
+  digestSecondsGrunt: 4.5
+  digestSecondsCaster: 6
+  digestSecondsTank: 12
+  digestDefBonusFraction: 0.15
+  digestTempHpFraction: 0.4
+  digestRegenFractionPerSecond: 0
+  digestTimeReductionUpgrade1: 0.2
+  digestRegenFractionPerSecondUpgrade1: 0.04
+  devourMaxSwallowBase: 1
+  devourMaxSwallowUpgrade2: 3
+  devourTriggersDeathEffects: 0
   portrait: {fileID: 359521540, guid: aab3535792b35934aa0c00872bc97b5e, type: 3}
   operatorPrefab: {fileID: 685036189517171225, guid: 6c1e8a4f9d2b47a3b5e7c0f2d4a6b8e9, type: 3}
   projectileOrigin: {x: -0.28, y: 0.27}
-  intelQuote: "If it fits in the tube, it flies."
-  intelLore: "A scrapyard tabby who built a launcher out of drainpipe, duct tape and a fire extinguisher. Basurocket loads anything heavy enough to hurt and refuses to fire at anything close enough to touch. Quartermaster's note: stop letting it \"borrow\" the squad's spare parts."
+  intelQuote: If it fits in the tube, it flies.
+  intelLore: 'A scrapyard tabby who built a launcher out of drainpipe, duct tape and a fire extinguisher. Basurocket loads anything heavy enough to hurt and refuses to fire at anything close enough to touch. Quartermaster''s note: stop letting it "borrow" the squad''s spare parts.'
   classification:
     assessed: 1
     contamination: 1
-    biological: 1
+    biological: 0
     threat: 3
+  talentRangePattern: []

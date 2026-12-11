@@ -41,7 +41,6 @@ namespace TrashTD.UI
         private RectTransform loreListContent;
         private Text loreStamp;
         private Text loreFileText;
-        private Text loreClassText;
         private Text loreTitleText;
         private Text loreTagText;
         private Image loreRule;
@@ -186,8 +185,7 @@ namespace TrashTD.UI
 
             // ── Heading (placed under the picture per file: LayoutLoreDocument) ──
             loreFileText = CreateText(loreCard, string.Empty, 10, TextAnchor.MiddleLeft, HintColor);
-            loreClassText = CreateText(loreCard, string.Empty, 10, TextAnchor.MiddleRight, LabelColor); // a site's R-Ø7 code
-            loreClassText.supportRichText = true;
+            loreBadges = BuildClassBadges(loreCard, DetailX + width, 0f); // a site's R-Ø7 classification
             loreTitleText = CreateText(loreCard, string.Empty, 28, TextAnchor.MiddleLeft, LoreBright);
             loreTitleText.horizontalOverflow = HorizontalWrapMode.Overflow;
             loreTagText = CreateText(loreCard, string.Empty, 11, TextAnchor.MiddleLeft, AmberColor);
@@ -233,7 +231,7 @@ namespace TrashTD.UI
         {
             float width = DetailWidth;
             PlaceTopLeft(loreFileText.rectTransform, DetailX, top, width, 20f);
-            PlaceTopLeft(loreClassText.rectTransform, DetailX, top, width, 20f);
+            PlaceClassBadges(loreBadges, DetailX + width, top + 10f); // centred on the file line, clear of the title
             PlaceTopLeft(loreTitleText.rectTransform, DetailX, top + 24f, width, 40f);
             PlaceTopLeft(loreTagText.rectTransform, DetailX, top + 70f, width, 20f);
             float bodyTop = top + (hasTag ? LoreHeadingHeight : LoreHeadingHeight - 26f);
@@ -407,7 +405,7 @@ namespace TrashTD.UI
 
             float top = ShowLorePicture(file, item.Locked);
             loreTagText.text = item.Locked ? string.Empty : file.Tag.ToUpperInvariant();
-            loreClassText.text = file.Classification != null ? RichClassificationCode(file.Classification, item.Locked) : string.Empty;
+            ShowClassBadges(loreBadges, file.Classification, item.Locked, file.Classification != null);
             LayoutLoreDocument(top, item.Locked || !string.IsNullOrEmpty(loreTagText.text));
 
             if (item.Locked)
@@ -430,8 +428,6 @@ namespace TrashTD.UI
             loreRedaction.gameObject.SetActive(false);
             loreBodyScroll.gameObject.SetActive(true);
             string body = string.IsNullOrWhiteSpace(file.Body) ? "No records recovered yet." : file.Body;
-            if (file.Classification != null)
-                body += "\n\n<color=" + Hex(AmberColor) + ">" + ClassificationHeader + "</color>\n" + ClassificationBreakdown(file.Classification);
             SetLoreBody(body);
             ShowLoreGuide(file);
             loreBodyScroll.verticalNormalizedPosition = 1f;
@@ -467,7 +463,7 @@ namespace TrashTD.UI
             scrambled.RemoveAll(entry => entry.text == loreTitleText);
             LayoutLoreDocument(ShowLorePicture(null, false), false);
             loreFileText.text = string.Empty;
-            loreClassText.text = string.Empty;
+            ShowClassBadges(loreBadges, null, false, false);
             loreTitleText.text = "NO FILES";
             loreTitleText.color = LoreBright;
             loreTagText.text = string.Empty;

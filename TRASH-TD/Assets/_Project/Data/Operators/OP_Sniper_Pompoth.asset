@@ -45,14 +45,26 @@ MonoBehaviour:
   chillSlowDuration: 2.5
   chillFreezeThreshold: 100
   chillFreezeDuration: 1.5
+  digestSecondsRusher: 3
+  digestSecondsGrunt: 4.5
+  digestSecondsCaster: 6
+  digestSecondsTank: 12
+  digestDefBonusFraction: 0.15
+  digestTempHpFraction: 0.4
+  digestRegenFractionPerSecond: 0
+  digestTimeReductionUpgrade1: 0.2
+  digestRegenFractionPerSecondUpgrade1: 0.04
+  devourMaxSwallowBase: 1
+  devourMaxSwallowUpgrade2: 3
+  devourTriggersDeathEffects: 0
   portrait: {fileID: 6034814416671764318, guid: 0c6f277420ab35e418cfc632e091eb41, type: 3}
   operatorPrefab: {fileID: 7111000000000001, guid: ed808369bcbe44249cd67b7a106e48da, type: 3}
   projectileOrigin: {x: 0, y: 0.05}
   intelQuote: More bullets, same result.
   intelLore: "Pompoth fires in rapid bursts, keeping enemies suppressed with a relentless stream of shots. The more crowded her range, the more she gets into the rhythm \u2014 her trigger finger tightens with every new target."
-  talentRangePattern: []
   classification:
     assessed: 1
     contamination: 1
     biological: 1
-    threat: 2
+    threat: 5
+  talentRangePattern: []

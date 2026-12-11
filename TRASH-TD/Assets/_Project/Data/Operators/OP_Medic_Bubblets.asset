@@ -38,21 +38,35 @@ MonoBehaviour:
   - {x: -1, y: -1}
   damageType: 1
   drawTwoCardsOnDeath: 0
+  cannotBeHealed: 0
   bonusWhenIsolated: 0
   isolatedAttackMultiplier: 1.5
-  skillDescription: "<color=#FFD700>Base (3★):</color> Grants an allied operator in range a bubble shield that negates 1 instance of damage. When popped, the bubble heals the operator and deals Arts damage equal to 30% of Bubblets' ATK to enemies on that tile and surrounding tiles.\n<color=#FFD700>1st upgrade (4★):</color> Arts damage increases to 50%. Allies in range gain +10 RES and +40 DEF.\n<color=#FFD700>2nd upgrade (5★):</color> Gives bubble shield to an additional operator. Bubblets can now attack enemies like a caster."
+  skillDescription: "<color=#FFD700>Base (3\u2605):</color> Grants an allied operator in range a bubble shield that negates 1 instance of damage. When popped, the bubble heals the operator and deals Arts damage equal to 30% of Bubblets' ATK to enemies on that tile and surrounding tiles.\n<color=#FFD700>1st upgrade (4\u2605):</color> Arts damage increases to 50%. Allies in range gain +10 RES and +40 DEF.\n<color=#FFD700>2nd upgrade (5\u2605):</color> Gives bubble shield to an additional operator. Bubblets can now attack enemies like a caster."
   chillPerHit: 0
   chillSlowMultiplier: 0.65
   chillSlowDuration: 2.5
   chillFreezeThreshold: 100
   chillFreezeDuration: 1.5
+  digestSecondsRusher: 3
+  digestSecondsGrunt: 4.5
+  digestSecondsCaster: 6
+  digestSecondsTank: 12
+  digestDefBonusFraction: 0.15
+  digestTempHpFraction: 0.4
+  digestRegenFractionPerSecond: 0
+  digestTimeReductionUpgrade1: 0.2
+  digestRegenFractionPerSecondUpgrade1: 0.04
+  devourMaxSwallowBase: 1
+  devourMaxSwallowUpgrade2: 3
+  devourTriggersDeathEffects: 0
   portrait: {fileID: 2128977424496498489, guid: ec1547bb43d474f4d94c040b555dc8b2, type: 3}
   operatorPrefab: {fileID: 4120733290429841632, guid: c3d4e5f6a7b8091a2b3c4d5e6f7a8b92, type: 3}
   projectileOrigin: {x: -0.22, y: -0.14}
-  intelQuote: "Pop! ...Sorry. Pop!"
-  intelLore: "Three soap-film bubbles who insist they are one person. Bubblets wraps an ally in a shield that takes a hit for them, then bursts into a healing splash that stings whatever is standing too close. Nobody can tell which of the three is in charge, including Bubblets."
+  intelQuote: Pop! ...Sorry. Pop!
+  intelLore: Three soap-film bubbles who insist they are one person. Bubblets wraps an ally in a shield that takes a hit for them, then bursts into a healing splash that stings whatever is standing too close. Nobody can tell which of the three is in charge, including Bubblets.
   classification:
     assessed: 1
-    contamination: 1
+    contamination: 2
     biological: 3
     threat: 0
+  talentRangePattern: []

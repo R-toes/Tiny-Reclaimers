@@ -28,13 +28,36 @@ MonoBehaviour:
   - {x: 1, y: 0}
   - {x: 2, y: 0}
   damageType: 0
-  skillDescription: "<color=#FFD700>Base (1★):</color> When attacking, has a 20% chance to Stun the target for 2 seconds.\n<color=#FFD700>1st upgrade (2★):</color> Stun chance increases to 30%.\n<color=#FFD700>2nd upgrade (3★):</color> Stun chance increases to 40% and attacks on the adjacent tile trigger a shockwave dealing 50% damage to all enemies on that tile."
+  drawTwoCardsOnDeath: 0
+  cannotBeHealed: 0
+  bonusWhenIsolated: 0
+  isolatedAttackMultiplier: 1.5
+  skillDescription: "<color=#FFD700>Base (1\u2605):</color> When attacking, has a 20% chance to Stun the target for 2 seconds.\n<color=#FFD700>1st upgrade (2\u2605):</color> Stun chance increases to 30%.\n<color=#FFD700>2nd upgrade (3\u2605):</color> Stun chance increases to 40% and attacks on the adjacent tile trigger a shockwave dealing 50% damage to all enemies on that tile."
+  chillPerHit: 0
+  chillSlowMultiplier: 0.65
+  chillSlowDuration: 2.5
+  chillFreezeThreshold: 100
+  chillFreezeDuration: 1.5
+  digestSecondsRusher: 3
+  digestSecondsGrunt: 4.5
+  digestSecondsCaster: 6
+  digestSecondsTank: 12
+  digestDefBonusFraction: 0.15
+  digestTempHpFraction: 0.4
+  digestRegenFractionPerSecond: 0
+  digestTimeReductionUpgrade1: 0.2
+  digestRegenFractionPerSecondUpgrade1: 0.04
+  devourMaxSwallowBase: 1
+  devourMaxSwallowUpgrade2: 3
+  devourTriggersDeathEffects: 0
   portrait: {fileID: -705202181, guid: 98e7a721d66dd4c48acc4d1cf6e1541e, type: 3}
   operatorPrefab: {fileID: 4120733290429841632, guid: 76c65d7809ca45a9be8991dc10622e37, type: 3}
-  intelQuote: "Bonk first. Questions never."
-  intelLore: "A tiny pink brawler dragging a sledgehammer twice its size. Scrapper swings at whatever is in front of it and every so often rings a target so hard it forgets what it was doing. Its whole strategy fits in the quote above."
+  projectileOrigin: {x: 0, y: 0}
+  intelQuote: Bonk first. Questions never.
+  intelLore: A tiny pink brawler dragging a sledgehammer twice its size. Scrapper swings at whatever is in front of it and every so often rings a target so hard it forgets what it was doing. Its whole strategy fits in the quote above.
   classification:
     assessed: 1
     contamination: 1
-    biological: 1
+    biological: 3
     threat: 1
+  talentRangePattern: []

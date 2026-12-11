@@ -213,7 +213,7 @@ namespace TrashTD.UI
             // ── Identity column ──
             fileText = CreateText(galleryCard, string.Empty, 10, TextAnchor.MiddleLeft, HintColor);
             PlaceTopLeft(fileText.rectTransform, InfoX, 88f, InfoWidth, 20f);
-            BuildClassificationCode(); // R-Ø7 / C-x / B-x / T-x on the right of the FILE line
+            BuildClassificationCode(); // the C / B / T badges on the right of the FILE line
             nameText = CreateText(galleryCard, string.Empty, 28, TextAnchor.MiddleLeft, AccentBright);
             PlaceTopLeft(nameText.rectTransform, InfoX, 112f, InfoWidth, 40f);
             chipRow = CreateRect(galleryCard, "ChipRow");
@@ -312,7 +312,6 @@ namespace TrashTD.UI
 
             abilityHeader = CreateNotesText(notesContent, "// ABILITY", 12, AccentColor);
             abilityText = CreateNotesText(notesContent, string.Empty, NotesFontSize, BodyColor);
-            BuildClassificationNotes(notesContent);
             sightedHeader = CreateNotesText(notesContent, "// SIGHTED AT", 12, AccentColor);
             sightedText = CreateNotesText(notesContent, string.Empty, NotesFontSize, BodyColor);
         }
