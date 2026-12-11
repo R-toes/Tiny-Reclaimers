@@ -114,17 +114,6 @@ namespace TrashTD.UI
             return hazardSprite;
         }
 
-        private static Sprite GetTileFrameSprite()
-        {
-            if (tileFrameSprite != null) return tileFrameSprite;
-            Texture2D texture = Resources.Load<Texture2D>("UI/controls/checkbox_off");
-            if (texture == null) return null;
-            texture.filterMode = FilterMode.Point;
-            tileFrameSprite = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f),
-                100f, 0, SpriteMeshType.FullRect, new Vector4(3f, 3f, 3f, 3f));
-            return tileFrameSprite;
-        }
-
         private static Sprite GetGridSprite()
         {
             if (gridSprite != null) return gridSprite;

@@ -12,8 +12,10 @@ namespace TrashTD.UI
 {
     /// <summary>
     /// Reclaimers' Intel: an almanac of every operator and enemy, plus the world's lore, opened from the main menu and the
-    /// pause menu. A dossier picker (Operators / Enemies / Lore) leads to a gallery: filter tabs and a portrait grid on the
-    /// left, and the selected unit's file on the right (animated sprite, chips, field notes, stats by tier, range, ability).
+    /// pause menu. A dossier picker (Operators / Enemies / Lore) leads to the inspection screen (ReclaimersIntelUI.Inspection.cs):
+    /// a roster rail of portraits grouped by class that folds away, the selected unit on a holo pad in the inspection bay,
+    /// and its data beside it (ReclaimersIntelUI.InspectionData.cs): identity, stats, skill and range at a glance, with the
+    /// field notes behind a button.
     /// The Lore dossier has its own card (ReclaimersIntelUI.Lore.cs): a list of files and a document view (its picture and the
     /// dossier cover are in ReclaimersIntelUI.LorePicture.cs).
     /// Units come from <see cref="UnitIntelRegistry"/>, which updates itself when unit assets change, and all text
@@ -21,8 +23,8 @@ namespace TrashTD.UI
     /// unscaled time so it works while the game is paused. The creating screen styles and places the open button
     /// and forwards Esc to <see cref="HandleBack"/>.
     /// Enemy files stay locked until the player has met that enemy (<see cref="TrashTD.Core.GameLoop.EnemyIntelProgress"/>):
-    /// an animated silhouette, a name of cycling random letters, "???" for every field, and only under the ALL tab so
-    /// the archetype isn't given away. SIGHTED AT lists only the stages where the player has met the enemy.
+    /// an animated silhouette, a name of cycling random letters, "???" for every field, and grouped as UNIDENTIFIED so
+    /// the archetype isn't given away. The sightings list only the stages where the player has met the enemy.
     /// </summary>
     public sealed partial class ReclaimersIntelUI : MonoBehaviour
     {
@@ -73,24 +75,12 @@ namespace TrashTD.UI
         private const float OptionHeight = 452f;
         private const float GalleryWidth = 1760f;
         private const float GalleryHeight = 980f;
+        // The lore card's list and document columns
         private const float ListX = 32f;
         private const float ListWidth = 640f;
         private const float GridTop = 168f;
-        private const int GridColumns = 4;
-        private const float TileWidth = 140f;
-        private const float TileHeight = 168f;
-        private const float TileGap = 16f;
         private const float DetailX = 720f;
         private const float DetailWidth = GalleryWidth - DetailX - 32f;   // 1008
-        private const float StageSize = 300f;
-        private const float InfoX = DetailX + StageSize + 24f;
-        private const float InfoWidth = GalleryWidth - 32f - InfoX;
-        private const float DataTop = 420f;
-        private const float DataHeight = 272f;
-        private const float StatsWidth = 492f;
-        private const float RangeX = DetailX + StatsWidth + 24f;
-        private const float RangeWidth = DetailWidth - StatsWidth - 24f;
-        private const float NotesTop = 708f;
         private const float ShowDuration = 0.18f;
 
         // Locked enemy files
@@ -129,26 +119,6 @@ namespace TrashTD.UI
             public string Name => Operator != null ? Operator.operatorName : Enemy != null ? Enemy.enemyName : "UNKNOWN";
         }
 
-        private sealed class StatRow
-        {
-            public Image Fill;
-            public Text Value;
-        }
-
-        private sealed class FactBox
-        {
-            public RectTransform Root;
-            public Text Label;
-            public Text Value;
-        }
-
-        private sealed class TierButton
-        {
-            public Button Button;
-            public Text Label;
-            public Image Star;
-        }
-
         public Button IntelButton { get; private set; }
         public bool IsOpen => panel != null && panel.activeSelf;
 
@@ -171,15 +141,10 @@ namespace TrashTD.UI
         private Image loreSprite;
         private int choiceFocus = -1;
 
-        // Gallery
+        // Inspection screen (operators and enemies)
         private Dossier dossier;
         private Text galleryTitle;
         private Image galleryHeaderLine;
-        private RectTransform tabRow;
-        private Text listCountText;
-        private ScrollRect gridScroll;
-        private RectTransform gridContent;
-        private readonly List<Button> tabButtons = new List<Button>();
         private readonly List<Button> tileButtons = new List<Button>();
         private readonly List<IntelEntry> operatorEntries = new List<IntelEntry>();
         private readonly List<IntelEntry> enemyEntries = new List<IntelEntry>();
@@ -193,40 +158,12 @@ namespace TrashTD.UI
         private float scrambleTimer;
         private Material silhouetteMaterial;
         private bool silhouetteShaderMissing;
-        private int filterIndex;
         private int selectedIndex = -1;
         private bool rosterLoaded;
         private readonly int[] operatorStatMax = new int[4];
         private readonly int[] enemyStatMax = new int[4];
 
-        // Detail pane
-        private Image stageBackground;
-        private Image stageSprite;
-        private Image stageFloor;
-        private Text fileText;
-        private Text nameText;
-        private RectTransform chipRow;
-        private RectTransform rarityRow;
-        private Text statusText;
-        private Text statsHeader;
-        private readonly List<TierButton> tierButtons = new List<TierButton>();
-        private readonly List<StatRow> statRows = new List<StatRow>();
-        private readonly List<FactBox> factBoxes = new List<FactBox>();
-        private Text rangeHeader;
-        private RectTransform rangeGrid;
-        private Text rangeReadout;
-        private RectTransform rangeLegend;
-        private ScrollRect notesScroll;
-        private Text abilityHeader;
-        private Text abilityText;
-        private Text loreText;
-        private ScrollRect loreScroll;
-
-        // Body text sizes for the field notes and the skill / ability description
-        private const int LoreFontSize = 17;
-        private const int NotesFontSize = 15;
-        private Text sightedHeader;
-        private Text sightedText;
+        // The selected unit
         private int tierIndex;
         private Sprite[] playingFrames;
         private float playingFrameDuration = 0.25f;
@@ -234,7 +171,6 @@ namespace TrashTD.UI
         private int frameIndex;
 
         private static Sprite gridSprite;
-        private static Sprite tileFrameSprite;
         private static Sprite hazardSprite;
 
         public static ReclaimersIntelUI Create(
@@ -274,12 +210,13 @@ namespace TrashTD.UI
             playingFrames = null;
         }
 
-        /// <summary>Esc: gallery or lore files → dossier picker → closed. Returns false when the panel was already closed.</summary>
+        /// <summary>Esc: open field notes → closed; inspection or lore files → dossier picker → closed. Returns false when the panel was already closed.</summary>
         public bool HandleBack()
         {
             if (!IsOpen) return false;
             PlaySfx(SfxId.UiBack);
-            if (galleryCard.gameObject.activeSelf || loreCard.gameObject.activeSelf) ShowChoice();
+            if (galleryCard.gameObject.activeSelf && notesOpen) CloseNotes(false); // the field notes first
+            else if (galleryCard.gameObject.activeSelf || loreCard.gameObject.activeSelf) ShowChoice();
             else Close();
             return true;
         }
@@ -300,10 +237,12 @@ namespace TrashTD.UI
             choiceCard.gameObject.SetActive(false);
             loreCard.gameObject.SetActive(false);
             galleryCard.gameObject.SetActive(true);
+            CloseNotes(false);
             ApplyDossierTheme();
-            BuildTabs();
-            filterIndex = 0;
-            ApplyFilter();
+            BuildRoster();
+            selectedIndex = -1;
+            if (filtered.Count > 0) SelectEntry(0);
+            else ShowEmptyDetail();
             PopIn(galleryCard);
         }
 
@@ -330,6 +269,7 @@ namespace TrashTD.UI
             }
 
             AnimateDetailSprite(dt);
+            AnimateInspection(dt);
             AnimateScrambledNames(dt);
             AnimateLorePicture(dt);
             HandleKeyboard();
@@ -364,25 +304,35 @@ namespace TrashTD.UI
                 return;
             }
 
+            if (keyboard.tabKey.wasPressedThisFrame)
+            {
+                PlaySfx(SfxId.UiClick);
+                ToggleRoster();
+                return;
+            }
+            if (keyboard.fKey.wasPressedThisFrame && selectedIndex >= 0)
+            {
+                ToggleNotes();
+                return;
+            }
+            Key[] tierKeys = { Key.Digit1, Key.Digit2, Key.Digit3 };
+            for (int i = 0; i < tierKeys.Length; i++)
+            {
+                if (keyboard[tierKeys[i]].wasPressedThisFrame && i < tierCount && i != tierIndex)
+                {
+                    SetTier(i, true);
+                    return;
+                }
+            }
+
             if (filtered.Count == 0) return;
             int step = 0;
-            if (keyboard.leftArrowKey.wasPressedThisFrame) step = -1;
-            else if (keyboard.rightArrowKey.wasPressedThisFrame) step = 1;
-            else if (keyboard.upArrowKey.wasPressedThisFrame) step = -GridColumns;
-            else if (keyboard.downArrowKey.wasPressedThisFrame) step = GridColumns;
+            if (keyboard.leftArrowKey.wasPressedThisFrame || keyboard.upArrowKey.wasPressedThisFrame || keyboard.aKey.wasPressedThisFrame) step = -1;
+            else if (keyboard.rightArrowKey.wasPressedThisFrame || keyboard.downArrowKey.wasPressedThisFrame || keyboard.dKey.wasPressedThisFrame) step = 1;
             if (step == 0) return;
 
-            int next = Mathf.Clamp((selectedIndex < 0 ? 0 : selectedIndex) + step, 0, filtered.Count - 1);
-            if (next != selectedIndex)
-            {
-                PlaySfx(SfxId.UiHover);
-                SelectEntry(next);
-                ScrollToTile(next);
-            }
+            PlaySfx(SfxId.UiHover);
+            StepEntry(step);
         }
-
-        // ─────────────────────────────────────────────────────
-        //  Roster
-        // ─────────────────────────────────────────────────────
     }
 }

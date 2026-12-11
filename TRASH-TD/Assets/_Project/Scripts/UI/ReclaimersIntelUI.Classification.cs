@@ -7,7 +7,7 @@ namespace TrashTD.UI
 {
     // The NERC R-Ø7 Classification System on a record: three square badges, C1 B4 T3, right-aligned on the file's FILE line,
     // with nothing else (the scales themselves are explained in the lore dossier's WLD-04 files). Operator and enemy files
-    // show them in the gallery, site files in the lore dossier. Each badge is filled with the colour of how far up its own
+    // show them in the inspection screen, site files in the lore dossier. Each badge is filled with the colour of how far up its own
     // scale it sits, so the three read independently: a C5 can sit next to a T0. Unknown (unassessed, or a locked file): C? B? T?.
     public partial class ReclaimersIntelUI
     {
@@ -107,7 +107,7 @@ namespace TrashTD.UI
 
         private void BuildClassificationCode()
         {
-            galleryBadges = BuildClassBadges(galleryCard, InfoX + InfoWidth, 98f); // on the FILE line, clear of the name under it
+            galleryBadges = BuildClassBadges(dataRoot, DataWidth, 17f); // on the FILE line, clear of the name under it
         }
 
         /// <summary>Shows a unit's rating; a locked (unmet) enemy shows only unknowns.</summary>
