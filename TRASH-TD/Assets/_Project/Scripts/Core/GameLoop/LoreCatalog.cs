@@ -50,7 +50,9 @@ namespace TrashTD.Core.GameLoop
     /// - ZONE: one file per act that is not a placeholder (ActData zone name, lore and tag, its stage map as the picture).
     ///   Act 1's is always open; a later act's opens when its first stage is reached.
     /// - SITES: one file per real numbered stage that is not "coming soon" (StageData map name and short description, its
-    ///   stage drawn as in play, minus weather and units, as the picture), opened when that stage is reached.
+    ///   stage drawn as in play, minus weather and units, as the picture), opened when that stage is reached. A site is a
+    ///   subtopic of its act's zone file (team 2026-12-11: ZONE and SITES are one tab, each zone with its sites under it);
+    ///   a site whose act has no zone file stays a main topic of its own (still Sites, shown at the end of the ZONE tab).
     /// - WORLD / FACTIONS (or any tab): the team's LoreEntryData assets in Resources/Lore, each with its own unlock setting.
     /// Files are listed by tab (LoreCategory order), then by order, then by file id. A file whose parentFileId names another
     /// file is a subtopic: it is listed right under that main topic (by its own order) and in the main topic's tab.
@@ -70,15 +72,17 @@ namespace TrashTD.Core.GameLoop
         public static List<LoreFile> Build(IEnumerable<ActData> acts, IEnumerable<StageData> stages, IEnumerable<LoreEntryData> entries)
         {
             var files = new List<LoreFile>();
+            var zoneActs = new List<ActData>(); // the acts that have a zone file, so their stages' sites go under it
 
             if (acts != null)
             {
                 foreach (ActData act in acts)
                 {
                     if (act == null || act.IsComingSoon || string.IsNullOrWhiteSpace(act.zoneLore)) continue;
+                    zoneActs.Add(act);
                     files.Add(new LoreFile
                     {
-                        FileId = "ZN-" + act.actNumber.ToString("00"),
+                        FileId = ZoneId(act),
                         Title = string.IsNullOrWhiteSpace(act.zoneName) ? act.DisplayName : act.zoneName.Trim(),
                         Tag = CleanTag(act.loreTag),
                         Body = act.zoneLore.Trim(),
@@ -107,7 +111,8 @@ namespace TrashTD.Core.GameLoop
                         Classification = stage.classification,
                         Category = LoreCategory.Sites,
                         Order = number,
-                        RequiredStageId = stage.stageId
+                        RequiredStageId = stage.stageId,
+                        ParentId = ZoneIdOf(stage, zoneActs)
                     });
                 }
             }
@@ -190,6 +195,18 @@ namespace TrashTD.Core.GameLoop
             into.Add(file);
             foreach (LoreFile child in file.Children) AddWithSubtopics(child, category, into);
         }
+
+        /// <summary>The zone file id ("ZN-01") of the act listing this stage, or null when no act with a zone file lists it.</summary>
+        private static string ZoneIdOf(StageData stage, List<ActData> zoneActs)
+        {
+            foreach (ActData act in zoneActs)
+            {
+                if (act.GetPosition(stage.stageId) > 0) return ZoneId(act);
+            }
+            return null;
+        }
+
+        private static string ZoneId(ActData act) => "ZN-" + act.actNumber.ToString("00");
 
         /// <summary>A real stage of the campaign: numbered (not the sandbox or tutorial) and not a coming-soon placeholder.</summary>
         public static bool IsSite(StageData stage)

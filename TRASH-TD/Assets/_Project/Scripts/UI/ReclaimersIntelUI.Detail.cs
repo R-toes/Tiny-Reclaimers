@@ -433,32 +433,6 @@ namespace TrashTD.UI
         //  Widgets
         // ─────────────────────────────────────────────────────
 
-        /// <summary>A dark square with a faint pixel grid, a floor line and corner brackets, holding a pixel-scaled sprite.</summary>
-        private static void CreateSpriteStage(RectTransform parent, float x, float y, float size, Color accent, bool hostile,
-            out Image background, out Image sprite, out Image floor)
-        {
-            background = CreateImage(parent, "SpriteStage", hostile ? new Color(0.03f, 0.012f, 0.014f, 1f) : StageColor);
-            PlaceTopLeft(background.rectTransform, x, y, size, size);
-
-            Image grid = CreateImage(background.rectTransform, "Grid", new Color(accent.r, accent.g, accent.b, 0.08f));
-            grid.sprite = GetGridSprite();
-            grid.type = Image.Type.Tiled;
-            grid.pixelsPerUnitMultiplier = 0.25f;
-            SetStretch(grid.rectTransform);
-
-            floor = CreateImage(background.rectTransform, "Floor", new Color(accent.r, accent.g, accent.b, 0.8f));
-            PlaceTopLeft(floor.rectTransform, 0f, size - 4f, size, 4f);
-            Image glow = CreateImage(background.rectTransform, "FloorGlow", new Color(accent.r, accent.g, accent.b, 0.08f));
-            PlaceTopLeft(glow.rectTransform, 0f, size * 0.62f, size, size * 0.38f - 4f);
-
-            AddCornerBrackets(background.rectTransform, 18f, 3f, new Color(accent.r, accent.g, accent.b, 0.9f), 4f);
-
-            sprite = CreateImage(background.rectTransform, "Sprite", Color.white);
-            sprite.rectTransform.anchorMin = sprite.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            sprite.rectTransform.anchoredPosition = Vector2.zero;
-            sprite.preserveAspect = true;
-        }
-
         /// <summary>Shows a sprite at the largest whole-number scale that fits <paramref name="maxSize"/> (pixel art stays crisp).</summary>
         private static float GetIntelSpriteReferenceWidth(IntelEntry entry)
         {

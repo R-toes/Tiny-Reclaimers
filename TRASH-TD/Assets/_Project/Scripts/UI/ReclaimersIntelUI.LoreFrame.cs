@@ -8,11 +8,11 @@ using static TrashTD.UI.UiKit;
 namespace TrashTD.UI
 {
     // The Lore dossier in the inspection screen's style, in archive amber (team 2026-12-11: "the same style or at least a
-    // similar style"): the same command bar (logo, RECLAIMERS' INTEL with NERC FIELD COMMAND // ARCHIVE ACCESS, the angled
-    // dossier tabs with LORE lit, a blinking ARCHIVE LINK, framed < BACK and CLOSE), a FILE INDEX rail on the left holding the
-    // category tabs and the file list, the open file in a framed reading bay with corner brackets and
-    // ARCHIVE TERMINAL // WORLD ...... DECRYPTED _ over it, a status bar with the keys and how many files are declassified,
-    // and scanlines over everything. The colours are fixed: the lore card is always amber.
+    // similar style"): the shared command frame (ReclaimersIntelUI.CommandFrame: logo, RECLAIMERS' INTEL with NERC FIELD
+    // COMMAND // ARCHIVE ACCESS, the angled dossier tabs with LORE lit, a blinking ARCHIVE LINK, framed < BACK and CLOSE, the
+    // status bar, scanlines), a FILE INDEX rail on the left holding the category tabs and the file list, and the open file in
+    // a framed reading bay with corner brackets and ARCHIVE TERMINAL // WORLD ...... DECRYPTED _ over it. The colours are
+    // fixed: the lore card is always amber.
     public partial class ReclaimersIntelUI
     {
         private const float LoreRailWidth = ListX + ListWidth + 18f - BodyPadX;                        // 668
@@ -31,7 +31,6 @@ namespace TrashTD.UI
         private static readonly Color LoreHint = new Color(0.788f, 0.651f, 0.353f, 1f);   // #C9A65A
         private static readonly Color LoreInk = new Color(0.949f, 0.867f, 0.690f, 1f);    // #F2DDB0
 
-        private readonly Button[] loreDossierTabs = new Button[3];
         private Image loreLinkDot;
         private Text loreBayLeft;
         private Text loreBayRight;
@@ -44,68 +43,8 @@ namespace TrashTD.UI
         /// <summary>Restyles the plain card as the archive's command frame and lays down the rail and reading bay under the content.</summary>
         private void BuildLoreFrame(Text title, Image headerLine)
         {
-            loreCard.GetComponent<Image>().color = ArchiveCard;
-            Outline outline = loreCard.GetComponent<Outline>();
-            if (outline != null) outline.effectColor = Faded(AmberColor, 0.45f);
-            foreach (Transform child in loreCard)
-            {
-                if (child.name == "CornerBracket") child.GetComponent<Image>().color = LoreBright;
-                else if (child.name == "Header") child.GetComponent<Image>().color = ArchiveHeader;
-            }
-            headerLine.color = Faded(AmberColor, 0.45f);
-
-            Image glow = CreateImage(loreCard, "AmbientGlow", Faded(AmberColor, 0.08f));
-            glow.sprite = RadialGlowSprite();
-            glow.raycastTarget = false;
-            PlaceTopLeft(glow.rectTransform, GalleryWidth * 0.6f - 900f, GalleryHeight * 0.5f - 560f, 1800f, 1120f);
-            glow.transform.SetAsFirstSibling();
-
-            // ── Command bar ──
-            Image logo = CreateImage(loreCard, "Logo", AmberColor);
-            logo.sprite = LogoSprite(28);
-            logo.raycastTarget = false;
-            PlaceTopLeft(logo.rectTransform, BodyPadX, 18f, 28f, 28f);
-            title.text = "RECLAIMERS' INTEL";
-            title.fontSize = 16;
-            title.color = LoreBright;
-            PlaceTopLeft(title.rectTransform, BodyPadX + 42f, 12f, 300f, 22f);
-            Text subtitle = CreateText(loreCard, "NERC FIELD COMMAND // ARCHIVE ACCESS", 8, TextAnchor.MiddleLeft, LoreHint);
-            PlaceTopLeft(subtitle.rectTransform, BodyPadX + 42f, 38f, 340f, 14f);
-
-            string[] tabs = { "OPERATORS", "ENEMIES", "LORE" };
-            float x = BodyPadX + 42f + 296f + 40f;
-            for (int i = 0; i < tabs.Length; i++)
-            {
-                float width = tabs[i].Length * 11f + 52f;
-                bool active = i == 2;
-                Button tab = CreateButtonObject(loreCard, "DossierTab_" + tabs[i], active ? AmberColor : ArchiveIdle);
-                tab.GetComponent<Image>().sprite = SlantSprite(Mathf.RoundToInt(width), 40, 10);
-                PlaceTopLeft(tab.GetComponent<RectTransform>(), x, 12f, width, 40f);
-                Text label = CreateText(tab.transform, tabs[i], 11, TextAnchor.MiddleCenter, active ? ArchiveCard : LoreHint);
-                SetStretch(label.rectTransform);
-                int index = i;
-                if (!active) tab.onClick.AddListener(() => OpenDossier(index));
-                MenuButtonFeedback feedback = AttachFeedback(tab, SfxId.UiConfirm, LoreBright);
-                feedback.glowAlways = active;
-                loreDossierTabs[i] = tab;
-                x += width + 6f;
-            }
-
-            const string link = "ARCHIVE LINK // CLEARANCE R-Ø7";
-            float linkWidth = link.Length * 8f;
-            float linkX = GalleryWidth - BodyPadX - 252f - 28f - linkWidth;
-            Text linkText = CreateText(loreCard, link, 8, TextAnchor.MiddleLeft, LoreHint);
-            PlaceTopLeft(linkText.rectTransform, linkX, 24f, linkWidth + 8f, 16f);
-            loreLinkDot = CreateImage(loreCard, "LinkDot", LoreBright);
-            loreLinkDot.raycastTarget = false;
-            PlaceTopLeft(loreLinkDot.rectTransform, linkX - 18f, 28f, 8f, 8f);
-
-            Button close = CreateArchiveButton(loreCard, "CloseButton", "CLOSE", 10, SfxId.UiBack);
-            PlaceTopLeft(close.GetComponent<RectTransform>(), GalleryWidth - BodyPadX - 120f, 10f, 120f, 44f);
-            close.onClick.AddListener(Close);
-            Button back = CreateArchiveButton(loreCard, "BackButton", "< BACK", 10, SfxId.UiBack);
-            PlaceTopLeft(back.GetComponent<RectTransform>(), GalleryWidth - BodyPadX - 252f, 10f, 120f, 44f);
-            back.onClick.AddListener(ShowChoice);
+            loreLinkDot = BuildFrameBar(loreCard, title, headerLine, ArchivePalette, "NERC FIELD COMMAND // ARCHIVE ACCESS",
+                "ARCHIVE LINK // CLEARANCE R-Ø7", 2, true); // ReclaimersIntelUI.CommandFrame
 
             // ── File index rail ──
             Image rail = CreateImage(loreCard, "FileIndex", Faded(ArchiveDeep, 0.7f));
@@ -146,32 +85,8 @@ namespace TrashTD.UI
         /// <summary>The status bar and the scanlines, built last so they sit over everything.</summary>
         private void BuildLoreFrameOverlay()
         {
-            Image bar = CreateImage(loreCard, "StatusBar", ArchiveDeep);
-            bar.raycastTarget = false;
-            PlaceTopLeft(bar.rectTransform, 2f, GalleryHeight - StatusBarHeight - 2f, GalleryWidth - 4f, StatusBarHeight);
-            Image rule = CreateImage(loreCard, "StatusRule", Faded(AmberColor, 0.25f));
-            PlaceTopLeft(rule.rectTransform, 2f, GalleryHeight - StatusBarHeight - 2f, GalleryWidth - 4f, 2f);
-            Text keys = CreateText(loreCard, "[<][>] CATEGORY    [UP][DOWN] BROWSE    [ESC] BACK", 8, TextAnchor.MiddleLeft, LoreHint);
-            PlaceTopLeft(keys.rectTransform, BodyPadX, GalleryHeight - StatusBarHeight, 1000f, StatusBarHeight - 2f);
-            loreStatusText = CreateText(loreCard, string.Empty, 8, TextAnchor.MiddleRight, LoreHint);
-            PlaceTopLeft(loreStatusText.rectTransform, GalleryWidth - BodyPadX - 600f, GalleryHeight - StatusBarHeight, 600f, StatusBarHeight - 2f);
-
-            Image scanlines = CreateImage(loreCard, "Scanlines", new Color(0f, 0f, 0f, 0.18f));
-            scanlines.sprite = ScanlineSprite();
-            scanlines.type = Image.Type.Tiled;
-            scanlines.raycastTarget = false;
-            SetStretch(scanlines.rectTransform);
-        }
-
-        /// <summary>A dark amber button with a thin frame and a label.</summary>
-        private static Button CreateArchiveButton(Transform parent, string objectName, string label, int fontSize, SfxId sound)
-        {
-            Button button = CreateButtonObject(parent, objectName, ArchiveHeader);
-            CreateFrame(button.transform, Faded(AmberColor, 0.45f));
-            Text caption = CreateText(button.transform, label, fontSize, TextAnchor.MiddleCenter, LoreHint);
-            SetStretch(caption.rectTransform);
-            AttachFeedback(button, sound, LoreBright);
-            return button;
+            loreStatusText = BuildFrameStatusBar(loreCard, ArchivePalette, "[<][>] CATEGORY    [UP][DOWN] BROWSE    [ESC] BACK");
+            AddScanlines(loreCard);
         }
 
         /// <summary>A category tab: lit amber with dark text when open, dark with amber text when not.</summary>
@@ -220,7 +135,7 @@ namespace TrashTD.UI
             if (loreCard == null || !loreCard.gameObject.activeSelf) return;
             loreTime += dt;
             loreBayCursor.enabled = Mathf.Repeat(loreTime, 1f) < 0.61f;
-            loreLinkDot.color = Faded(LoreBright, Mathf.Repeat(loreTime, 1.4f) / 1.4f < 0.61f ? 1f : 0.2f);
+            BlinkLinkDot(loreLinkDot, LoreBright, loreTime);
         }
     }
 }

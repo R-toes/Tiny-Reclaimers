@@ -62,14 +62,18 @@ namespace TrashTD.UI
 
         private static readonly LoreCategory[] LoreTabOrder =
         {
-            LoreCategory.World, LoreCategory.Factions, LoreCategory.Zone, LoreCategory.Sites
+            LoreCategory.World, LoreCategory.Factions, LoreCategory.Zone // ZONE holds the sites too, each under its zone
         };
+
+        /// <summary>A file's tab: sites sit under their zones, and one whose act has no zone file joins the ZONE tab at its end.</summary>
+        private static bool InLoreTab(LoreFile file, LoreCategory tab) =>
+            file.Category == tab || tab == LoreCategory.Zone && file.Category == LoreCategory.Sites;
 
         // ─────────────────────────────────────────────────────
         //  Data
         // ─────────────────────────────────────────────────────
 
-        /// <summary>Loads the files once, then re-checks which are locked and updates the dossier's count and cover.</summary>
+        /// <summary>Loads the files once, then re-checks which are locked and updates the archive's status line (the picker reads the count from the files).</summary>
         private void RefreshLore()
         {
             if (!loreLoaded)
@@ -80,7 +84,7 @@ namespace TrashTD.UI
                     loreItems.Add(new LoreItem { File = file });
                     if (file.Image != null && file.Image.texture != null) file.Image.texture.filterMode = FilterMode.Point;
                 }
-                SetPixelSprite(loreSprite, CreateLoreCoverSprite(), 256f);
+                loreCoverSprite = CreateLoreCoverSprite(); // the picker's LORE cover
             }
 
             int open = 0;
@@ -89,7 +93,6 @@ namespace TrashTD.UI
                 item.Locked = !LoreCatalog.IsUnlocked(item.File);
                 if (!item.Locked) open++;
             }
-            loreCount.text = open + " / " + loreItems.Count + " FILES DECLASSIFIED";
             loreStatusText.text = "ARCHIVE STATUS: " + open + " / " + loreItems.Count + " FILES DECLASSIFIED";
         }
 
@@ -289,7 +292,7 @@ namespace TrashTD.UI
             loreFiltered.Clear();
             foreach (LoreItem item in loreItems)
             {
-                if (item.File.Category == LoreTabOrder[loreFilterIndex]) loreFiltered.Add(item);
+                if (InLoreTab(item.File, LoreTabOrder[loreFilterIndex])) loreFiltered.Add(item);
             }
 
             for (int i = 0; i < loreTabButtons.Count; i++) ShowLoreTab(loreTabButtons[i], i == loreFilterIndex);

@@ -35,8 +35,6 @@ namespace TrashTD.UI
         private static readonly Color CardColor = new Color(0.016f, 0.042f, 0.028f, 0.98f);
         private static readonly Color HeaderColor = new Color(0.030f, 0.090f, 0.055f, 1f);
         private static readonly Color TerminalButton = new Color(0.035f, 0.090f, 0.060f, 1f);
-        private static readonly Color PanelColor = new Color(0.024f, 0.060f, 0.040f, 1f);
-        private static readonly Color StageColor = new Color(0.010f, 0.026f, 0.018f, 1f);
         private static readonly Color LineColor = new Color(0.22f, 0.91f, 0.50f, 0.45f);
         private static readonly Color LabelColor = new Color(0.45f, 0.78f, 0.56f, 1f);
         private static readonly Color HintColor = new Color(0.45f, 0.78f, 0.56f, 0.7f);
@@ -46,12 +44,10 @@ namespace TrashTD.UI
         private static readonly Color HostileColor = new Color(0.95f, 0.33f, 0.36f, 1f);
         private static readonly Color HostileBright = new Color(1f, 0.55f, 0.50f, 1f);
         private static readonly Color HostileButton = new Color(0.10f, 0.035f, 0.035f, 1f);
-        private static readonly Color HostilePanel = new Color(0.060f, 0.024f, 0.026f, 1f);
         private static readonly Color AmberColor = new Color(1f, 0.75f, 0.25f, 1f);
 
         // Lore dossier accent: archive amber
         private static readonly Color LoreBright = new Color(1f, 0.86f, 0.52f, 1f);
-        private static readonly Color LorePanel = new Color(0.060f, 0.043f, 0.014f, 1f);
         private static readonly Color LoreStage = new Color(0.028f, 0.020f, 0.008f, 1f);
 
         // Range tiles (same colours as the draft range preview)
@@ -66,11 +62,6 @@ namespace TrashTD.UI
         // Layout, in card pixels from the top-left. PressStart2P glyphs are as wide as the font size.
         private const float HeaderHeight = 64f;
         private const float Padding = 36f;
-        private const float OptionWidth = 500f;
-        private const float OptionGap = 48f;
-        private const float ChoiceWidth = Padding * 2f + OptionWidth * 3f + OptionGap * 2f;  // three dossiers side by side
-        private const float ChoiceHeight = 660f;
-        private const float OptionHeight = 452f;
         private const float GalleryWidth = 1760f;
         private const float GalleryHeight = 980f;
         // The lore card's file list (inside its FILE INDEX rail) and document column (inside its reading bay)
@@ -126,18 +117,6 @@ namespace TrashTD.UI
         private RectTransform galleryCard;
         private RectTransform activeCard;
         private float showTime = ShowDuration;
-
-        // Choice screen
-        private Button operatorsOption;
-        private Button enemiesOption;
-        private Button loreOption;
-        private Text operatorsCount;
-        private Text enemiesCount;
-        private Text loreCount;
-        private Image operatorsSprite;
-        private Image enemiesSprite;
-        private Image loreSprite;
-        private int choiceFocus = -1;
 
         // Inspection screen (operators and enemies)
         private Dossier dossier;
@@ -225,7 +204,8 @@ namespace TrashTD.UI
             loreCard.gameObject.SetActive(false);
             choiceCard.gameObject.SetActive(true);
             playingFrames = null;
-            SetChoiceFocus(-1);
+            RefreshChoiceCards(); // ReclaimersIntelUI.Choice
+            SetChoiceFocus(lastDossier, false);
             PopIn(choiceCard);
         }
 
@@ -266,6 +246,7 @@ namespace TrashTD.UI
                 activeCard.localScale = Vector3.one * Mathf.Lerp(0.94f, 1f, eased);
             }
 
+            AnimateChoice(dt);
             AnimateDetailSprite(dt);
             AnimateInspection(dt);
             AnimateScrambledNames(dt);
@@ -287,6 +268,14 @@ namespace TrashTD.UI
 
             if (choiceCard.gameObject.activeSelf)
             {
+                Key[] dossierKeys = { Key.Digit1, Key.Digit2, Key.Digit3 };
+                for (int i = 0; i < dossierKeys.Length; i++)
+                {
+                    if (!keyboard[dossierKeys[i]].wasPressedThisFrame) continue;
+                    PlaySfx(SfxId.UiConfirm);
+                    OpenDossier(i);
+                    return;
+                }
                 if (keyboard.leftArrowKey.wasPressedThisFrame || keyboard.aKey.wasPressedThisFrame) SetChoiceFocus(Mathf.Max(0, choiceFocus - 1));
                 else if (keyboard.rightArrowKey.wasPressedThisFrame || keyboard.dKey.wasPressedThisFrame) SetChoiceFocus(Mathf.Min(DossierCount - 1, choiceFocus + 1));
                 else if (choiceFocus >= 0 && (keyboard.enterKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame))

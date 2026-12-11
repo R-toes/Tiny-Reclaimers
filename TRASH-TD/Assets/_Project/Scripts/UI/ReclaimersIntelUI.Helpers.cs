@@ -13,15 +13,6 @@ namespace TrashTD.UI
     // Shared UI building helpers.
     public partial class ReclaimersIntelUI
     {
-        private Button CreateHeaderButton(RectTransform card, string objectName, string label, float x, float width)
-        {
-            Button button = CreateTerminalButton(card, objectName, label, 12);
-            PlaceTopLeft(button.GetComponent<RectTransform>(), x, 12f, width, 40f);
-            AddCornerBrackets(button.GetComponent<RectTransform>(), 8f, 2f, LineColor);
-            AttachFeedback(button, SfxId.UiBack, AccentBright);
-            return button;
-        }
-
         /// <summary>
         /// Sets <paramref name="text"/>'s size so its longest line fits <paramref name="width"/>: PressStart2P glyphs are as wide
         /// as the font size, so a size is the width over the letter count (at most <paramref name="maxSize"/>, at least 8).

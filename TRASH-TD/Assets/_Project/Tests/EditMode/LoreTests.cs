@@ -231,9 +231,15 @@ namespace TrashTD.Tests
             {
                 if (LoreCatalog.IsSite(stage)) realStages++;
             }
-            Assert.AreEqual(realStages, files.FindAll(f => f.Category == LoreCategory.Sites).Count);
-            foreach (LoreFile site in files.FindAll(f => f.Category == LoreCategory.Sites))
+            List<LoreFile> sites = files.FindAll(f => f.FileId.StartsWith("ST-"));
+            Assert.AreEqual(realStages, sites.Count);
+            foreach (LoreFile site in sites)
+            {
                 Assert.IsNotNull(site.Stage, site.FileId + " keeps its stage, so the Intel can draw it as in play");
+                ActData act = ActCatalog.GetActOfStage(site.Stage.stageId);
+                LoreFile actZone = act == null ? null : files.Find(f => f.FileId == "ZN-" + act.actNumber.ToString("00"));
+                if (actZone != null) Assert.AreSame(actZone, site.Parent, site.FileId + " is listed under its act's zone");
+            }
         }
 
         [Test]
@@ -348,6 +354,29 @@ namespace TrashTD.Tests
             Assert.IsNull(files.Find(f => f.FileId == "WLD-02").Parent);
             Assert.AreEqual(1, files.FindAll(f => f.Parent == null && (f.FileId == "WLD-03" || f.FileId == "WLD-04")).Count,
                 "a loop is broken: one of the two stays a main topic");
+        }
+
+        [Test]
+        public void ASite_IsASubtopicOfItsActsZone_InTheZoneTab()
+        {
+            StageData second = MakeStage("STAGE_02", "Station", "s");
+            StageData first = MakeStage("STAGE_01", "Plant", "p");
+            StageData elsewhere = MakeStage("STAGE_09", "Far", "f"); // in no act with a zone file
+            ActData act = MakeAct(1, "Test Zone", "Zone text.", string.Empty);
+            act.stages = new[] { new ActStageEntry { stage = first }, new ActStageEntry { stage = second } };
+            ActData empty = MakeAct(2, "No Lore", string.Empty, string.Empty); // no zone text: no zone file
+            empty.stages = new[] { new ActStageEntry { stage = elsewhere } };
+
+            List<LoreFile> files = LoreCatalog.Build(new[] { act, empty }, new[] { second, elsewhere, first }, null);
+
+            CollectionAssert.AreEqual(new[] { "ZN-01", "ST-01", "ST-02", "ST-09" }, files.ConvertAll(f => f.FileId),
+                "the zone, its sites in stage order, then a site with no zone");
+            CollectionAssert.AreEqual(new[] { files[1], files[2] }, files[0].Children);
+            Assert.AreSame(files[0], files[1].Parent);
+            Assert.AreEqual(1, files[1].Depth);
+            Assert.AreEqual(LoreCategory.Zone, files[2].Category, "a subtopic takes its zone's tab");
+            Assert.IsNull(files[3].Parent);
+            Assert.AreEqual(LoreCategory.Sites, files[3].Category);
         }
 
         [Test]

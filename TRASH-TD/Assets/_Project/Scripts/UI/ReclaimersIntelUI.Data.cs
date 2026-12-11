@@ -73,24 +73,13 @@ namespace TrashTD.UI
             foreach (IntelEntry entry in enemyEntries) UsePointFilter(entry.Frames);
 
             CollectSightings();
-
-            operatorsCount.text = operatorEntries.Count + " RECLAIMERS ON FILE";
-            SetPixelSprite(operatorsSprite, FindCover(operatorEntries, "Coalesce"), 256f);
         }
 
-        /// <summary>Locks the files of enemies not met yet, and updates the enemy dossier's count and cover.</summary>
+        /// <summary>Locks the files of enemies not met yet.</summary>
         private void RefreshEncounters()
         {
-            int identified = 0;
             foreach (IntelEntry entry in enemyEntries)
-            {
                 entry.Locked = !TrashTD.Core.GameLoop.EnemyIntelProgress.IsEncountered(entry.Enemy);
-                if (!entry.Locked) identified++;
-            }
-            enemiesCount.text = identified + " / " + enemyEntries.Count + " HOSTILES IDENTIFIED";
-
-            // The dossier cover is artwork, not a file: Toxic Rusher is always shown in full, met or not
-            SetPixelSprite(enemiesSprite, FindCover(enemyEntries, "Toxic Rusher"), 256f);
         }
 
         /// <summary>
@@ -146,16 +135,6 @@ namespace TrashTD.UI
             ids.RemoveAll(id => !stageNames.ContainsKey(id));
             ids.Sort((a, b) => stageOrder[a].CompareTo(stageOrder[b]));
             return ids.ConvertAll(id => stageNames[id]);
-        }
-
-        private static Sprite FindCover(List<IntelEntry> entries, string unitName)
-        {
-            foreach (IntelEntry entry in entries)
-            {
-                if (string.Equals(entry.Name, unitName, StringComparison.OrdinalIgnoreCase) && entry.Frames.Length > 0)
-                    return entry.Frames[0];
-            }
-            return entries.Count > 0 && entries[0].Frames.Length > 0 ? entries[0].Frames[0] : null;
         }
 
         private static OperatorRarity TopRarity(OperatorData op)
