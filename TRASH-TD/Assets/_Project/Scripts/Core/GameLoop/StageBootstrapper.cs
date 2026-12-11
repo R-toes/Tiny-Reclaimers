@@ -24,7 +24,7 @@ namespace TrashTD.Core.GameLoop
         public const int AcidRainDamagePerTick = 3;
         private const int Stage3BackgroundFrameWidth = 448;
         private const int Stage3BackgroundFrameHeight = 224;
-        private const float Stage3BackgroundAnimationFrameDuration = 0.12f;
+        public const float Stage3BackgroundAnimationFrameDuration = 0.12f;
         private static readonly Color TalentRangeColor = new Color(1f, 0.55f, 0.08f, 0.45f);
 
         private static readonly string DefaultSandboxMapStageId = StageProgress.GetStageId(1); // the sandbox starts on the first stage
@@ -307,6 +307,9 @@ namespace TrashTD.Core.GameLoop
             // 6. Start Stage (enters CardPick phase, which shows the CardDraftOverlayUI)
             gameManager.StartStage(stageData, difficulty, resume);
             if (resume != null) RestoreDeckAndOperators(resume);
+
+            // Opens the stage's Lore files in Reclaimers' Intel (the sandbox and tutorial are not recorded)
+            LoreProgress.RecordStageReached(stageData.stageId);
 
             // Save & Exit bookkeeping: remember each wave's start, and forget the saved run once the stage is won or lost
             gameManager.OnPhaseChanged += HandlePhaseForSuspend;

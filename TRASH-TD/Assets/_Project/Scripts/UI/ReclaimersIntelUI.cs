@@ -11,9 +11,11 @@ using static TrashTD.UI.UiKit;
 namespace TrashTD.UI
 {
     /// <summary>
-    /// Reclaimers' Intel: an almanac of every operator and enemy, opened from the main menu and the pause menu.
-    /// A dossier picker (Operators / Enemies) leads to a gallery: filter tabs and a portrait grid on the left,
-    /// and the selected unit's file on the right (animated sprite, chips, field notes, stats by tier, range, ability).
+    /// Reclaimers' Intel: an almanac of every operator and enemy, plus the world's lore, opened from the main menu and the
+    /// pause menu. A dossier picker (Operators / Enemies / Lore) leads to a gallery: filter tabs and a portrait grid on the
+    /// left, and the selected unit's file on the right (animated sprite, chips, field notes, stats by tier, range, ability).
+    /// The Lore dossier has its own card (ReclaimersIntelUI.Lore.cs): a list of files and a document view (its picture and the
+    /// dossier cover are in ReclaimersIntelUI.LorePicture.cs).
     /// Units come from <see cref="UnitIntelRegistry"/>, which updates itself when unit assets change, and all text
     /// comes from the unit data assets. Built in code in the green terminal style of AudioSettingsUI; runs on
     /// unscaled time so it works while the game is paused. The creating screen styles and places the open button
@@ -46,6 +48,12 @@ namespace TrashTD.UI
         private static readonly Color HostilePanel = new Color(0.060f, 0.024f, 0.026f, 1f);
         private static readonly Color AmberColor = new Color(1f, 0.75f, 0.25f, 1f);
 
+        // Lore dossier accent: archive amber
+        private static readonly Color LoreBright = new Color(1f, 0.86f, 0.52f, 1f);
+        private static readonly Color LoreButton = new Color(0.10f, 0.07f, 0.02f, 1f);
+        private static readonly Color LorePanel = new Color(0.060f, 0.043f, 0.014f, 1f);
+        private static readonly Color LoreStage = new Color(0.028f, 0.020f, 0.008f, 1f);
+
         // Range tiles (same colours as the draft range preview)
         private static readonly Color RangeSelfColor = new Color(0.15f, 0.85f, 1f, 1f);
         private static readonly Color RangeHitColor = new Color(0.15f, 1f, 0.28f, 1f);
@@ -58,9 +66,10 @@ namespace TrashTD.UI
         // Layout, in card pixels from the top-left. PressStart2P glyphs are as wide as the font size.
         private const float HeaderHeight = 64f;
         private const float Padding = 36f;
-        private const float ChoiceWidth = 1120f;
-        private const float ChoiceHeight = 660f;
         private const float OptionWidth = 500f;
+        private const float OptionGap = 48f;
+        private const float ChoiceWidth = Padding * 2f + OptionWidth * 3f + OptionGap * 2f;  // three dossiers side by side
+        private const float ChoiceHeight = 660f;
         private const float OptionHeight = 452f;
         private const float GalleryWidth = 1760f;
         private const float GalleryHeight = 980f;
@@ -153,10 +162,13 @@ namespace TrashTD.UI
         // Choice screen
         private Button operatorsOption;
         private Button enemiesOption;
+        private Button loreOption;
         private Text operatorsCount;
         private Text enemiesCount;
+        private Text loreCount;
         private Image operatorsSprite;
         private Image enemiesSprite;
+        private Image loreSprite;
         private int choiceFocus = -1;
 
         // Gallery
@@ -249,6 +261,7 @@ namespace TrashTD.UI
             if (panel == null) return;
             LoadRoster();
             RefreshEncounters(); // enemies met since the last Open (the pause menu's intel stays alive all stage)
+            RefreshLore();       // stages reached since the last Open
             ShowChoice();
             panel.transform.SetAsLastSibling();
             panel.SetActive(true);
@@ -261,12 +274,12 @@ namespace TrashTD.UI
             playingFrames = null;
         }
 
-        /// <summary>Esc: gallery → dossier picker → closed. Returns false when the panel was already closed.</summary>
+        /// <summary>Esc: gallery or lore files → dossier picker → closed. Returns false when the panel was already closed.</summary>
         public bool HandleBack()
         {
             if (!IsOpen) return false;
             PlaySfx(SfxId.UiBack);
-            if (galleryCard.gameObject.activeSelf) ShowChoice();
+            if (galleryCard.gameObject.activeSelf || loreCard.gameObject.activeSelf) ShowChoice();
             else Close();
             return true;
         }
@@ -274,6 +287,7 @@ namespace TrashTD.UI
         private void ShowChoice()
         {
             galleryCard.gameObject.SetActive(false);
+            loreCard.gameObject.SetActive(false);
             choiceCard.gameObject.SetActive(true);
             playingFrames = null;
             SetChoiceFocus(-1);
@@ -284,6 +298,7 @@ namespace TrashTD.UI
         {
             dossier = which;
             choiceCard.gameObject.SetActive(false);
+            loreCard.gameObject.SetActive(false);
             galleryCard.gameObject.SetActive(true);
             ApplyDossierTheme();
             BuildTabs();
@@ -316,12 +331,14 @@ namespace TrashTD.UI
 
             AnimateDetailSprite(dt);
             AnimateScrambledNames(dt);
+            AnimateLorePicture(dt);
             HandleKeyboard();
         }
 
         private void OnDestroy()
         {
             if (silhouetteMaterial != null) Destroy(silhouetteMaterial);
+            DestroyLoreObjects();
         }
 
         private void HandleKeyboard()
@@ -331,13 +348,19 @@ namespace TrashTD.UI
 
             if (choiceCard.gameObject.activeSelf)
             {
-                if (keyboard.leftArrowKey.wasPressedThisFrame || keyboard.aKey.wasPressedThisFrame) SetChoiceFocus(0);
-                else if (keyboard.rightArrowKey.wasPressedThisFrame || keyboard.dKey.wasPressedThisFrame) SetChoiceFocus(1);
+                if (keyboard.leftArrowKey.wasPressedThisFrame || keyboard.aKey.wasPressedThisFrame) SetChoiceFocus(Mathf.Max(0, choiceFocus - 1));
+                else if (keyboard.rightArrowKey.wasPressedThisFrame || keyboard.dKey.wasPressedThisFrame) SetChoiceFocus(Mathf.Min(DossierCount - 1, choiceFocus + 1));
                 else if (choiceFocus >= 0 && (keyboard.enterKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame))
                 {
                     PlaySfx(SfxId.UiConfirm);
-                    ShowGallery(choiceFocus == 0 ? Dossier.Operators : Dossier.Enemies);
+                    OpenDossier(choiceFocus);
                 }
+                return;
+            }
+
+            if (loreCard.gameObject.activeSelf)
+            {
+                HandleLoreKeyboard(keyboard);
                 return;
             }
 

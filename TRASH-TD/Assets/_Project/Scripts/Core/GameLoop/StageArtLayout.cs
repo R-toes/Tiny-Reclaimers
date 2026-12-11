@@ -47,6 +47,26 @@ namespace TrashTD.Core.GameLoop
         }
     }
 
+    /// <summary>One layer of a stage's picture (<see cref="StageArtLayout.GetPicture"/>), placed in art pixels.</summary>
+    public sealed class StagePictureLayer
+    {
+        public StageArtLayerKind Kind;
+        /// <summary>The artwork; null for the border darkening, which is made from the stage's numbers.</summary>
+        public Sprite Sprite;
+        public bool IsBorderDarkening;
+        /// <summary>Where the layer goes, in art pixels from the picture's bottom-left corner.</summary>
+        public Rect PixelRect;
+        /// <summary>Above zero when <see cref="Sprite"/> is a sheet of frames played left to right (Stage 3's background).</summary>
+        public Vector2Int FrameSize;
+    }
+
+    /// <summary>A stage as the game draws it, without units or weather: its art layers back to front, in art pixels.</summary>
+    public sealed class StagePicture
+    {
+        public Vector2 PixelSize;
+        public readonly List<StagePictureLayer> Layers = new List<StagePictureLayer>();
+    }
+
     /// <summary>
     /// Where a stage's map artwork goes. The game (<c>StageBootstrapper.SpawnVisualGridTiles</c>) and the Stage Map Editor's
     /// preview both take their layers and placement from here, so the preview is the map as it is drawn in play.
@@ -123,6 +143,98 @@ namespace TrashTD.Core.GameLoop
             }
 
             return layers;
+        }
+
+        /// <summary>
+        /// The stage as a still picture for menus (the Intel's lore files): the layers <see cref="GetLayers"/> gives, plus the
+        /// border darkening of stages with scenery around the field, in the order the game sorts them, cut to the area the
+        /// gameplay camera can show (the grid, the map art and the bounds art, as <c>StageBootstrapper.CenterCameraOnGrid</c>).
+        /// Weather, units and lights are not part of it. Null when the stage has no artwork.
+        /// </summary>
+        public static StagePicture GetPicture(StageData stage)
+        {
+            if (stage == null) return null;
+            List<StageArtLayer> layers = GetLayers(stage, Vector3.zero, 1f, stage.environment == StageEnvironment.Sandstorm);
+            if (layers.Count == 0) return null;
+
+            float pixelPerTile = stage.visualTilePixelSize > 0 ? stage.visualTilePixelSize : 32f;
+            Rect area = Rect.MinMaxRect(0f, 0f, stage.gridWidth, stage.gridHeight);
+            if (stage.mapVisualSprite != null)
+                area = Union(area, new Rect(stage.visualTileOffset, stage.mapVisualSprite.rect.size / pixelPerTile));
+            Rect bounds = stage.boundsVisualSprite != null
+                ? new Rect(stage.boundsTileOffset, stage.boundsVisualSprite.rect.size / pixelPerTile)
+                : Rect.zero;
+            if (stage.boundsVisualSprite != null) area = Union(area, bounds);
+
+            var sorted = new List<(int key, int index, StagePictureLayer layer)>();
+            foreach (StageArtLayer layer in layers)
+            {
+                Sprite sprite = layer.Sprite;
+                Vector2 size = sprite.rect.size;
+                Vector2 sourceOffset = layer.AlignToSourceRect ? sprite.rect.position : Vector2.zero;
+                Vector2Int frameSize = Vector2Int.zero;
+                if (layer.AnimateAsSpriteSheet && TryGetFrameSize(stage, sprite, out frameSize))
+                {
+                    size = frameSize;
+                    sourceOffset = Vector2.zero; // the game's frames are cut from the texture's bottom-left
+                }
+
+                Vector2 bottomLeft = ((Vector2)layer.TargetBottomLeft - area.min) * pixelPerTile + sourceOffset;
+                sorted.Add((SortKey(layer), sorted.Count, new StagePictureLayer
+                {
+                    Kind = layer.Kind,
+                    Sprite = sprite,
+                    PixelRect = new Rect(bottomLeft, size),
+                    FrameSize = frameSize
+                }));
+            }
+
+            if (StageBootstrapper.StageHasPlayableBorderDarkening(stage))
+            {
+                sorted.Add((StageBootstrapper.PlayableBorderDarkeningSortingOrder, sorted.Count, new StagePictureLayer
+                {
+                    Kind = StageArtLayerKind.Bounds,
+                    IsBorderDarkening = true,
+                    PixelRect = new Rect((bounds.min - area.min) * pixelPerTile, stage.boundsVisualSprite.rect.size)
+                }));
+            }
+
+            sorted.Sort((a, b) => a.key != b.key ? a.key.CompareTo(b.key) : a.index.CompareTo(b.index));
+            var picture = new StagePicture { PixelSize = area.size * pixelPerTile };
+            foreach (var entry in sorted) picture.Layers.Add(entry.layer);
+            return picture;
+        }
+
+        /// <summary>
+        /// The frame size of an animated background sheet: <see cref="StageData.backgroundFrameSize"/> (448 x 224 when unset),
+        /// when the sheet is a row of whole frames of that size, as the game requires.
+        /// </summary>
+        public static bool TryGetFrameSize(StageData stage, Sprite sheet, out Vector2Int frameSize)
+        {
+            frameSize = new Vector2Int(
+                stage != null && stage.backgroundFrameSize.x > 0 ? stage.backgroundFrameSize.x : 448,
+                stage != null && stage.backgroundFrameSize.y > 0 ? stage.backgroundFrameSize.y : 224);
+            Texture2D texture = sheet != null ? sheet.texture : null;
+            bool valid = texture != null && texture.width % frameSize.x == 0 && texture.height == frameSize.y;
+            if (!valid) frameSize = Vector2Int.zero;
+            return valid;
+        }
+
+        // Ground layers sort by their order (bounds behind or above the background, map, upper backgrounds), the border
+        // darkening sits at 3 above them, then the midground overlays (units layer) and the foreground in front of everything.
+        private static int SortKey(StageArtLayer layer)
+        {
+            return layer.Kind switch
+            {
+                StageArtLayerKind.Midground => 1000,
+                StageArtLayerKind.Foreground => 2000,
+                _ => layer.SortingOrder
+            };
+        }
+
+        private static Rect Union(Rect a, Rect b)
+        {
+            return Rect.MinMaxRect(Mathf.Min(a.xMin, b.xMin), Mathf.Min(a.yMin, b.yMin), Mathf.Max(a.xMax, b.xMax), Mathf.Max(a.yMax, b.yMax));
         }
 
         /// <summary>

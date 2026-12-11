@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 253a53391cc94db4a6bf5fba8abf311c, type: 3}
+  m_Name: LORE_Factions_03_TheFreeholds
+  m_EditorClassIdentifier: TrashTD.Runtime::TrashTD.Data.LoreEntryData
+  fileId: FAC-03
+  title: "THE FREEHOLDS"
+  category: 1
+  tagLine: "The Remnants"
+  order: 3
+  body: "Independent settlements built around surviving pockets of habitable land. Their priorities are simple: protect their people, preserve what little remains, and avoid becoming caught between larger powers."
+  image: {fileID: 0}
+  unlock: 0
+  unlockStageId: 

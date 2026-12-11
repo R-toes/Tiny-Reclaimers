@@ -35,6 +35,8 @@ namespace TrashTD.Systems
         public bool tutorialDone;
         public List<StageProgressEntry> stageProgress = new List<StageProgressEntry>();
         public List<EnemyIntelEntry> enemyIntel = new List<EnemyIntelEntry>();
+        /// <summary>Stage ids the player has started a run of at least once (opens their Lore files, see LoreProgress).</summary>
+        public List<string> reachedStageIds = new List<string>();
 
         /// <summary>Stage runs saved with SAVE &amp; EXIT, at most one per stage and difficulty.</summary>
         public List<StageSnapshot> suspendedRuns = new List<StageSnapshot>();
@@ -110,6 +112,7 @@ namespace TrashTD.Systems
         {
             if (stageProgress == null) stageProgress = new List<StageProgressEntry>();
             if (enemyIntel == null) enemyIntel = new List<EnemyIntelEntry>();
+            if (reachedStageIds == null) reachedStageIds = new List<string>();
             if (suspendedRuns == null) suspendedRuns = new List<StageSnapshot>();
             suspendedRuns.RemoveAll(run => run == null);
             foreach (StageSnapshot run in suspendedRuns)

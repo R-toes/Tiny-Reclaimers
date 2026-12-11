@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 253a53391cc94db4a6bf5fba8abf311c, type: 3}
+  m_Name: LORE_Factions_06_TinyReclaimers
+  m_EditorClassIdentifier: TrashTD.Runtime::TrashTD.Data.LoreEntryData
+  fileId: FAC-06
+  title: "TINY RECLAIMERS"
+  category: 1
+  tagLine: "Humanity's Last Hope"
+  order: 6
+  body: "With civilization pushed to the brink of extinction, the remaining settlements have little choice but to fight back. Among the last organized efforts to reclaim the planet is the Tiny Reclaimers Program.\n\nThe program recruits and deploys enhanced individuals who have developed extraordinary abilities through R-\u00D87 exposure while retaining enough of their original minds to function. Some are volunteers, others are outcasts, and a few are simply individuals who have nowhere else to go.\n\nTheir mission is straightforward, though far from easy: eliminate hostile creatures, secure abandoned territories, protect surviving settlements, and reclaim the land that humanity once called home.\n\nEvery cleared facility, every recovered supply route, and every defended settlement brings humanity one step closer to rebuilding what it has lost.\n\nBut the Reclaimers are not fighting an ordinary enemy. They are fighting the consequences of generations of human greed, and some of them carry those consequences in their own bodies.\n\nThe world may never return to what it once was. But that doesn't mean it has to remain what it has become."
+  image: {fileID: 0}
+  unlock: 0
+  unlockStageId: 

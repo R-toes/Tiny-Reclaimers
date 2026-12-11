@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 253a53391cc94db4a6bf5fba8abf311c, type: 3}
+  m_Name: LORE_Factions_01_NERC
+  m_EditorClassIdentifier: TrashTD.Runtime::TrashTD.Data.LoreEntryData
+  fileId: FAC-01
+  title: "NERC"
+  category: 1
+  tagLine: "National Energy Resources Corporation"
+  order: 1
+  body: "Once among the world's leading corporations in energy development and environmental restoration, NERC initially dedicated its resources to understanding R-\u00D87 and finding a way to reverse its effects.\n\nIts discoveries, however, revealed something far more valuable than a cure.\n\nR-\u00D87 could produce extraordinary amounts of energy. Its mutations could grant organisms capabilities that were previously impossible. What began as research into containment and restoration gradually became an obsession with harnessing its potential.\n\nNERC established massive industrial complexes, research facilities, and containment zones to study and exploit the substance. Its public mission remained the same: restore the planet and secure humanity's future.\n\nBehind closed doors, its priorities began to change. The corporation no longer sought merely to eliminate the Blight. It wanted to control it.\n\nAnd in a world desperate for salvation, NERC was more than willing to become humanity's only answer."
+  image: {fileID: 0}
+  unlock: 0
+  unlockStageId: 

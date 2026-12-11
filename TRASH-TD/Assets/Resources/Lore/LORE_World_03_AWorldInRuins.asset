@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 253a53391cc94db4a6bf5fba8abf311c, type: 3}
+  m_Name: LORE_World_03_AWorldInRuins
+  m_EditorClassIdentifier: TrashTD.Runtime::TrashTD.Data.LoreEntryData
+  fileId: WLD-03
+  title: "A WORLD IN RUINS"
+  category: 0
+  tagLine: ""
+  order: 3
+  body: "The remaining human population has retreated into heavily fortified settlements and sealed dome cities, many built high above the contaminated surface. These cities preserve the last remnants of civilization, keeping their inhabitants isolated from the hostile world below.\n\nBeyond their walls lies a strange combination of old and new: abandoned cybernetic infrastructure, decaying industrial facilities, ruined city districts, forgotten research complexes, and technological relics from an era that believed it could overcome any natural limit.\n\nThe old world has not entirely disappeared. Its remains are everywhere, buried beneath layers of contamination and decay.\n\nAnd somewhere beneath it all, there may still be something worth reclaiming."
+  image: {fileID: 0}
+  unlock: 0
+  unlockStageId: 

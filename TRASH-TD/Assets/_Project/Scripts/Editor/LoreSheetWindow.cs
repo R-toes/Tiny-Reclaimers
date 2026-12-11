@@ -21,9 +21,9 @@ namespace TrashTD.Editor
         private const string OldTermsPrefKey = "TrashTD.LoreSheet.OldTerms";
         private const string TabPrefKey = "TrashTD.LoreSheet.Tab";
 
-        private enum Tab { Operators, Enemies, Stages, Acts, Tutorial }
+        private enum Tab { Operators, Enemies, Stages, Acts, Tutorial, Lore }
 
-        private static readonly string[] TabNames = { "Operators", "Enemies", "Stages", "Acts", "Tutorial" };
+        private static readonly string[] TabNames = { "Operators", "Enemies", "Stages", "Acts", "Tutorial", "Lore" };
         private static readonly Color WarningColor = new Color(0.95f, 0.75f, 0.3f);
         private static readonly Color InfoColor = new Color(0.6f, 0.75f, 0.95f);
         private static readonly Color OverLimitColor = new Color(0.95f, 0.45f, 0.35f);
@@ -181,6 +181,16 @@ namespace TrashTD.Editor
                         foreach (string array in new[] { "mapIntro", "steps", "onDefeat", "onLifeLost" })
                             AddTutorialSteps(result, script, array);
                     }
+                    break;
+
+                case Tab.Lore:
+                    // The Intel Lore dossier's own files (Resources/Lore); its Zone and Sites files are the Acts and Stages tabs' text
+                    foreach (LoreEntryData entry in LoadAll<LoreEntryData>())
+                        result.Add(MakeRow(t, entry, string.IsNullOrEmpty(entry.fileId) ? entry.name : entry.fileId,
+                            entry.category + (entry.unlock == LoreUnlock.ReachStage ? ", opens at " + entry.unlockStageId : ", always open"),
+                            MakeCell("title", "Title", 0.2f, 40, true),
+                            MakeCell("tagLine", "Tag line", 0.2f, 80, false),
+                            MakeCell("body", "Text", 0.6f, 2500, true)));
                     break;
             }
             return result;

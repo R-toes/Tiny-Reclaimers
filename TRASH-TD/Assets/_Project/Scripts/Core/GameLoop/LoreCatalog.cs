@@ -1,0 +1,168 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using TrashTD.Data;
+
+namespace TrashTD.Core.GameLoop
+{
+    /// <summary>One file of the Lore dossier, whatever asset it came from.</summary>
+    public sealed class LoreFile
+    {
+        public string FileId;
+        public string Title;
+        public string Tag;
+        public string Body;
+        /// <summary>A still picture (the zone map, an entry's image); for a site, the fallback when the stage has no artwork.</summary>
+        public Sprite Image;
+        /// <summary>A site's stage: the Intel draws it as the game does (<see cref="StageArtLayout.GetPicture"/>).</summary>
+        public StageData Stage;
+        public LoreCategory Category;
+        public int Order;
+        /// <summary>The stage that opens this file, or null when it is always open.</summary>
+        public string RequiredStageId;
+
+        public bool IsAlwaysOpen => string.IsNullOrEmpty(RequiredStageId);
+    }
+
+    /// <summary>
+    /// The files of the Lore dossier in Reclaimers' Intel, from three places, so no text is stored twice:
+    /// - ZONE: one file per act that is not a placeholder (ActData zone name, lore and tag, its stage map as the picture).
+    ///   Act 1's is always open; a later act's opens when its first stage is reached.
+    /// - SITES: one file per real numbered stage that is not "coming soon" (StageData map name and short description, its
+    ///   stage drawn as in play, minus weather and units, as the picture), opened when that stage is reached.
+    /// - WORLD / FACTIONS (or any tab): the team's LoreEntryData assets in Resources/Lore, each with its own unlock setting.
+    /// Files are listed by tab (LoreCategory order), then by order, then by file id.
+    /// </summary>
+    public static class LoreCatalog
+    {
+        public const string ResourcesFolder = "Lore";
+        private const string StagesFolder = "Stages";
+
+        /// <summary>All files from the project's assets (acts, stages, Resources/Lore).</summary>
+        public static List<LoreFile> LoadAll()
+        {
+            return Build(ActCatalog.All, Resources.LoadAll<StageData>(StagesFolder), Resources.LoadAll<LoreEntryData>(ResourcesFolder));
+        }
+
+        /// <summary>Builds the sorted file list from the given assets (null lists count as empty).</summary>
+        public static List<LoreFile> Build(IEnumerable<ActData> acts, IEnumerable<StageData> stages, IEnumerable<LoreEntryData> entries)
+        {
+            var files = new List<LoreFile>();
+
+            if (acts != null)
+            {
+                foreach (ActData act in acts)
+                {
+                    if (act == null || act.IsComingSoon || string.IsNullOrWhiteSpace(act.zoneLore)) continue;
+                    files.Add(new LoreFile
+                    {
+                        FileId = "ZN-" + act.actNumber.ToString("00"),
+                        Title = string.IsNullOrWhiteSpace(act.zoneName) ? act.DisplayName : act.zoneName.Trim(),
+                        Tag = CleanTag(act.loreTag),
+                        Body = act.zoneLore.Trim(),
+                        Image = act.stageMapSprite != null ? act.stageMapSprite : act.actNumber == 1 ? LoadAct1Map() : null,
+                        Category = LoreCategory.Zone,
+                        Order = act.actNumber,
+                        RequiredStageId = act.actNumber <= 1 || act.FirstStage == null ? null : act.FirstStage.stageId
+                    });
+                }
+            }
+
+            if (stages != null)
+            {
+                foreach (StageData stage in stages)
+                {
+                    if (!IsSite(stage)) continue;
+                    int number = StageProgress.GetStageNumber(stage.stageId);
+                    files.Add(new LoreFile
+                    {
+                        FileId = "ST-" + number.ToString("00"),
+                        Title = string.IsNullOrWhiteSpace(stage.mapName) ? stage.stageId : stage.mapName.Trim(),
+                        Tag = ActCatalog.FormatStageLabel(stage.stageId),
+                        Body = string.IsNullOrWhiteSpace(stage.shortDescription) ? string.Empty : stage.shortDescription.Trim(),
+                        Image = stage.mapVisualSprite != null ? stage.mapVisualSprite : stage.loadingScreenMapSprite,
+                        Stage = stage,
+                        Category = LoreCategory.Sites,
+                        Order = number,
+                        RequiredStageId = stage.stageId
+                    });
+                }
+            }
+
+            if (entries != null)
+            {
+                int automaticId = 0;
+                foreach (LoreEntryData entry in entries)
+                {
+                    if (entry == null) continue;
+                    automaticId++;
+                    files.Add(new LoreFile
+                    {
+                        FileId = string.IsNullOrWhiteSpace(entry.fileId) ? "LR-" + automaticId.ToString("00") : entry.fileId.Trim(),
+                        Title = string.IsNullOrWhiteSpace(entry.title) ? entry.name : entry.title.Trim(),
+                        Tag = string.IsNullOrWhiteSpace(entry.tagLine) ? string.Empty : entry.tagLine.Trim(),
+                        Body = string.IsNullOrWhiteSpace(entry.body) ? string.Empty : entry.body.Trim(),
+                        Image = entry.image,
+                        Category = entry.category,
+                        Order = entry.order,
+                        RequiredStageId = entry.RequiredStageId
+                    });
+                }
+            }
+
+            files.Sort(Compare);
+            return files;
+        }
+
+        /// <summary>A real stage of the campaign: numbered (not the sandbox or tutorial) and not a coming-soon placeholder.</summary>
+        public static bool IsSite(StageData stage)
+        {
+            return stage != null && !stage.comingSoon && StageProgress.GetStageNumber(stage.stageId) > 0;
+        }
+
+        /// <summary>Open from the start, or its stage has been reached (dev mode opens everything).</summary>
+        public static bool IsUnlocked(LoreFile file)
+        {
+            return file != null && (file.IsAlwaysOpen || LoreProgress.IsStageReached(file.RequiredStageId));
+        }
+
+        /// <summary>What a locked file asks for, e.g. "REACH STAGE 03 TO DECLASSIFY".</summary>
+        public static string GetUnlockHint(LoreFile file)
+        {
+            if (file == null || file.IsAlwaysOpen) return string.Empty;
+            return "REACH " + ActCatalog.FormatStageLabel(file.RequiredStageId) + " TO DECLASSIFY";
+        }
+
+        /// <summary>The tab's label in the dossier.</summary>
+        public static string GetCategoryLabel(LoreCategory category)
+        {
+            return category.ToString().ToUpperInvariant();
+        }
+
+        private static int Compare(LoreFile a, LoreFile b)
+        {
+            int result = ((int)a.Category).CompareTo((int)b.Category);
+            if (result != 0) return result;
+            result = a.Order.CompareTo(b.Order);
+            return result != 0 ? result : string.Compare(a.FileId, b.FileId, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// The act's lore tag without symbols the pixel font has no glyph for (the "◆" in front of Act 1's would draw as an
+        /// empty box), and without the spaces left around it.
+        /// </summary>
+        public static string CleanTag(string tag)
+        {
+            if (string.IsNullOrWhiteSpace(tag)) return string.Empty;
+            return tag.Replace("◆", string.Empty).Trim();
+        }
+
+        private static Sprite LoadAct1Map()
+        {
+            Sprite sprite = Resources.Load<Sprite>(ActCatalog.Act1MapResourceName);
+            if (sprite != null) return sprite;
+            Sprite[] all = Resources.LoadAll<Sprite>(ActCatalog.Act1MapResourceName);
+            return all != null && all.Length > 0 ? all[0] : null;
+        }
+    }
+}

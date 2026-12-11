@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 253a53391cc94db4a6bf5fba8abf311c, type: 3}
+  m_Name: LORE_World_01_WorldWeLeftBehind
+  m_EditorClassIdentifier: TrashTD.Runtime::TrashTD.Data.LoreEntryData
+  fileId: WLD-01
+  title: "THE WORLD THAT WE LEFT BEHIND"
+  category: 0
+  tagLine: ""
+  order: 1
+  body: "Humanity spent centuries taking from the world without ever considering what it would cost. Forests were stripped bare, oceans became dumping grounds, and entire landscapes were consumed by factories, mines, and endless industrial expansion. Towering cities grew into concrete jungles of brutalist megastructures, sprawling industrial complexes, and interconnected highways. Technology advanced, cities expanded, and progress became an excuse for endless consumption.\n\nBut beneath the neon skylines and steel monuments, the planet was dying.\n\nEventually, something began to emerge from the accumulated waste and contamination. Something that humanity could neither predict nor control."
+  image: {fileID: 0}
+  unlock: 0
+  unlockStageId: 
