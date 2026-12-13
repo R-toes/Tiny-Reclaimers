@@ -124,6 +124,27 @@ namespace TrashTD.Tests
         }
 
         [Test]
+        public void ThePlaceUnderAPoint_IsThePlaceDrawnThere()
+        {
+            ActGlobe.View view = ActGlobe.Facing(new Vector2(15.2f, -20f));
+            foreach (Vector2 place in new[] { new Vector2(15.2f, -20f), new Vector2(47f, 38f), new Vector2(-12f, 5f) })
+            {
+                Assert.IsTrue(ActGlobe.TryUnproject(ActGlobe.Project(place, view, out _), view, out Vector2 found));
+                AssertAt(place, found, 0.05f, "read back");
+            }
+            Assert.IsFalse(ActGlobe.TryUnproject(view.Centre + new Vector2(view.Radius + 1f, 0f), view, out _), "beside the globe");
+        }
+
+        [Test]
+        public void Coordinates_AreWordedLikeAMap()
+        {
+            Assert.AreEqual("15.2N 020.0W", ActGlobeHud.FormatPlace(new Vector2(15.2f, -20f)));
+            Assert.AreEqual("20.0S 101.0E", ActGlobeHud.FormatPlace(new Vector2(-20f, 101f)));
+            Assert.AreEqual("27-P", ActGlobeHud.FormatGrid(new Vector2(15.2f, -20f)));
+            Assert.AreEqual("60-X", ActGlobeHud.FormatGrid(new Vector2(90f, 180f)));
+        }
+
+        [Test]
         public void ThePoles_DoNotTipTheGlobeOver()
         {
             foreach (float latitude in new[] { -90f, 90f })
@@ -233,6 +254,20 @@ namespace TrashTD.Tests
             Assert.IsEmpty(opened, "the stage map opens towards the end of the dive");
             Run(screen, 2f);
             Assert.AreEqual(new[] { open }, opened.ToArray());
+        }
+
+        [Test]
+        public void TheTargetCallout_TypesOutTheChosenActsCoordinates()
+        {
+            ActWorldMapScreen screen = MakeScreen(out ActData open, out _, out _);
+            screen.Refresh(ActCatalog.All, open, false);
+            Run(screen, 2f);
+            Assert.IsTrue(ShowsText(screen, "TARGET 01\nLAT  15.0N\nLON  020.0W\nGRID 27-P"));
+
+            Press(screen, "Act_3");
+            Assert.IsFalse(ShowsText(screen, "TARGET 03\nLAT  20.0S\nLON  101.0E\nGRID 47-K"), "the square closes in first");
+            Run(screen, 3f);
+            Assert.IsTrue(ShowsText(screen, "TARGET 03\nLAT  20.0S\nLON  101.0E\nGRID 47-K"));
         }
 
         [Test]

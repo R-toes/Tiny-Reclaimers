@@ -47,7 +47,7 @@ namespace TrashTD.UI
         private static readonly int RampId = Shader.PropertyToID("_Ramp");
 
         // ---- The globe at rest, in cells: low and to the right, its axis tilted, running off two edges of the screen
-        private const float RestRadius = 220f;
+        public const float RestRadius = 220f;
         private const float RestRoll = -0.38f;
         private static readonly Vector2 RestCentre = new Vector2(72f, -91f);
         /// <summary>Where a place that is turned to the front ends up, in cells from the middle of the screen.</summary>
@@ -86,6 +86,9 @@ namespace TrashTD.UI
         private bool moved = true;
 
         public View Current => view;
+
+        /// <summary>The screen's size in canvas units (the picture itself can be a little larger).</summary>
+        public Vector2 ScreenSize => area.rect.size;
 
         /// <summary>0 for the whole globe, 1 when it has dived all the way down to a place.</summary>
         public float DiveProgress => dive;
@@ -130,6 +133,24 @@ namespace TrashTD.UI
             float y = up * cosPitch - front * sinPitch;
             depth = up * sinPitch + front * cosPitch;
             return from.Centre + from.Radius * new Vector2(x * cosRoll - y * sinRoll, x * sinRoll + y * cosRoll);
+        }
+
+        /// <summary>The place seen at a point (in cells from the middle of the screen): <see cref="Project"/> backwards. False beside the globe.</summary>
+        public static bool TryUnproject(Vector2 cells, View from, out Vector2 site)
+        {
+            Vector2 p = (cells - from.Centre) / from.Radius;
+            float front = 1f - p.sqrMagnitude;
+            site = Vector2.zero;
+            if (front < 0f) return false;
+
+            float sinPitch = Mathf.Sin(from.Pitch), cosPitch = Mathf.Cos(from.Pitch);
+            float sinRoll = Mathf.Sin(from.Roll), cosRoll = Mathf.Cos(from.Roll);
+            float x = p.x * cosRoll + p.y * sinRoll;
+            float y = p.y * cosRoll - p.x * sinRoll;
+            float z = Mathf.Sqrt(front);
+            float longitude = (from.Yaw + Mathf.Atan2(x, z * cosPitch - y * sinPitch)) * Mathf.Rad2Deg;
+            site = new Vector2(Mathf.Asin(Mathf.Clamp(y * cosPitch + z * sinPitch, -1f, 1f)) * Mathf.Rad2Deg, Mathf.Repeat(longitude + 180f, 360f) - 180f);
+            return true;
         }
 
         /// <summary>The resting globe turned so that this place sits at <see cref="FocusPoint"/>.</summary>
@@ -308,11 +329,20 @@ namespace TrashTD.UI
             return new Vector2(-(by.x * cosRoll + by.y * sinRoll), by.x * sinRoll - by.y * cosRoll);
         }
 
-        private bool TryGetPoint(PointerEventData eventData, out Vector2 point)
+        /// <summary>The place under a point of the screen (the mouse). False when it is beside the globe.</summary>
+        public bool TryGetPlace(Vector2 screenPoint, out Vector2 site)
+        {
+            site = Vector2.zero;
+            return TryGetPoint(screenPoint, out Vector2 point) && TryUnproject(point / CellSize, view, out site);
+        }
+
+        private bool TryGetPoint(PointerEventData eventData, out Vector2 point) => TryGetPoint(eventData.position, out point);
+
+        private bool TryGetPoint(Vector2 screenPoint, out Vector2 point)
         {
             Canvas root = image.canvas != null ? image.canvas.rootCanvas : null;
             Camera eventCamera = root == null || root.renderMode == RenderMode.ScreenSpaceOverlay ? null : root.worldCamera;
-            return RectTransformUtility.ScreenPointToLocalPointInRectangle(area, CrtDisplay.ScreenToPicture(eventData.position), eventCamera, out point);
+            return RectTransformUtility.ScreenPointToLocalPointInRectangle(area, CrtDisplay.ScreenToPicture(screenPoint), eventCamera, out point);
         }
 
         private void OnDisable()

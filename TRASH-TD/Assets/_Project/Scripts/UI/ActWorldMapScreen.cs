@@ -16,7 +16,8 @@ namespace TrashTD.UI
     /// dives into the act, and its stage map fades in at the end of the dive; coming back from the stage map flies up again.
     /// Any act can be chosen, but only an open one deploys: a placeholder act reads SOON, and a locked one what unlocks it.
     /// Where an act sits on the globe is set on its ActData. All sizes are for the 1920 x 1080 reference, and everything keeps to
-    /// its own corner of the screen on other shapes.
+    /// its own corner of the screen on other shapes. The target square, crosshairs and coordinates over the globe are
+    /// <see cref="ActGlobeHud"/>.
     /// </summary>
     public sealed class ActWorldMapScreen
     {
@@ -84,6 +85,7 @@ namespace TrashTD.UI
         private CanvasGroup controls;
         private RectTransform tabs;
         private RectTransform markers;
+        private ActGlobeHud hud;
         private Text titleText;
         private Text zoneText;
         private Text hintText;
@@ -128,6 +130,7 @@ namespace TrashTD.UI
             Root = background.gameObject;
 
             Globe = ActGlobe.Create(Root.transform);
+            hud = ActGlobeHud.Create(Globe);
             markers = UiKit.CreateRect(Globe.transform, "Markers");
             Place(markers, new Vector2(0.5f, 0.5f), 0f, 0f, 0f, 0f);
 
@@ -232,6 +235,7 @@ namespace TrashTD.UI
             else if (!covered) Globe.Face(Selected.Act.globePosition, true);
             controls.alpha = IsBusy ? 0f : 1f;
             PlaceMarkers();
+            hud.Tick(0f);
         }
 
         private static ActState GetState(ActData act)
@@ -254,6 +258,9 @@ namespace TrashTD.UI
             BuildTab(entry, index, count);
             return entry;
         }
+
+        /// <summary>How wide an act's name plate beside its marker is.</summary>
+        public static float GetNameWidth(ActData act) => act.DisplayName.Length * 18f + 24f;
 
         /// <summary>A ring with a dot on the globe, the act's name beside it, and brackets round it while it is chosen.</summary>
         private void BuildMarker(ActEntry entry, int index)
@@ -281,7 +288,7 @@ namespace TrashTD.UI
             plateRect.anchorMin = plateRect.anchorMax = new Vector2(1f, 0.5f);
             plateRect.pivot = new Vector2(0f, 0.5f);
             plateRect.anchoredPosition = new Vector2(12f, 0f);
-            plateRect.sizeDelta = new Vector2(entry.Act.DisplayName.Length * 18f + 24f, 36f);
+            plateRect.sizeDelta = new Vector2(GetNameWidth(entry.Act), 36f);
 
             var feedback = button.gameObject.AddComponent<MenuButtonFeedback>();
             button.transition = Selectable.Transition.None;
@@ -354,6 +361,7 @@ namespace TrashTD.UI
                 entry.Tab.SetBaseColor(edge);
             }
 
+            hud.SetTarget(Selected != null ? Selected.Act : null, Selected != null ? Selected.Colour : OpenColour);
             if (Selected == null) return;
             ActData act = Selected.Act;
             bool open = Selected.State == ActState.Open;
@@ -396,6 +404,7 @@ namespace TrashTD.UI
         public void Tick(float dt, bool acceptKeys)
         {
             if (Globe.Tick(dt)) PlaceMarkers();
+            hud.Tick(dt);
 
             bool showControls = !Globe.IsDivingIn && Globe.DiveProgress < ControlsBackAt;
             controls.alpha = Mathf.MoveTowards(controls.alpha, showControls ? 1f : 0f, dt / ControlsFade);
