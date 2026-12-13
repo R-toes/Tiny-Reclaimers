@@ -14,7 +14,7 @@ namespace TrashTD.Tests
 {
     /// <summary>
     /// The act selection console: a key per act beside a monitor with the chosen act's map. These cover the layout (the keys
-    /// fit their column, the real acts' markers are on the glass), the progress it shows, and that DEPLOY opens the chosen act
+    /// fit their column), the progress it shows, and that DEPLOY opens the chosen act
     /// only while that act is open. They use a temporary save and made-up acts, and put everything back afterwards.
     /// </summary>
     public class ActSelectionConsoleTests
@@ -110,26 +110,6 @@ namespace TrashTD.Tests
         {
             Assert.AreEqual(ActWorldMapScreen.GetKeyHeight(1), ActWorldMapScreen.GetKeyHeight(2), 0.001f);
             Assert.AreEqual(ActWorldMapScreen.GetKeyHeight(1), ActWorldMapScreen.GetKeyHeight(3), 0.001f);
-        }
-
-        [Test]
-        public void EveryStageMarkerOfTheRealActs_IsWhollyOnTheMonitor()
-        {
-            ActCatalog.UseActs(null);
-            const float half = ActWorldMapScreen.MarkerSize * 0.5f;
-            foreach (ActData act in ActCatalog.All)
-            {
-                foreach (ActStageEntry entry in act.stages)
-                {
-                    Vector2 centre = ActWorldMapScreen.GetMarkerPosition(entry.mapPosition);
-                    string marker = act.DisplayName + " " + entry.stage.stageId;
-
-                    Assert.GreaterOrEqual(centre.x, half, marker);
-                    Assert.LessOrEqual(centre.x, ActWorldMapScreen.ScreenWidth - half, marker);
-                    Assert.GreaterOrEqual(centre.y, half, marker);
-                    Assert.LessOrEqual(centre.y, ActWorldMapScreen.ScreenHeight - half, marker);
-                }
-            }
         }
 
         // ------------------------------------------------------------------ progress

@@ -244,13 +244,6 @@ namespace TrashTD.UI
         /// <summary>The screw's slot, a short diagonal.</summary>
         internal static Sprite ScrewSlotSprite() => ArtSprite("screwSlot", 5, 5, (x, y) => x == 4 - y && x > 0 && x < 4 ? 1f : 0f);
 
-        /// <summary>A solid disc this many art pixels across (stage markers, drawn at 4 px each).</summary>
-        internal static Sprite PixelDiscSprite(int size) => ArtSprite("disc" + size, size, size, (x, y) =>
-        {
-            float centre = (size - 1) * 0.5f, dx = x - centre, dy = y - centre;
-            return dx * dx + dy * dy <= size * size * 0.25f ? 1f : 0f;
-        });
-
         /// <summary>Television static, tiled: every pixel its own brightness, mostly dark.</summary>
         internal static Sprite StaticNoiseSprite() => ArtSprite("staticNoise", 128, 128, (x, y) =>
         {

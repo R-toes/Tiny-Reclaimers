@@ -15,8 +15,7 @@ namespace TrashTD.UI
     /// The act selection screen, shown between the main menu and an act's stage map once there is more than one act (with a
     /// single act PLAY goes straight to its stage map). A full-screen steel console from MachineKit: a large monitor with the
     /// chosen act's map, a key per act on the right with a lamp (green open, amber coming soon, red locked), a readout with the
-    /// act's progress, and DEPLOY, which opens its stage map. On the map every stage is a marker: filled green when cleared,
-    /// amber in a frame when it is next, dark otherwise. A locked act's map is dimmed behind what unlocks it, and a
+    /// act's progress, and DEPLOY, which opens its stage map. A locked act's map is dimmed behind what unlocks it, and a
     /// placeholder act shows static and COMING SOON. Choosing an act redraws the monitor. Number keys and the arrows choose,
     /// Enter deploys. All sizes are for the 1920 x 1080 reference; the console scales down when the canvas is smaller.
     /// </summary>
@@ -29,14 +28,12 @@ namespace TrashTD.UI
         // edge (under the stage map's side panel) and a little of its top and bottom are outside the screen.
         private const float ScreenX = 80f;
         private const float ScreenY = 156f;
-        public const float ScreenWidth = 1264f;
-        public const float ScreenHeight = 711f;
+        private const float ScreenWidth = 1264f;
+        private const float ScreenHeight = 711f;
         private const float MapWidth = 1440f;
         private const float MapHeight = 810f;
         private const float MapLeft = -176f;
         private const float MapTop = -50f;
-        private const float ArtPixel = 4f;  // a marker's pixels
-        public const float MarkerSize = 16f * ArtPixel;
 
         // ---- The column on the right: act keys, readout, DEPLOY
         private const float ColumnX = 1404f;
@@ -105,12 +102,6 @@ namespace TrashTD.UI
 
         /// <summary>Distance from one act key to the next.</summary>
         public static float GetKeyStep(int count) => GetKeyHeight(count) + WellHeight + KeyGap;
-
-        /// <summary>Where a map position (0-1 across the art, origin top-left) is on the monitor, in pixels from its top-left.</summary>
-        public static Vector2 GetMarkerPosition(Vector2 mapPosition)
-        {
-            return new Vector2(MapLeft + mapPosition.x * MapWidth, MapTop + mapPosition.y * MapHeight);
-        }
 
         // ─────────────────────────────────────────────────────
         //  Building
@@ -368,7 +359,7 @@ namespace TrashTD.UI
             nextText.color = open && next == null ? LampGreen : LampAmber;
             nextText.fontSize = FitFont(nextName, 24, nextText.rectTransform.sizeDelta.x);
 
-            DrawPicture(act, state, next);
+            DrawPicture(act, state);
             redraw.Start(LampColor(state));
         }
 
@@ -394,7 +385,7 @@ namespace TrashTD.UI
         //  The monitor's picture
         // ─────────────────────────────────────────────────────
 
-        private void DrawPicture(ActData act, ActState state, StageData next)
+        private void DrawPicture(ActData act, ActState state)
         {
             ClearChildren(picture);
             staticNoise = null;
@@ -425,55 +416,12 @@ namespace TrashTD.UI
                 return;
             }
 
-            for (int i = 0; i < act.StageCount; i++)
-            {
-                ActStageEntry entry = act.stages[i];
-                if (entry != null && entry.stage != null) DrawMarker(entry, i + 1, entry.stage == next && !entry.stage.comingSoon);
-            }
-
             // The act and its zone, top left, as on the stage map
             string zone = string.IsNullOrEmpty(act.zoneName) ? string.Empty : act.zoneName.ToUpperInvariant();
             float width = Mathf.Max(act.DisplayName.Length * 32f, zone.Length * 16f);
             Transform plate = ConsoleShape(picture, "Zone", 24f, 24f, width + 40f, zone.Length > 0 ? 96f : 64f, new Color(Ink.r, Ink.g, Ink.b, 0.86f)).transform;
             PlateText(plate, act.DisplayName, 32, 20f, 16f, width, 34f, HazardYellow, TextAnchor.MiddleLeft);
             PlateText(plate, zone, 16, 20f, 62f, width, 18f, PlateValue, TextAnchor.MiddleLeft);
-        }
-
-        /// <summary>A stage on the map: filled green when cleared, amber in a frame when it is next, dark otherwise.</summary>
-        private void DrawMarker(ActStageEntry entry, int number, bool isNext)
-        {
-            bool cleared = ActCatalog.IsStageCleared(entry.stage);
-            Color color = cleared ? LampGreen : isNext ? LampAmber : new Color(0.36f, 0.48f, 0.41f, 1f);
-            Vector2 centre = GetMarkerPosition(entry.mapPosition);
-            RectTransform marker = CreateRect(picture, "Stage_" + number);
-            PlaceTopLeft(marker, centre.x - MarkerSize * 0.5f, centre.y - MarkerSize * 0.5f, MarkerSize, MarkerSize);
-
-            DrawDisc(marker, 16, Ink);
-            DrawDisc(marker, 14, color);
-            DrawDisc(marker, 12, Ink);
-            if (cleared) DrawDisc(marker, 10, color);
-            PlateText(marker, number.ToString(), 16, 2f, 0f, MarkerSize, MarkerSize, cleared ? Ink : color, TextAnchor.MiddleCenter);
-            if (!isNext) return;
-
-            // Corner brackets round the next stage
-            const float reach = 12f, arm = 16f;
-            float far = MarkerSize + reach;
-            foreach (float y in new[] { -reach, far - ArtPixel })
-            {
-                ConsoleBox(marker, "Bracket", -reach, y, arm, ArtPixel, color);
-                ConsoleBox(marker, "Bracket", far - arm, y, arm, ArtPixel, color);
-            }
-            foreach (float x in new[] { -reach, far - ArtPixel })
-            {
-                ConsoleBox(marker, "Bracket", x, -reach, ArtPixel, arm, color);
-                ConsoleBox(marker, "Bracket", x, far - arm, ArtPixel, arm, color);
-            }
-        }
-
-        private static void DrawDisc(Transform marker, int artPixels, Color color)
-        {
-            float size = artPixels * ArtPixel, inset = (MarkerSize - size) * 0.5f;
-            ConsoleBox(marker, "Disc", inset, inset, size, size, color).sprite = PixelDiscSprite(artPixels);
         }
 
         /// <summary>A dark plate in the middle of the screen: the act, and why it can't be opened.</summary>
