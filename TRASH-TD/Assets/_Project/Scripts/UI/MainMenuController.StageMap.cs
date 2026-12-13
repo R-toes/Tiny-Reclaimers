@@ -32,7 +32,7 @@ namespace TrashTD.UI
 
         private void LeaveStageMap()
         {
-            if (ActCatalog.HasSeveralActs) ShowWorldMap();
+            if (ActCatalog.HasSeveralActs) ShowWorldMap(true);
             else ShowMainMenu();
         }
 
@@ -55,7 +55,11 @@ namespace TrashTD.UI
             worldMap.Root.SetActive(false);
         }
 
-        private void ShowWorldMap()
+        /// <summary>
+        /// The act selection screen. Coming <paramref name="fromStageMap"/>, its globe flies up out of the act and fades in over
+        /// the stage map, which is only hidden once it is covered (<see cref="UpdateWorldMap"/>).
+        /// </summary>
+        private void ShowWorldMap(bool fromStageMap = false)
         {
             RestoreStageMapBehindDossier();
             EnsureWorldMap();
@@ -71,11 +75,27 @@ namespace TrashTD.UI
             worldMapOpen = true;
             SetBackgroundInteractable(true);
 
-            worldMap.Refresh(ActCatalog.All, stageMapBackgroundSprite);
+            worldMap.Refresh(ActCatalog.All, CurrentAct, fromStageMap);
             SetPanelVisible(mainMenuPanel, false, true);
-            SetPanelVisible(stageSelectionPanel, false, true);
+            stageMapUnderGlobe = fromStageMap;
+            if (fromStageMap) GetOrAddCanvasGroup(stageSelectionPanel).interactable = false;
+            else SetPanelVisible(stageSelectionPanel, false, true);
             SetPanelVisible(stageDetailsPanel, false, true, stageDetailsModal);
             SetPanelVisible(worldMap.Root, true, false);
+        }
+
+        /// <summary>Runs the act selection screen while it can be seen, also while it fades over or out to the stage map.</summary>
+        private void UpdateWorldMap(float dt)
+        {
+            if (worldMap == null || !worldMap.Root.activeInHierarchy) return;
+
+            worldMap.Tick(dt, worldMapOpen && !stageSelectionOpen && !detailsOpen && !isLoadingStage);
+
+            if (stageMapUnderGlobe && GetOrAddCanvasGroup(worldMap.Root).alpha >= 1f)
+            {
+                stageMapUnderGlobe = false;
+                SetPanelVisible(stageSelectionPanel, false, true);
+            }
         }
 
         /// <summary>
@@ -151,10 +171,13 @@ namespace TrashTD.UI
             if (worldMap != null) worldMap.Root.transform.SetSiblingIndex(stageSelectionPanel.transform.GetSiblingIndex() + 1);
         }
 
-        /// <summary>A click on an act of the world map: its stage map opens, unless the act is still locked.</summary>
+        /// <summary>
+        /// The globe has dived down to an act: its stage map opens underneath, and the act selection screen fades off it (it
+        /// is still diving meanwhile).
+        /// </summary>
         private void OpenAct(ActData act)
         {
-            if (act == null) return;
+            if (act == null || !worldMapOpen) return;
             if (!ActCatalog.IsActUnlocked(act))
             {
                 PlayDenied();
@@ -162,9 +185,9 @@ namespace TrashTD.UI
             }
 
             SwitchToAct(act);
-            if (worldMap != null) SetPanelVisible(worldMap.Root, false, true);
             worldMapOpen = false;
             ShowStageSelectionInternal();
+            if (worldMap != null) SetPanelVisible(worldMap.Root, false, false);
         }
 
         /// <summary>Makes the stage map show this act: its markers, map art, minimap and header text.</summary>
@@ -268,6 +291,7 @@ namespace TrashTD.UI
             RestoreStageMapBehindDossier();
             CardDraftOverlayUI.HideAllForMenuTransition();
             stageSelectionOpen = true;
+            stageMapUnderGlobe = false;
             detailsOpen = false;
             stageTickerTarget = string.Empty;
             SetStageTicker(StageTickerIdle);
@@ -489,7 +513,7 @@ namespace TrashTD.UI
             if (stageListRoot == null || stageSelectionPanel == null || mapNavigator != null) return;
 
             mapNavigator = stageListRoot.gameObject.AddComponent<StageMapNavigator>();
-            mapNavigator.InputBlocked = () => detailsOpen || isLoadingStage || (audioSettingsUI != null && audioSettingsUI.IsOpen)
+            mapNavigator.InputBlocked = () => !stageSelectionOpen || detailsOpen || isLoadingStage || (audioSettingsUI != null && audioSettingsUI.IsOpen)
                 || (mapGuide != null && mapGuide.IsTalking);
             mapNavigator.Initialize(
                 stageSelectionPanel.GetComponent<RectTransform>(),

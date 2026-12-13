@@ -32,3 +32,4 @@ MonoBehaviour:
     mapPosition: {x: 0.82, y: 0.35}
   tutorialStage: {fileID: 11400000, guid: f0293b0b98b84dd48774e2e23c761e30, type: 2}
   tutorialMapPosition: {x: 0.275, y: 0.345}
+  globePosition: {x: 15.2, y: -20}

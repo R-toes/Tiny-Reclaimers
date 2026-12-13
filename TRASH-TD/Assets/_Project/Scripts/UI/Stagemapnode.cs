@@ -537,7 +537,7 @@ namespace TrashTD.UI
         /// White pixel ring, drawn small and scaled up with point filtering so it matches the map's chunky pixels.
         /// <paramref name="dashes"/> &gt; 0 cuts it into that many dashes.
         /// </summary>
-        private static Sprite GetRingSprite(int size, int thickness, int dashes)
+        internal static Sprite GetRingSprite(int size, int thickness, int dashes)
         {
             string key = $"ring{size}_{thickness}_{dashes}";
             if (SpriteCache.TryGetValue(key, out Sprite cached) && cached != null) return cached;
@@ -569,7 +569,7 @@ namespace TrashTD.UI
             return sprite;
         }
 
-        private static Sprite GetDiscSprite(int size)
+        internal static Sprite GetDiscSprite(int size)
         {
             string key = $"disc{size}";
             if (SpriteCache.TryGetValue(key, out Sprite cached) && cached != null) return cached;

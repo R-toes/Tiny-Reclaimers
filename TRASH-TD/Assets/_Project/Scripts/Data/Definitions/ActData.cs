@@ -43,7 +43,7 @@ namespace TrashTD.Data
         public string loreTag;
 
         [Header("Stage map")]
-        [Tooltip("The stage selector map art for this act, also shown on its card on the act selection screen. Leave empty to use Act 1's map (the default).")]
+        [Tooltip("The stage selector map art for this act. Leave empty to use Act 1's map (the default).")]
         public Sprite stageMapSprite;
 
         [Tooltip("The act's stages in play order. Their ids must continue the previous act's (STAGE_07 after STAGE_06).")]
@@ -54,6 +54,10 @@ namespace TrashTD.Data
 
         [Tooltip("Where the tutorial marker sits on the map (0-1, origin top-left).")]
         public Vector2 tutorialMapPosition = new Vector2(0.5f, 0.5f);
+
+        [Header("Act selection globe")]
+        [Tooltip("Where this act's marker sits on the globe: X is the latitude (north is positive; keep it between -40 and 60, so the globe can turn it to the front), Y the longitude (-180 to 180, east is positive). The globe is drawn from Resources/UI/globe/ActGlobeWorld.png.")]
+        public Vector2 globePosition;
 
         /// <summary>"ACT 1".</summary>
         public string DisplayName => "ACT " + actNumber;

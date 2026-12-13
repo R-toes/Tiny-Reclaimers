@@ -40,6 +40,9 @@ namespace TrashTD.Core.GameLoop
         // STAGE 00, the tutorial: the small outpost by the lake on the map's west side
         private static readonly Vector2 BuiltInTutorialPosition = new Vector2(0.275f, 0.345f);
 
+        // The coastal city on the act selection globe (latitude, longitude)
+        private static readonly Vector2 BuiltInGlobePosition = new Vector2(15.2f, -20f);
+
         private static List<ActData> loaded;
 
         // The editor can keep statics between Play sessions (domain reload off): load the acts again each session
@@ -110,6 +113,7 @@ namespace TrashTD.Core.GameLoop
 
             act.tutorialStage = Resources.Load<StageData>(TutorialDirector.TutorialStageResourcePath);
             act.tutorialMapPosition = BuiltInTutorialPosition;
+            act.globePosition = BuiltInGlobePosition;
             return act;
         }
 
@@ -200,7 +204,7 @@ namespace TrashTD.Core.GameLoop
         /// <summary>
         /// Problems with how the acts are set up, for the tests and the editor command (an empty list means fine): each act
         /// number used once, every stage in one act only, stage ids contiguous across the acts in order (the unlock chain is
-        /// "the stage before"), and every marker on its map.
+        /// "the stage before"), and every marker on its map and on the globe.
         /// </summary>
         public static List<string> FindProblems(IReadOnlyList<ActData> acts)
         {
@@ -235,6 +239,9 @@ namespace TrashTD.Core.GameLoop
                     Vector2 p = entry.mapPosition;
                     if (p.x < 0f || p.x > 1f || p.y < 0f || p.y > 1f) problems.Add(act.name + ": " + id + " is placed outside its map " + p);
                 }
+
+                Vector2 globe = act.globePosition;
+                if (Mathf.Abs(globe.x) > 90f || Mathf.Abs(globe.y) > 180f) problems.Add(act.name + ": is placed off the globe " + globe);
             }
             return problems;
         }

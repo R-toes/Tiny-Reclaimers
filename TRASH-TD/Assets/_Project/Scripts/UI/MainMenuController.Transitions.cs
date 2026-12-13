@@ -213,7 +213,7 @@ namespace TrashTD.UI
             RegisterEntrance(menuRowsEntrance, exitButton, new Vector2(0f, -30f), 0.20f);
 
             // Stage selector header (cards were registered in BuildStageButtons)
-            RegisterEntrance(stageEntrance, stageSidePanel, new Vector2(-90f, 0f), 0.00f);
+            RegisterEntrance(stageEntrance, stageSidePanel, new Vector2(-300f, 0f), 0.00f); // all the way in from the edge
             RegisterEntrance(stageEntrance, stageTitlePlate, new Vector2(-60f, 0f), 0.00f);
             RegisterEntrance(stageEntrance, stageTickerPlate, new Vector2(0f, -30f), 0.20f);
             RegisterEntrance(stageEntrance, stageHeaderTitle, new Vector2(-60f, 0f), 0.00f);

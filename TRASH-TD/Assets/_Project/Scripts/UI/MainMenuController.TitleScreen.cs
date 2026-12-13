@@ -680,6 +680,7 @@ namespace TrashTD.UI
             stageSelectionOpen = false;
             detailsOpen = false;
             worldMapOpen = false;
+            stageMapUnderGlobe = false;
             SetBackgroundInteractable(true);
 
             SetPanelVisible(mainMenuPanel, true, instant);

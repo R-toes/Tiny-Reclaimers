@@ -165,6 +165,7 @@ namespace TrashTD.UI
         private Image stageMapImage;
         private ActWorldMapScreen worldMap;
         private bool worldMapOpen;
+        private bool stageMapUnderGlobe;         // the act selection screen is fading in over the stage map, which hides once covered
         private static int lastPlayedActNumber = 1;
         private static bool lastPlayedSandbox;   // the QA sandbox belongs to no act: coming back from it shows the act selection
         private bool dossierFromActScreen;       // the open dossier is the sandbox's, opened from the act selection screen
@@ -448,6 +449,8 @@ namespace TrashTD.UI
                 }
             }
 
+            UpdateWorldMap(dt);
+
             // Difficulty tint on the details modal stripe
             if (modalAccentImage != null)
             {
@@ -487,6 +490,7 @@ namespace TrashTD.UI
             }
             else if (worldMapOpen)
             {
+                if (worldMap.IsBusy) return; // the globe is flying to or from an act
                 PlayBack();
                 ShowMainMenu();
             }
