@@ -10,7 +10,8 @@ namespace TrashTD.UI
     /// Machine hardware for panels built in code, drawn like the draft screen's command console (CardDraftOverlayUI.Console):
     /// steel plates in a 3 px ink outline with bevels and stepped corners, screws, indicator lamps, ConsoleKey push buttons,
     /// hazard stripes, monitor scanlines, brushed grain and grime. Used by the Intel picker console and monitor
-    /// (ReclaimersIntelUI.Choice, .Monitor) and the Settings housing (AudioSettingsUI.Machine). Positions are in pixels from
+    /// (ReclaimersIntelUI.Choice, .Monitor), the Settings housing (AudioSettingsUI.Machine) and the act selection console
+    /// (ActWorldMapScreen). Positions are in pixels from
     /// the parent's top-left (PlaceTopLeft). The textures are generated once, white, and tinted by the Image.
     /// </summary>
     internal static class MachineKit
@@ -24,6 +25,7 @@ namespace TrashTD.UI
         internal static Color PlateValue => new Color(0.95f, 0.95f, 0.98f, 1f);
         internal static Color LampGreen => new Color(0.30f, 0.95f, 0.58f, 1f);
         internal static Color LampAmber => new Color(0.98f, 0.72f, 0.16f, 1f);
+        internal static Color LampRed => new Color(0.92f, 0.27f, 0.24f, 1f);
         internal static Color ScrewHead => new Color(0.50f, 0.58f, 0.68f, 1f);
         internal static Color KeyGrey => new Color(0.40f, 0.43f, 0.50f, 1f);
         internal static Color HazardYellow => new Color(0.98f, 0.80f, 0.18f, 1f);
@@ -43,6 +45,71 @@ namespace TrashTD.UI
                 Shine.color = Color.Lerp(color, Color.white, 0.75f);
                 Lens.color = lit ? color : Color.Lerp(color, Color.black, 0.78f);
             }
+        }
+
+        /// <summary>
+        /// A monitor redrawing: the new picture flickers in behind a bright line sweeping down the screen, which uncovers it. Made
+        /// after the screen's own content, so its cover lies on top.
+        /// </summary>
+        internal sealed class MonitorRedraw
+        {
+            private const float Duration = 0.3f;
+
+            private readonly CanvasGroup group;
+            private readonly Image cover;   // the screen still dark below the sweeping line
+            private readonly Image line;
+            private readonly float width, height;
+            private float time = Duration;
+
+            public MonitorRedraw(RectTransform screen, float screenWidth, float screenHeight)
+            {
+                width = screenWidth;
+                height = screenHeight;
+                group = screen.gameObject.AddComponent<CanvasGroup>();
+                cover = ConsoleBox(screen, "RedrawCover", 0f, 0f, width, height, Ink);
+                line = ConsoleBox(screen, "RedrawLine", 0f, 0f, width, 6f, Color.white);
+                cover.gameObject.SetActive(false);
+                line.gameObject.SetActive(false);
+            }
+
+            public void Start(Color lineColor)
+            {
+                time = 0f;
+                line.color = new Color(lineColor.r, lineColor.g, lineColor.b, 0.7f);
+                cover.gameObject.SetActive(true);
+                line.gameObject.SetActive(true);
+                Tick(0f);
+            }
+
+            public void Tick(float dt)
+            {
+                if (time >= Duration) return;
+                time += dt;
+                float k = Mathf.Clamp01(time / Duration);
+                bool dropout = k < 0.4f && (int)(time * 36f) % 2 == 1;
+                group.alpha = Mathf.Clamp01(0.2f + k * 2.5f) * (dropout ? 0.55f : 1f);
+                float lineY = height * k;
+                PlaceTopLeft(cover.rectTransform, 0f, lineY, width, height - lineY);
+                line.rectTransform.anchoredPosition = new Vector2(0f, -lineY + 3f);
+                if (k < 1f) return;
+                group.alpha = 1f;
+                cover.gameObject.SetActive(false);
+                line.gameObject.SetActive(false);
+            }
+        }
+
+        /// <summary>Brushed grain and grimy edges over a full-canvas steel image.</summary>
+        internal static void AddSteelWear(Transform housing)
+        {
+            Image grain = CreateImage(housing, "Grain", new Color(0f, 0f, 0f, 0.22f));
+            grain.sprite = SteelGrainSprite();
+            grain.type = Image.Type.Tiled;
+            grain.raycastTarget = false;
+            SetStretch(grain.rectTransform);
+            Image grime = CreateImage(housing, "Grime", new Color(0f, 0f, 0f, 0.5f));
+            grime.sprite = EdgeShadeSprite();
+            grime.raycastTarget = false;
+            SetStretch(grime.rectTransform);
         }
 
         internal static Image ConsoleBox(Transform parent, string objectName, float x, float y, float width, float height, Color color)
@@ -176,6 +243,20 @@ namespace TrashTD.UI
 
         /// <summary>The screw's slot, a short diagonal.</summary>
         internal static Sprite ScrewSlotSprite() => ArtSprite("screwSlot", 5, 5, (x, y) => x == 4 - y && x > 0 && x < 4 ? 1f : 0f);
+
+        /// <summary>A solid disc this many art pixels across (stage markers, drawn at 4 px each).</summary>
+        internal static Sprite PixelDiscSprite(int size) => ArtSprite("disc" + size, size, size, (x, y) =>
+        {
+            float centre = (size - 1) * 0.5f, dx = x - centre, dy = y - centre;
+            return dx * dx + dy * dy <= size * size * 0.25f ? 1f : 0f;
+        });
+
+        /// <summary>Television static, tiled: every pixel its own brightness, mostly dark.</summary>
+        internal static Sprite StaticNoiseSprite() => ArtSprite("staticNoise", 128, 128, (x, y) =>
+        {
+            float value = GrainHash(x * 31 + 17, y * 57 + 29);
+            return value * value;
+        }, repeat: true);
 
         /// <summary>One line every 4 px (the console monitors' scanlines).</summary>
         internal static Sprite ScreenLineSprite() => ArtSprite("screenLines", 4, 4, (x, y) => y == 0 ? 1f : 0f, repeat: true);

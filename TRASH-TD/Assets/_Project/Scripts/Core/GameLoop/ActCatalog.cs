@@ -184,17 +184,54 @@ namespace TrashTD.Core.GameLoop
             int cleared = 0;
             foreach (ActStageEntry entry in act.stages)
             {
+                if (entry != null && IsStageCleared(entry.stage)) cleared++;
+            }
+            return cleared;
+        }
+
+        /// <summary>Cleared on any difficulty.</summary>
+        public static bool IsStageCleared(StageData stage)
+        {
+            if (stage == null) return false;
+            foreach (StageDifficulty difficulty in System.Enum.GetValues(typeof(StageDifficulty)))
+            {
+                if (StageProgress.IsCleared(stage.stageId, difficulty)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>The act's first stage not cleared yet, or null when every stage is.</summary>
+        public static StageData GetNextStage(ActData act)
+        {
+            if (act == null || act.stages == null) return null;
+            foreach (ActStageEntry entry in act.stages)
+            {
+                if (entry != null && entry.stage != null && !IsStageCleared(entry.stage)) return entry.stage;
+            }
+            return null;
+        }
+
+        /// <summary>The best stars of every stage of the act on every difficulty, added up.</summary>
+        public static int GetStarCount(ActData act)
+        {
+            if (act == null || act.stages == null) return 0;
+
+            int stars = 0;
+            foreach (ActStageEntry entry in act.stages)
+            {
                 if (entry == null || entry.stage == null) continue;
                 foreach (StageDifficulty difficulty in System.Enum.GetValues(typeof(StageDifficulty)))
                 {
-                    if (StageProgress.IsCleared(entry.stage.stageId, difficulty))
-                    {
-                        cleared++;
-                        break;
-                    }
+                    stars += StageProgress.GetBestStars(entry.stage.stageId, difficulty);
                 }
             }
-            return cleared;
+            return stars;
+        }
+
+        /// <summary>The most stars the act can give: three for each stage on each difficulty.</summary>
+        public static int GetMaxStars(ActData act)
+        {
+            return act == null ? 0 : act.StageCount * System.Enum.GetValues(typeof(StageDifficulty)).Length * 3;
         }
 
         /// <summary>

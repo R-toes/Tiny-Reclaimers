@@ -22,7 +22,7 @@ namespace TrashTD.UI
         private Color faceColor, inkColor;
         private Color? disabledColor;
         private Vector2 capRest;
-        private bool hovered, held;
+        private bool hovered, held, latched;
         private float tappedUntil;
 
         public void Bind(Button owner, RectTransform capRect, Image faceImage, Image sideImage, Image topLightImage,
@@ -47,6 +47,13 @@ namespace TrashTD.UI
             Refresh();
         }
 
+        /// <summary>A latched key stays down and darker, like the chosen one of a row of channel keys.</summary>
+        public void SetLatched(bool on)
+        {
+            latched = on;
+            Refresh();
+        }
+
         /// <summary>Presses the cap briefly, for keyboard shortcuts.</summary>
         public void Tap()
         {
@@ -64,11 +71,12 @@ namespace TrashTD.UI
             if (button == null || cap == null) return;
 
             bool usable = button.interactable;
-            bool down = Time.unscaledTime < tappedUntil || (held && usable);
+            bool down = latched || Time.unscaledTime < tappedUntil || (held && usable);
             cap.anchoredPosition = capRest + new Vector2(0f, down ? -Travel : 0f);
 
             Color color = usable ? faceColor : disabledColor ?? Color.Lerp(faceColor, Color.black, 0.6f);
-            if (usable && hovered) color = Color.Lerp(color, Color.white, 0.14f);
+            if (latched) color = Color.Lerp(color, Color.black, 0.45f);
+            else if (usable && hovered) color = Color.Lerp(color, Color.white, 0.14f);
             face.color = color;
             side.color = Color.Lerp(color, Color.black, 0.55f);
             topLight.color = Color.Lerp(color, Color.white, usable ? 0.35f : 0.12f);

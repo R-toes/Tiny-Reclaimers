@@ -71,7 +71,7 @@ namespace TrashTD.UI
             worldMapOpen = true;
             SetBackgroundInteractable(true);
 
-            worldMap.Refresh(ActCatalog.All, stageMapBackgroundSprite);
+            worldMap.Refresh(ActCatalog.All, stageMapBackgroundSprite, CurrentAct);
             SetPanelVisible(mainMenuPanel, false, true);
             SetPanelVisible(stageSelectionPanel, false, true);
             SetPanelVisible(stageDetailsPanel, false, true, stageDetailsModal);
@@ -162,7 +162,7 @@ namespace TrashTD.UI
             }
 
             SwitchToAct(act);
-            if (worldMap != null) SetPanelVisible(worldMap.Root, false, true);
+            if (worldMap != null) SetPanelVisible(worldMap.Root, false, false); // fades out over the act's map
             worldMapOpen = false;
             ShowStageSelectionInternal();
         }

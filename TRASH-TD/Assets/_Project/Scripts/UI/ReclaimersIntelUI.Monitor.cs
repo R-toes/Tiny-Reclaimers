@@ -28,12 +28,7 @@ namespace TrashTD.UI
 
         private RectTransform monitorHousing;
         private RectTransform monitorMount;
-        private CanvasGroup monitorScreenGroup;
-        private Image monitorCover;     // the screen still dark below the sweeping line
-        private Image monitorScanBar;
-        private float monitorRedrawTime = MonitorRedrawDuration;
-
-        private const float MonitorRedrawDuration = 0.3f;
+        private MonitorRedraw monitorRedraw;
 
         /// <summary>Builds the housing and moves the inspection and lore cards into its screen.</summary>
         private void BuildMonitorHousing()
@@ -42,16 +37,7 @@ namespace TrashTD.UI
             housing.raycastTarget = true;
             monitorHousing = housing.rectTransform;
             SetStretch(monitorHousing);
-
-            Image grain = CreateImage(monitorHousing, "Grain", new Color(0f, 0f, 0f, 0.22f));
-            grain.sprite = SteelGrainSprite();
-            grain.type = Image.Type.Tiled;
-            grain.raycastTarget = false;
-            SetStretch(grain.rectTransform);
-            Image grime = CreateImage(monitorHousing, "Grime", new Color(0f, 0f, 0f, 0.5f));
-            grime.sprite = EdgeShadeSprite();
-            grime.raycastTarget = false;
-            SetStretch(grime.rectTransform);
+            AddSteelWear(monitorHousing);
 
             // Everything round the screen is placed from the mount's top-left and scales with it
             monitorMount = CreateRect(monitorHousing, "ScreenMount");
@@ -87,11 +73,7 @@ namespace TrashTD.UI
             }
 
             // Over the cards: the redraw's dark cover and its sweeping line
-            monitorScreenGroup = screen.gameObject.AddComponent<CanvasGroup>();
-            monitorCover = ConsoleBox(screen, "RedrawCover", 0f, 0f, GalleryWidth, GalleryHeight, Ink);
-            monitorScanBar = ConsoleBox(screen, "RedrawLine", 0f, 0f, GalleryWidth, 6f, Color.white);
-            monitorCover.gameObject.SetActive(false);
-            monitorScanBar.gameObject.SetActive(false);
+            monitorRedraw = new MonitorRedraw(screen, GalleryWidth, GalleryHeight);
             monitorHousing.gameObject.SetActive(false);
         }
 
@@ -99,30 +81,9 @@ namespace TrashTD.UI
         /// The screen redraws, as the draft console's monitor does: the new file flickers in behind a bright line, in the
         /// dossier's colour, sweeping down the screen. The housing round it stays put.
         /// </summary>
-        private void RedrawMonitor(Color line)
-        {
-            monitorRedrawTime = 0f;
-            monitorScanBar.color = new Color(line.r, line.g, line.b, 0.7f);
-            monitorCover.gameObject.SetActive(true);
-            monitorScanBar.gameObject.SetActive(true);
-            AnimateMonitor(0f);
-        }
+        private void RedrawMonitor(Color line) => monitorRedraw.Start(line);
 
-        private void AnimateMonitor(float dt)
-        {
-            if (monitorRedrawTime >= MonitorRedrawDuration) return;
-            monitorRedrawTime += dt;
-            float k = Mathf.Clamp01(monitorRedrawTime / MonitorRedrawDuration);
-            bool dropout = k < 0.4f && (int)(monitorRedrawTime * 36f) % 2 == 1;
-            monitorScreenGroup.alpha = Mathf.Clamp01(0.2f + k * 2.5f) * (dropout ? 0.55f : 1f);
-            float lineY = GalleryHeight * k;
-            PlaceTopLeft(monitorCover.rectTransform, 0f, lineY, GalleryWidth, GalleryHeight - lineY);
-            monitorScanBar.rectTransform.anchoredPosition = new Vector2(0f, -lineY + 3f);
-            if (k < 1f) return;
-            monitorScreenGroup.alpha = 1f;
-            monitorCover.gameObject.SetActive(false);
-            monitorScanBar.gameObject.SetActive(false);
-        }
+        private void AnimateMonitor(float dt) => monitorRedraw?.Tick(dt);
 
         /// <summary>A bolted steel rail beside the screen, running off the canvas at both ends, with a vent grille halfway.</summary>
         private static void BuildSideRail(Transform mount, float x)

@@ -448,6 +448,12 @@ namespace TrashTD.UI
                 }
             }
 
+            // Act selection console: its monitor, and its keys while nothing is open over it
+            if (worldMapOpen && worldMap != null)
+            {
+                worldMap.Tick(dt, !stageSelectionOpen && !detailsOpen && !isLoadingStage);
+            }
+
             // Difficulty tint on the details modal stripe
             if (modalAccentImage != null)
             {

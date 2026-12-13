@@ -1,67 +1,93 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using TrashTD.Core.GameLoop;
 using TrashTD.Data;
+using static TrashTD.UI.MachineKit;
+using static TrashTD.UI.UiKit;
 
 namespace TrashTD.UI
 {
     /// <summary>
-    /// The act selection screen: one card per act in a horizontal scroll view, shown between the main menu and an act's stage
-    /// map once there is more than one act (with a single act PLAY goes straight to its stage map). The cards are always the
-    /// same size however many acts there are: they sit centred while they fit and scroll sideways (drag, mouse wheel or the
-    /// slider underneath) when they do not. A card shows the act's own stage map art (Act 1's map as the default when the
-    /// act has none), its name and zone, and how many stages are cleared; an act that is still a placeholder shows COMING SOON
-    /// in place of the art, and a locked act shows what unlocks it. Clicking an open act opens its stage map.
-    /// All sizes are for the 1920 x 1080 reference.
+    /// The act selection screen, shown between the main menu and an act's stage map once there is more than one act (with a
+    /// single act PLAY goes straight to its stage map). A full-screen steel console from MachineKit: a large monitor with the
+    /// chosen act's map, a key per act on the right with a lamp (green open, amber coming soon, red locked), a readout with the
+    /// act's progress, and DEPLOY, which opens its stage map. On the map every stage is a marker: filled green when cleared,
+    /// amber in a frame when it is next, dark otherwise. A locked act's map is dimmed behind what unlocks it, and a
+    /// placeholder act shows static and COMING SOON. Choosing an act redraws the monitor. Number keys and the arrows choose,
+    /// Enter deploys. All sizes are for the 1920 x 1080 reference; the console scales down when the canvas is smaller.
     /// </summary>
     public sealed class ActWorldMapScreen
     {
-        // ---- The card: one size for every act
-        private const float CardWidth = 800f;
-        private const float CardScale = CardWidth / 576f;                // the card's inner measurements are written for 576 wide
-        private const float CardPadding = 8f * CardScale;
-        private const float ArtWidth = CardWidth - 2f * CardPadding;
-        private const float ArtHeight = ArtWidth * 9f / 16f;             // the map art is 16:9
-        private const float TextBlockHeight = 112f * CardScale;
-        public const float CardHeight = CardPadding + ArtHeight + TextBlockHeight + CardPadding;
-        public const float CardGap = 64f;
+        private const float DesignWidth = 1920f;
+        private const float DesignHeight = 1080f;
 
-        // ---- The scroll view: its width at the reference size, and the room kept clear of the title block (top) and the footer (bottom)
-        public const float ViewportMargin = 70f;
-        public const float ViewportWidth = 1920f - 2f * ViewportMargin;
-        private const float ViewportTop = 215f;
-        private const float ViewportBottom = 205f;
-        public const float ViewportHeight = 1080f - ViewportTop - ViewportBottom;
-        private const float ContentPadding = 24f; // room beside the first and last card for their brackets and hover glow
+        // ---- The monitor, and the part of the act's map it shows. The map art is drawn 1:1; the plain strip down its left
+        // edge (under the stage map's side panel) and a little of its top and bottom are outside the screen.
+        private const float ScreenX = 80f;
+        private const float ScreenY = 156f;
+        public const float ScreenWidth = 1264f;
+        public const float ScreenHeight = 711f;
+        private const float MapWidth = 1440f;
+        private const float MapHeight = 810f;
+        private const float MapLeft = -176f;
+        private const float MapTop = -50f;
+        private const float ArtPixel = 4f;  // a marker's pixels
+        public const float MarkerSize = 16f * ArtPixel;
 
-        private static string DefaultHint => PointerInput.IsMobileDevice ? "TAP AN ACT TO DEPLOY" : "CLICK AN ACT TO DEPLOY     [ESC] BACK";
-        private static string ScrollHint => PointerInput.IsMobileDevice
-            ? "DRAG OR USE THE SLIDER FOR MORE ACTS"
-            : "DRAG, SCROLL OR USE THE SLIDER FOR MORE ACTS     [ESC] BACK";
+        // ---- The column on the right: act keys, readout, DEPLOY
+        private const float ColumnX = 1404f;
+        private const float ColumnWidth = 456f;
+        private const float KeyX = ColumnX + WellMargin;
+        private const float KeyWidth = ColumnWidth - WellMargin * 2f;
+        private const float KeysTop = 128f;
+        public const float KeysHeight = 400f;
+        private const float KeyGap = 12f;
+        private const float MaxKeyHeight = 100f;
+        private const float WellMargin = 8f;   // a ConsoleKey's well reaches this far past its cap...
+        private const float WellHeight = 22f;  // ...and is this much taller than it
 
-        private static readonly Color BackgroundColor = new Color(0.02f, 0.05f, 0.03f, 1f);
-        private static readonly Color AccentColor = new Color(0.18f, 0.82f, 0.45f, 1f);
-        private static readonly Color AccentBright = new Color(0.32f, 1f, 0.64f, 1f);
-        private static readonly Color PlateColor = new Color(0.012f, 0.035f, 0.024f, 0.97f);
-        private static readonly Color ArtFrameColor = new Color(0.005f, 0.02f, 0.012f, 1f);
-        private static readonly Color TextColor = new Color(0.62f, 0.86f, 0.70f, 1f);
-        private static readonly Color TitleColor = new Color(1f, 0.82f, 0.25f, 1f);
-        private static readonly Color LockedColor = new Color(0.55f, 0.58f, 0.56f, 1f);
-        private static readonly Color RequirementColor = new Color(0.95f, 0.42f, 0.36f, 1f);
-        private static readonly Color LockedArtTint = new Color(0.38f, 0.40f, 0.39f, 1f);
-        private static readonly Color RuleColor = new Color(0.18f, 0.82f, 0.45f, 0.45f);
-        private static readonly Color TrackColor = new Color(0.18f, 0.82f, 0.45f, 0.12f);
-        private static readonly Color HandleColor = new Color(0.18f, 0.82f, 0.45f, 0.55f);
+        private const float StaticStep = 8f;   // a static pixel
+        private const float StaticRoom = 256f; // how far the static reaches past the screen, to be shifted about
+        private const float EnterDelay = 0.12f; // Enter shows the key going down before the act opens
+
+        private enum ActState { Open, Locked, ComingSoon }
+
+        private sealed class ActKey
+        {
+            public ActData Act;
+            public ConsoleKey Key;
+            public ConsoleLamp Lamp;
+            public GameObject Selection;
+        }
 
         public GameObject Root { get; private set; }
 
-        private RectTransform viewport;
-        private RectTransform content;
-        private ScrollRect scroll;
-        private Text hintText;
-        private Button sandboxButton;
+        /// <summary>The act on the monitor.</summary>
+        public ActData SelectedAct => selected >= 0 && selected < keys.Count ? keys[selected].Act : null;
+
+        private readonly List<ActKey> keys = new List<ActKey>();
+        private int selected = -1;
+        private Sprite defaultArt;
+        private RectTransform rootRect;
+        private RectTransform mount;
+        private RectTransform keyColumn;
+        private RectTransform picture;       // what the monitor shows, rebuilt for each act
+        private RectTransform staticNoise;   // null unless the monitor shows static
+        private MonitorRedraw redraw;
+        private ConsoleLamp powerLamp;
+        private Text clearedText;
+        private Text starsText;
+        private Text nextText;
+        private Button deployButton;
+        private GameObject sandboxKey;
+        private float staticTime;
+        private float deployTimer;           // above 0: Enter was pressed, the act opens when it runs out
+        private int shownFrame;
+
         private Action<ActData> openAct;
         private Action playHover;
         private Action playClick;
@@ -71,26 +97,20 @@ namespace TrashTD.UI
         //  Layout (static and pure, so it can be tested)
         // ─────────────────────────────────────────────────────
 
-        /// <summary>Width of the scrolling content for this many acts: the cards, the gaps and a little room at both ends.</summary>
-        public static float GetContentWidth(int count)
+        /// <summary>Height of each act key's cap: full size up to three acts, then smaller so the column still holds them all.</summary>
+        public static float GetKeyHeight(int count)
         {
-            return Mathf.Max(0, count) * CardWidth + Mathf.Max(0, count - 1) * CardGap + 2f * ContentPadding;
+            return Mathf.Min(MaxKeyHeight, Mathf.Floor((KeysHeight + KeyGap) / Mathf.Max(1, count)) - KeyGap - WellHeight);
         }
 
-        /// <summary>True when this many acts do not fit the scroll view and so scroll.</summary>
-        public static bool NeedsScrolling(int count) => GetContentWidth(count) > ViewportWidth;
+        /// <summary>Distance from one act key to the next.</summary>
+        public static float GetKeyStep(int count) => GetKeyHeight(count) + WellHeight + KeyGap;
 
-        /// <summary>
-        /// Horizontal centre of card <paramref name="index"/> of <paramref name="count"/>, in pixels from the middle of the
-        /// scrolling content (the cards are centred in it; the content itself is centred in the view while it fits).
-        /// </summary>
-        public static float GetCardCentreX(int index, int count)
+        /// <summary>Where a map position (0-1 across the art, origin top-left) is on the monitor, in pixels from its top-left.</summary>
+        public static Vector2 GetMarkerPosition(Vector2 mapPosition)
         {
-            float cardsWidth = count * CardWidth + (count - 1) * CardGap;
-            return -cardsWidth * 0.5f + CardWidth * 0.5f + index * (CardWidth + CardGap);
+            return new Vector2(MapLeft + mapPosition.x * MapWidth, MapTop + mapPosition.y * MapHeight);
         }
-
-        public static float GetCardWidth() => CardWidth;
 
         // ─────────────────────────────────────────────────────
         //  Building
@@ -106,300 +126,458 @@ namespace TrashTD.UI
                 playClick = playClick,
                 playDenied = playDenied
             };
-
-            var root = new GameObject("ActWorldMapPanel", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
-            root.transform.SetParent(parent, false);
-            RectTransform rootRect = root.GetComponent<RectTransform>();
-            UiKit.Stretch(rootRect);
-            Image background = root.GetComponent<Image>();
-            background.color = BackgroundColor;
-            background.raycastTarget = true;
-            screen.Root = root;
-
-            // Terminal frame around the whole screen, like the stage map
-            AddBrackets(rootRect, 46f, 4f, new Color(AccentColor.r, AccentColor.g, AccentColor.b, 0.55f), 18f);
-
-            // Title block, centred: SELECT ACT, then CHOOSE WHERE TO DEPLOY between two short rules, then a divider
-            Text title = UiKit.MakeText(root.transform, "Title", "SELECT ACT", 56, TextAnchor.MiddleCenter, TitleColor, FontStyle.Bold,
-                HorizontalWrapMode.Overflow, VerticalWrapMode.Overflow, false);
-            AnchorTopCentre(title.rectTransform, new Vector2(0f, -56f), new Vector2(1000f, 76f));
-            Shadow titleShadow = title.gameObject.AddComponent<Shadow>();
-            titleShadow.effectColor = new Color(AccentColor.r, AccentColor.g, AccentColor.b, 0.35f);
-            titleShadow.effectDistance = new Vector2(0f, -4f);
-
-            Text subtitle = UiKit.MakeText(root.transform, "Subtitle", "CHOOSE WHERE TO DEPLOY", 16, TextAnchor.MiddleCenter, TextColor, FontStyle.Normal,
-                HorizontalWrapMode.Overflow, VerticalWrapMode.Overflow, false);
-            AnchorTopCentre(subtitle.rectTransform, new Vector2(0f, -140f), new Vector2(1000f, 26f));
-            float ruleOffset = subtitle.preferredWidth * 0.5f + 22f;
-            for (int side = -1; side <= 1; side += 2)
-            {
-                Image rule = UiKit.MakeImage(root.transform, side < 0 ? "RuleLeft" : "RuleRight", RuleColor, null, false);
-                RectTransform ruleRect = rule.rectTransform;
-                ruleRect.anchorMin = ruleRect.anchorMax = new Vector2(0.5f, 1f);
-                ruleRect.pivot = new Vector2(side < 0 ? 1f : 0f, 0.5f);
-                ruleRect.anchoredPosition = new Vector2(side * ruleOffset, -153f);
-                ruleRect.sizeDelta = new Vector2(150f, 2f);
-            }
-
-            Image divider = UiKit.MakeImage(root.transform, "Divider", new Color(AccentColor.r, AccentColor.g, AccentColor.b, 0.22f), null, false);
-            AnchorTopCentre(divider.rectTransform, new Vector2(0f, -196f), new Vector2(1780f, 2f));
-
-            screen.BuildScrollView(root.transform);
-
-            // Footer: BACK on the left, a hint in the middle
-            Button backButton = CreateButton(root.transform, "BackButton", "BACK", new Vector2(240f, 56f), new Vector2(0f, 0f), new Vector2(80f, 56f), 18);
-            UiKit.AttachFeedbackCore(backButton, AccentBright, 1.05f, playHover, playClick, false);
-            backButton.onClick.AddListener(() => back());
-
-            // QA SANDBOX, bottom right, for developers only (shown by Refresh while dev mode is on)
-            screen.sandboxButton = CreateButton(root.transform, "SandboxButton", "QA SANDBOX", new Vector2(280f, 56f), new Vector2(1f, 0f), new Vector2(-360f, 56f), 16);
-            UiKit.AttachFeedbackCore(screen.sandboxButton, AccentBright, 1.05f, playHover, playClick, false);
-            screen.sandboxButton.onClick.AddListener(() => openSandbox());
-
-            screen.hintText = UiKit.MakeText(root.transform, "Hint", DefaultHint, 12, TextAnchor.MiddleCenter,
-                new Color(TextColor.r, TextColor.g, TextColor.b, 0.7f), FontStyle.Normal, HorizontalWrapMode.Overflow, VerticalWrapMode.Overflow, false);
-            RectTransform hintRect = screen.hintText.rectTransform;
-            hintRect.anchorMin = hintRect.anchorMax = new Vector2(0.5f, 0f);
-            hintRect.pivot = new Vector2(0.5f, 0f);
-            hintRect.anchoredPosition = new Vector2(0f, 74f);
-            hintRect.sizeDelta = new Vector2(1000f, 20f);
-
+            screen.Build(parent, back, openSandbox);
             return screen;
         }
 
-        /// <summary>The horizontal scroll view (viewport, content) and the slider under it.</summary>
-        private void BuildScrollView(Transform parent)
+        private void Build(Transform parent, Action back, Action openSandbox)
         {
-            var viewportObject = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
-            viewportObject.transform.SetParent(parent, false);
-            viewport = (RectTransform)viewportObject.transform;
-            viewport.anchorMin = Vector2.zero;
-            viewport.anchorMax = Vector2.one;
-            viewport.offsetMin = new Vector2(ViewportMargin, ViewportBottom);
-            viewport.offsetMax = new Vector2(-ViewportMargin, -ViewportTop);
-            // A clear image so dragging on the empty space between the cards scrolls too
-            Image viewportImage = viewportObject.GetComponent<Image>();
-            viewportImage.color = new Color(0f, 0f, 0f, 0f);
-            viewportImage.raycastTarget = true;
+            // Steel over the whole canvas, so no background shows round the console
+            Image housing = CreateImage(parent, "ActWorldMapPanel", Metal);
+            housing.raycastTarget = true;
+            housing.gameObject.AddComponent<CanvasGroup>();
+            Root = housing.gameObject;
+            rootRect = housing.rectTransform;
+            SetStretch(rootRect);
+            AddSteelWear(rootRect);
 
-            var contentObject = new GameObject("Cards", typeof(RectTransform));
-            contentObject.transform.SetParent(viewport, false);
-            content = (RectTransform)contentObject.transform;
-            content.anchorMin = new Vector2(0.5f, 0f);
-            content.anchorMax = new Vector2(0.5f, 1f);
-            content.pivot = new Vector2(0.5f, 0.5f);
-            content.sizeDelta = new Vector2(ViewportWidth, 0f);
-            content.anchoredPosition = Vector2.zero;
+            mount = CreateRect(rootRect, "Console");
+            mount.anchorMin = mount.anchorMax = mount.pivot = new Vector2(0.5f, 0.5f);
+            mount.sizeDelta = new Vector2(DesignWidth, DesignHeight);
 
-            // The slider under the cards
-            var barObject = new GameObject("ActScrollbar", typeof(RectTransform), typeof(Image), typeof(Scrollbar));
-            barObject.transform.SetParent(parent, false);
-            RectTransform barRect = (RectTransform)barObject.transform;
-            barRect.anchorMin = barRect.anchorMax = new Vector2(0.5f, 0f);
-            barRect.pivot = new Vector2(0.5f, 0f);
-            barRect.anchoredPosition = new Vector2(0f, 136f);
-            barRect.sizeDelta = new Vector2(900f, 6f);
-            barObject.GetComponent<Image>().color = TrackColor;
+            BuildTopRow();
+            BuildMonitor();
+            BuildReadout();
+            keyColumn = CreateRect(mount, "ActKeys");
+            PlaceTopLeft(keyColumn, 0f, 0f, DesignWidth, DesignHeight);
 
-            var slidingObject = new GameObject("Sliding Area", typeof(RectTransform));
-            slidingObject.transform.SetParent(barRect, false);
-            RectTransform sliding = (RectTransform)slidingObject.transform;
-            UiKit.Stretch(sliding);
+            deployButton = CreateConsoleKey(mount, "DeployKey", "DEPLOY", KeyX, 863f, KeyWidth, 106f, LampGreen, Ink, 32);
+            deployButton.onClick.AddListener(Deploy);
+            AddHoverSound(deployButton);
 
-            Image handleImage = UiKit.MakeImage(sliding, "Handle", HandleColor, null, true);
-            // The scrollbar drives the handle's anchors only; any size left on the rect adds to the handle (a new image
-            // defaults to 100 x 100, which made the handle a block 100 px bigger than its track)
-            RectTransform handleRect = handleImage.rectTransform;
-            handleRect.sizeDelta = Vector2.zero;
-            handleRect.anchoredPosition = Vector2.zero;
-            Scrollbar scrollbar = barObject.GetComponent<Scrollbar>();
-            scrollbar.handleRect = handleImage.rectTransform;
-            scrollbar.targetGraphic = handleImage;
-            scrollbar.direction = Scrollbar.Direction.LeftToRight;
-            scrollbar.transition = Selectable.Transition.ColorTint;
-            ColorBlock colors = scrollbar.colors;
-            colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(1.3f, 1.3f, 1.3f, 1f);
-            colors.pressedColor = new Color(1.5f, 1.5f, 1.5f, 1f);
-            scrollbar.colors = colors;
+            Button backKey = CreateConsoleKey(mount, "BackKey", "BACK", 68f, 924f, 240f, 48f, KeyGrey, PlateValue, 16);
+            backKey.onClick.AddListener(() => back());
+            AddHoverSound(backKey);
 
-            scroll = viewportObject.AddComponent<ScrollRect>();
-            scroll.viewport = viewport;
-            scroll.content = content;
-            scroll.horizontal = true;
-            scroll.vertical = false;
-            scroll.movementType = ScrollRect.MovementType.Clamped;
-            scroll.inertia = true;
-            scroll.decelerationRate = 0.12f;
-            scroll.scrollSensitivity = 60f;
-            scroll.horizontalScrollbar = scrollbar;
-            scroll.horizontalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+            // QA SANDBOX, top right over the speaker, for developers only (shown by Refresh while dev mode is on)
+            Button sandbox = CreateConsoleKey(mount, "SandboxKey", "QA SANDBOX", 1620f, 46f, 232f, 40f, KeyGrey, PlateValue, 16);
+            sandbox.onClick.AddListener(() =>
+            {
+                playClick?.Invoke();
+                openSandbox();
+            });
+            AddHoverSound(sandbox);
+            sandboxKey = sandbox.gameObject;
+
+            BuildBottomRow();
         }
 
-        /// <summary>
-        /// Rebuilds the cards, so progress and locks are current each time the screen is shown.
-        /// <paramref name="defaultMapArt"/> is Act 1's stage selector map, used by an act that has no art of its own.
-        /// </summary>
-        public void Refresh(IReadOnlyList<ActData> acts, Sprite defaultMapArt)
+        /// <summary>The SELECT ACT sign, vents, a speaker grille and the housing's screws.</summary>
+        private void BuildTopRow()
         {
-            for (int i = content.childCount - 1; i >= 0; i--)
+            foreach (float y in new[] { 18f, 1048f })
+                foreach (float x in new[] { 18f, 480f, 952f, 1425f, 1887f })
+                    ConsoleScrew(mount, x, y);
+            foreach (float x in new[] { 18f, 1887f }) ConsoleScrew(mount, x, 532f);
+
+            Image sign = SteelPlate(mount, "TitleSign", 60f, 40f, 480f, 64f, SignFace, MetalHi, MetalLo);
+            foreach (float x in new[] { 8f, 457f })
             {
-                UnityEngine.Object.Destroy(content.GetChild(i).gameObject);
+                ConsoleScrew(sign.transform, x, 8f);
+                ConsoleScrew(sign.transform, x, 41f);
             }
+            PlateText(sign.transform, "SELECT ACT", 32, 30f, 0f, 420f, 64f, HazardYellow, TextAnchor.MiddleCenter);
+
+            for (int i = 0; i < 31; i++)
+            {
+                ConsoleBox(mount, "Vent", 604f + i * 24f, 52f, 10f, 40f, Ink);
+                ConsoleBox(mount, "VentLight", 614f + i * 24f, 52f, 3f, 40f, MetalHi);
+            }
+            for (int column = 0; column < 24; column++)
+                for (int row = 0; row < 3; row++)
+                    ConsoleBox(mount, "Hole", ColumnX + 4f + column * 19f, 54f + row * 14f, 8f, 8f, Ink);
+        }
+
+        private void BuildMonitor()
+        {
+            // The recess: dark above and left, light below and right, then the ink edge round the glass
+            Image recess = SteelPlate(mount, "MonitorRecess", ScreenX - 20f, ScreenY - 20f, ScreenWidth + 40f, ScreenHeight + 40f,
+                Color.Lerp(Metal, Ink, 0.45f), MetalLo, MetalHi);
+            foreach (float x in new[] { 4f, ScreenWidth + 21f })
+                foreach (float y in new[] { 4f, ScreenHeight + 21f })
+                    ConsoleScrew(recess.transform, x, y);
+            ConsoleShape(mount, "ScreenEdge", ScreenX - 6f, ScreenY - 6f, ScreenWidth + 12f, ScreenHeight + 12f, Ink);
+
+            RectTransform glass = CreateRect(mount, "Screen");
+            PlaceTopLeft(glass, ScreenX, ScreenY, ScreenWidth, ScreenHeight);
+            glass.gameObject.AddComponent<RectMask2D>();
+
+            picture = CreateRect(glass, "Picture");
+            PlaceTopLeft(picture, 0f, 0f, ScreenWidth, ScreenHeight);
+            Image lines = ConsoleBox(glass, "Scanlines", 0f, 0f, ScreenWidth, ScreenHeight, new Color(0f, 0f, 0f, 0.24f));
+            lines.sprite = ScreenLineSprite();
+            lines.type = Image.Type.Tiled;
+            ConsoleBox(glass, "Vignette", 0f, 0f, ScreenWidth, ScreenHeight, new Color(0f, 0f, 0f, 0.55f)).sprite = EdgeShadeSprite();
+
+            redraw = new MonitorRedraw(glass, ScreenWidth, ScreenHeight);
+        }
+
+        /// <summary>Stages cleared, stars, and the next stage, on a dark plate under the act keys.</summary>
+        private void BuildReadout()
+        {
+            const float margin = 28f, width = ColumnWidth - 6f, inner = width - margin * 2f;
+            Transform plate = SteelPlate(mount, "Readout", ColumnX + 3f, 555f, width, 276f, SignFace, MetalHi, MetalLo).transform;
+            Color caption = new Color(0.64f, 0.68f, 0.76f, 1f);
+
+            PlateText(plate, "CLEARED", 16, margin, 28f, inner, 32f, caption, TextAnchor.MiddleLeft);
+            clearedText = PlateText(plate, string.Empty, 24, margin, 28f, inner, 32f, PlateValue, TextAnchor.MiddleRight);
+            PlateText(plate, "STARS", 16, margin, 84f, inner, 32f, caption, TextAnchor.MiddleLeft);
+            starsText = PlateText(plate, string.Empty, 24, margin, 84f, inner, 32f, HazardYellow, TextAnchor.MiddleRight);
+            ConsoleBox(plate, "Rule", margin, 142f, inner, 3f, Metal);
+            PlateText(plate, "NEXT STAGE", 16, margin, 168f, inner, 24f, caption, TextAnchor.MiddleLeft);
+            nextText = PlateText(plate, string.Empty, 24, margin, 208f, inner, 32f, LampAmber, TextAnchor.MiddleLeft);
+        }
+
+        /// <summary>The strip beside BACK (power lamp, speaker, data slot, vents) and the hazard stripes along the bottom.</summary>
+        private void BuildBottomRow()
+        {
+            const float width = 1008f, height = 61f, middle = height * 0.5f;
+            Transform strip = SteelPlate(mount, "Strip", 353f, 919f, width, height, Metal, MetalHi, MetalLo).transform;
+            powerLamp = CreateConsoleLamp(strip, 36f, middle, 16f);
+            for (int column = 0; column < 16; column++)
+                for (int row = 0; row < 3; row++)
+                    ConsoleBox(strip, "Hole", 76f + column * 10f, middle - 13f + row * 10f, 6f, 6f, Ink);
+            ConsoleBox(strip, "Slot", 290f, middle - 6f, 440f, 12f, Ink);
+            ConsoleBox(strip, "SlotLip", 298f, middle - 1f, 424f, 3f, Metal);
+            for (int i = 0; i < 14; i++) ConsoleBox(strip, "Vent", 786f + i * 14f, middle - 14f, 7f, 28f, Ink);
+
+            ConsoleBox(mount, "StripeEdge", 60f, 1008f, 1800f, 26f, Ink);
+            Image stripes = ConsoleBox(mount, "HazardStripes", 60f, 1011f, 1800f, 20f, HazardYellow);
+            stripes.sprite = HazardStripeSprite();
+            stripes.type = Image.Type.Tiled;
+        }
+
+        /// <summary>The hover sound only: the key's cap does the rest.</summary>
+        private void AddHoverSound(Button button)
+        {
+            var entry = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+            entry.callback.AddListener(_ =>
+            {
+                if (button.interactable) playHover?.Invoke();
+            });
+            button.gameObject.AddComponent<EventTrigger>().triggers.Add(entry);
+        }
+
+        // ─────────────────────────────────────────────────────
+        //  Showing
+        // ─────────────────────────────────────────────────────
+
+        /// <summary>
+        /// Run each time the screen is shown: rebuilds the act keys, so progress and locks are current, and puts
+        /// <paramref name="current"/> (else the first act) on the monitor. <paramref name="defaultMapArt"/> is Act 1's stage
+        /// selector map, used by an act that has no art of its own.
+        /// </summary>
+        public void Refresh(IReadOnlyList<ActData> acts, Sprite defaultMapArt, ActData current)
+        {
+            defaultArt = defaultMapArt;
+            shownFrame = Time.frameCount;
+            selected = -1;
+            keys.Clear();
+            ClearChildren(keyColumn);
 
             var shown = new List<ActData>();
             foreach (ActData act in acts)
             {
                 if (act != null) shown.Add(act);
             }
+            for (int i = 0; i < shown.Count; i++) keys.Add(CreateActKey(shown[i], i, shown.Count));
 
-            float contentWidth = GetContentWidth(shown.Count);
-            content.sizeDelta = new Vector2(contentWidth, 0f);
-            for (int i = 0; i < shown.Count; i++)
-            {
-                CreateCard(shown[i], GetCardCentreX(i, shown.Count), defaultMapArt);
-            }
-
-            // Centred while the cards fit; when they scroll, start at the first act
-            float viewportWidth = viewport.rect.width > 1f ? viewport.rect.width : ViewportWidth;
-            content.anchoredPosition = new Vector2(Mathf.Max(0f, (contentWidth - viewportWidth) * 0.5f), 0f);
-            scroll.velocity = Vector2.zero;
-            if (hintText != null) hintText.text = NeedsScrolling(shown.Count) ? ScrollHint : DefaultHint;
-            if (sandboxButton != null) sandboxButton.gameObject.SetActive(TrashTD.Development.DevMode.IsEnabled);
+            sandboxKey.SetActive(TrashTD.Development.DevMode.IsEnabled);
+            Fit();
+            Select(Mathf.Max(0, shown.IndexOf(current)));
         }
 
-        private void CreateCard(ActData act, float centreX, Sprite defaultMapArt)
+        private ActKey CreateActKey(ActData act, int index, int count)
         {
-            bool comingSoon = act.IsComingSoon;
-            bool unlocked = ActCatalog.IsActUnlocked(act);
-            Color glow = unlocked ? AccentBright : LockedColor;
+            float height = GetKeyHeight(count);
+            float wellTop = KeysTop + index * GetKeyStep(count);
 
-            Button button = CreateButton(content, "Act_" + act.actNumber, string.Empty, new Vector2(CardWidth, CardHeight),
-                new Vector2(0.5f, 0.5f), new Vector2(centreX, 0f), 16);
-            RectTransform card = (RectTransform)button.transform;
-            card.pivot = new Vector2(0.5f, 0.5f);
-            button.GetComponent<Image>().color = PlateColor;
-            Text emptyLabel = button.GetComponentInChildren<Text>();
-            if (emptyLabel != null) emptyLabel.gameObject.SetActive(false);
+            // The green frame behind the chosen act's key
+            Image selection = ConsoleShape(keyColumn, "Selection", ColumnX - 5f, wellTop - 5f, ColumnWidth + 10f, height + WellHeight + 10f, LampGreen);
 
-            // The art area, at the top of the card
-            Image frame = UiKit.MakeImage(card, "ArtFrame", ArtFrameColor, null, false);
-            RectTransform frameRect = frame.rectTransform;
-            frameRect.anchorMin = frameRect.anchorMax = new Vector2(0.5f, 1f);
-            frameRect.pivot = new Vector2(0.5f, 1f);
-            frameRect.anchoredPosition = new Vector2(0f, -CardPadding);
-            frameRect.sizeDelta = new Vector2(ArtWidth, ArtHeight);
-
-            Sprite art = act.stageMapSprite != null ? act.stageMapSprite : defaultMapArt;
-            if (comingSoon || art == null)
+            Button button = CreateConsoleKey(keyColumn, "Act_" + act.actNumber, act.DisplayName, KeyX, wellTop + WellMargin,
+                KeyWidth, height, KeyGrey, PlateValue, 24);
+            button.onClick.AddListener(() =>
             {
-                string message = comingSoon ? "COMING SOON" : act.DisplayName;
-                Text soon = UiKit.MakeText(frameRect, "ComingSoon", message, Mathf.RoundToInt(44f * CardScale), TextAnchor.MiddleCenter, LockedColor, FontStyle.Bold,
-                    HorizontalWrapMode.Overflow, VerticalWrapMode.Overflow, false);
-                UiKit.Stretch(soon.rectTransform);
-                AddBrackets(frameRect, 22f * CardScale, 2f, new Color(LockedColor.r, LockedColor.g, LockedColor.b, 0.5f), 14f * CardScale);
+                if (index == selected) return;
+                playClick?.Invoke();
+                Select(index);
+            });
+            AddHoverSound(button);
+
+            // The key's caption beside its lamp, and a word for the lamp when the act is shut
+            Text caption = button.GetComponentInChildren<Text>(true);
+            PlaceTopLeft(caption.rectTransform, 76f, 0f, 220f, height);
+            caption.alignment = TextAnchor.MiddleLeft;
+            ActState state = GetState(act);
+            Transform face = caption.transform.parent;
+            if (state != ActState.Open)
+            {
+                PlateText(face, state == ActState.ComingSoon ? "SOON" : "LOCKED", 16, KeyWidth - 148f, 0f, 120f, height,
+                    PlateValue, TextAnchor.MiddleRight);
             }
-            else
+
+            return new ActKey
+            {
+                Act = act,
+                Key = button.GetComponent<ConsoleKey>(),
+                Lamp = CreateConsoleLamp(face, 40f, height * 0.5f, 18f),
+                Selection = selection.gameObject
+            };
+        }
+
+        /// <summary>Puts an act on the monitor and the readout, and latches its key.</summary>
+        private void Select(int index)
+        {
+            if (index < 0 || index >= keys.Count || index == selected) return;
+
+            selected = index;
+            deployTimer = 0f;
+            for (int i = 0; i < keys.Count; i++)
+            {
+                bool on = i == index;
+                keys[i].Selection.SetActive(on);
+                keys[i].Key.SetLatched(on);
+                // Every lamp shows its act's colour; only the chosen one glows
+                Color lamp = LampColor(GetState(keys[i].Act));
+                keys[i].Lamp.Set(lamp, on);
+                if (!on) keys[i].Lamp.Lens.color = Color.Lerp(lamp, Color.black, 0.35f);
+            }
+
+            ActData act = keys[index].Act;
+            ActState state = GetState(act);
+            bool open = state == ActState.Open;
+            deployButton.interactable = open;
+            powerLamp.Set(LampColor(state), true);
+
+            clearedText.text = open ? ActCatalog.GetClearedCount(act) + " / " + act.StageCount : "--";
+            starsText.text = open ? ActCatalog.GetStarCount(act) + " / " + ActCatalog.GetMaxStars(act) : "--";
+            StageData next = open ? ActCatalog.GetNextStage(act) : null;
+            string nextName = !open ? "--" : next != null ? next.mapName.ToUpperInvariant() : "ALL CLEAR";
+            nextText.text = nextName;
+            nextText.color = open && next == null ? LampGreen : LampAmber;
+            nextText.fontSize = FitFont(nextName, 24, nextText.rectTransform.sizeDelta.x);
+
+            DrawPicture(act, state, next);
+            redraw.Start(LampColor(state));
+        }
+
+        private static ActState GetState(ActData act)
+        {
+            if (ActCatalog.IsActUnlocked(act)) return ActState.Open;
+            // An act with no stages at all is as unbuilt as a placeholder
+            return act.IsComingSoon || act.FirstStage == null ? ActState.ComingSoon : ActState.Locked;
+        }
+
+        private static Color LampColor(ActState state)
+        {
+            return state == ActState.Open ? LampGreen : state == ActState.ComingSoon ? LampAmber : LampRed;
+        }
+
+        /// <summary>The pixel font's letters are as wide as they are tall, so the size that fits follows from the letter count.</summary>
+        private static int FitFont(string text, int size, float width)
+        {
+            return text.Length == 0 ? size : Mathf.Min(size, Mathf.FloorToInt(width / text.Length));
+        }
+
+        // ─────────────────────────────────────────────────────
+        //  The monitor's picture
+        // ─────────────────────────────────────────────────────
+
+        private void DrawPicture(ActData act, ActState state, StageData next)
+        {
+            ClearChildren(picture);
+            staticNoise = null;
+            ConsoleBox(picture, "Glass", 0f, 0f, ScreenWidth, ScreenHeight, new Color(0.02f, 0.05f, 0.03f, 1f));
+
+            if (state == ActState.ComingSoon)
+            {
+                Image noise = ConsoleBox(picture, "Static", 0f, 0f, ScreenWidth + StaticRoom, ScreenHeight + StaticRoom, new Color(0.45f, 1f, 0.65f, 0.4f));
+                noise.sprite = StaticNoiseSprite();
+                noise.type = Image.Type.Tiled;
+                noise.pixelsPerUnitMultiplier = 1f / StaticStep;
+                staticNoise = noise.rectTransform;
+                DrawNotice(act.DisplayName, "COMING SOON", PlateValue);
+                return;
+            }
+
+            bool open = state == ActState.Open;
+            Sprite art = act.stageMapSprite != null ? act.stageMapSprite : defaultArt;
+            if (art != null)
             {
                 if (art.texture != null) art.texture.filterMode = FilterMode.Point;
-                Image picture = UiKit.MakeImage(frameRect, "MapArt", unlocked ? Color.white : LockedArtTint, art, false);
-                UiKit.Stretch(picture.rectTransform);
-                picture.preserveAspect = false;
+                ConsoleBox(picture, "Map", MapLeft, MapTop, MapWidth, MapHeight, open ? Color.white : new Color(0.32f, 0.34f, 0.33f, 1f)).sprite = art;
             }
 
-            // The text block under the art: act name, zone and status stacked with even gaps and centred in the block
-            var lines = new List<(string name, string text, int size, Color color, float height)>();
-            lines.Add(("ActNumber", act.DisplayName, Mathf.RoundToInt(32f * CardScale), unlocked ? TitleColor : LockedColor, 42f * CardScale));
-            if (!string.IsNullOrEmpty(act.zoneName))
-                lines.Add(("Zone", act.zoneName.ToUpperInvariant(), Mathf.RoundToInt(14f * CardScale), unlocked ? Color.white : LockedColor, 22f * CardScale));
-
-            string status = comingSoon
-                ? string.Empty
-                : unlocked
-                    ? ActCatalog.GetClearedCount(act) + " / " + act.StageCount + " STAGES CLEARED"
-                    : "SIGNAL LOCKED  -  " + ActCatalog.GetActUnlockRequirement(act);
-            if (status.Length > 0)
-                lines.Add(("Status", status, Mathf.RoundToInt(12f * CardScale), unlocked ? TextColor : RequirementColor, 20f * CardScale));
-
-            float gap = 6f * CardScale;
-            float stackHeight = (lines.Count - 1) * gap;
-            foreach (var line in lines) stackHeight += line.height;
-
-            float left = CardPadding + 18f * CardScale;
-            float width = CardWidth - 2f * left;
-            float y = -(CardPadding + ArtHeight + (TextBlockHeight - stackHeight) * 0.5f);
-            foreach (var line in lines)
+            if (!open)
             {
-                Text text = UiKit.MakeText(card, line.name, line.text, line.size, TextAnchor.MiddleLeft, line.color,
-                    line.name == "ActNumber" ? FontStyle.Bold : FontStyle.Normal, HorizontalWrapMode.Overflow, VerticalWrapMode.Overflow, false);
-                RectTransform rect = text.rectTransform;
-                rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
-                rect.pivot = new Vector2(0f, 1f);
-                rect.anchoredPosition = new Vector2(left, y);
-                rect.sizeDelta = new Vector2(width, line.height);
-                y -= line.height + gap;
+                DrawNotice(act.DisplayName, ActCatalog.GetActUnlockRequirement(act), LampRed);
+                return;
             }
 
-            AddBrackets(card, 16f * CardScale, 2f, new Color(glow.r, glow.g, glow.b, unlocked ? 0.9f : 0.5f), -5f);
+            for (int i = 0; i < act.StageCount; i++)
+            {
+                ActStageEntry entry = act.stages[i];
+                if (entry != null && entry.stage != null) DrawMarker(entry, i + 1, entry.stage == next && !entry.stage.comingSoon);
+            }
 
-            Action clicked = unlocked ? playClick : playDenied;
-            UiKit.AttachFeedbackCore(button, glow, 1.02f, playHover, clicked, false);
-            button.onClick.AddListener(() => openAct(act));
+            // The act and its zone, top left, as on the stage map
+            string zone = string.IsNullOrEmpty(act.zoneName) ? string.Empty : act.zoneName.ToUpperInvariant();
+            float width = Mathf.Max(act.DisplayName.Length * 32f, zone.Length * 16f);
+            Transform plate = ConsoleShape(picture, "Zone", 24f, 24f, width + 40f, zone.Length > 0 ? 96f : 64f, new Color(Ink.r, Ink.g, Ink.b, 0.86f)).transform;
+            PlateText(plate, act.DisplayName, 32, 20f, 16f, width, 34f, HazardYellow, TextAnchor.MiddleLeft);
+            PlateText(plate, zone, 16, 20f, 62f, width, 18f, PlateValue, TextAnchor.MiddleLeft);
+        }
+
+        /// <summary>A stage on the map: filled green when cleared, amber in a frame when it is next, dark otherwise.</summary>
+        private void DrawMarker(ActStageEntry entry, int number, bool isNext)
+        {
+            bool cleared = ActCatalog.IsStageCleared(entry.stage);
+            Color color = cleared ? LampGreen : isNext ? LampAmber : new Color(0.36f, 0.48f, 0.41f, 1f);
+            Vector2 centre = GetMarkerPosition(entry.mapPosition);
+            RectTransform marker = CreateRect(picture, "Stage_" + number);
+            PlaceTopLeft(marker, centre.x - MarkerSize * 0.5f, centre.y - MarkerSize * 0.5f, MarkerSize, MarkerSize);
+
+            DrawDisc(marker, 16, Ink);
+            DrawDisc(marker, 14, color);
+            DrawDisc(marker, 12, Ink);
+            if (cleared) DrawDisc(marker, 10, color);
+            PlateText(marker, number.ToString(), 16, 2f, 0f, MarkerSize, MarkerSize, cleared ? Ink : color, TextAnchor.MiddleCenter);
+            if (!isNext) return;
+
+            // Corner brackets round the next stage
+            const float reach = 12f, arm = 16f;
+            float far = MarkerSize + reach;
+            foreach (float y in new[] { -reach, far - ArtPixel })
+            {
+                ConsoleBox(marker, "Bracket", -reach, y, arm, ArtPixel, color);
+                ConsoleBox(marker, "Bracket", far - arm, y, arm, ArtPixel, color);
+            }
+            foreach (float x in new[] { -reach, far - ArtPixel })
+            {
+                ConsoleBox(marker, "Bracket", x, -reach, ArtPixel, arm, color);
+                ConsoleBox(marker, "Bracket", x, far - arm, ArtPixel, arm, color);
+            }
+        }
+
+        private static void DrawDisc(Transform marker, int artPixels, Color color)
+        {
+            float size = artPixels * ArtPixel, inset = (MarkerSize - size) * 0.5f;
+            ConsoleBox(marker, "Disc", inset, inset, size, size, color).sprite = PixelDiscSprite(artPixels);
+        }
+
+        /// <summary>A dark plate in the middle of the screen: the act, and why it can't be opened.</summary>
+        private void DrawNotice(string title, string message, Color messageColor)
+        {
+            float width = Mathf.Max(title.Length * 48f, message.Length * 24f) + 96f;
+            Transform plate = ConsoleShape(picture, "Notice", (ScreenWidth - width) * 0.5f, (ScreenHeight - 176f) * 0.5f, width, 176f, Ink).transform;
+            PlateText(plate, title, 48, 0f, 36f, width, 50f, HazardYellow, TextAnchor.MiddleCenter);
+            PlateText(plate, message, 24, 0f, 112f, width, 28f, messageColor, TextAnchor.MiddleCenter);
+        }
+
+        private static void ClearChildren(Transform parent)
+        {
+            for (int i = parent.childCount - 1; i >= 0; i--)
+            {
+                GameObject child = parent.GetChild(i).gameObject;
+                child.SetActive(false); // Destroy waits for the end of the frame
+                if (Application.isPlaying) UnityEngine.Object.Destroy(child);
+                else UnityEngine.Object.DestroyImmediate(child);
+            }
         }
 
         // ─────────────────────────────────────────────────────
-        //  Small builders
+        //  Running
         // ─────────────────────────────────────────────────────
 
-        /// <summary>A flat terminal button. <paramref name="anchor"/> is where it sits in its parent (0-1); the offset moves it from there.</summary>
-        private static Button CreateButton(Transform parent, string name, string label, Vector2 size, Vector2 anchor, Vector2 offset, int fontSize)
+        /// <summary>Called every frame while the screen is open. <paramref name="acceptKeys"/> is off while something is open over it.</summary>
+        public void Tick(float dt, bool acceptKeys)
         {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
-            go.transform.SetParent(parent, false);
-            var rect = (RectTransform)go.transform;
-            rect.anchorMin = rect.anchorMax = anchor;
-            rect.pivot = new Vector2(0f, 0f);
-            rect.sizeDelta = size;
-            rect.anchoredPosition = offset;
+            Fit();
+            redraw.Tick(dt);
 
-            Image image = go.GetComponent<Image>();
-            image.color = new Color(0.035f, 0.090f, 0.060f, 1f);
-            Button button = go.GetComponent<Button>();
-            button.targetGraphic = image;
-
-            Text text = UiKit.MakeText(rect, "Label", label, fontSize, TextAnchor.MiddleCenter, TextColor, FontStyle.Bold,
-                HorizontalWrapMode.Overflow, VerticalWrapMode.Overflow, false);
-            UiKit.Stretch(text.rectTransform);
-            return button;
-        }
-
-        private static void AnchorTopCentre(RectTransform rect, Vector2 offset, Vector2 size)
-        {
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
-            rect.pivot = new Vector2(0.5f, 1f);
-            rect.anchoredPosition = offset;
-            rect.sizeDelta = size;
-        }
-
-        /// <summary>Four L-shaped corner brackets; a negative inset pushes them outside the rect.</summary>
-        private static void AddBrackets(RectTransform target, float length, float thickness, Color color, float inset)
-        {
-            for (int i = 0; i < 4; i++)
+            if (staticNoise != null)
             {
-                var corner = new Vector2(i % 2, i / 2);
-                var inward = new Vector2(corner.x < 0.5f ? 1f : -1f, corner.y < 0.5f ? 1f : -1f);
-                AddBracketBar(target, corner, inward * inset, new Vector2(length, thickness), color);
-                AddBracketBar(target, corner, inward * inset, new Vector2(thickness, length), color);
+                staticTime += dt;
+                if (staticTime >= 0.08f)
+                {
+                    staticTime = 0f;
+                    int steps = (int)(StaticRoom / StaticStep) + 1;
+                    staticNoise.anchoredPosition = new Vector2(-UnityEngine.Random.Range(0, steps), UnityEngine.Random.Range(0, steps)) * StaticStep;
+                }
             }
+
+            if (!acceptKeys)
+            {
+                deployTimer = 0f;
+                return;
+            }
+
+            if (deployTimer > 0f)
+            {
+                deployTimer -= dt;
+                if (deployTimer <= 0f) Deploy();
+                return;
+            }
+
+            // Not on the frame it opened: the Enter that pressed PLAY would deploy as well
+            if (Time.frameCount != shownFrame) ReadKeys();
         }
 
-        private static void AddBracketBar(RectTransform parent, Vector2 corner, Vector2 offset, Vector2 size, Color color)
+        private void ReadKeys()
         {
-            Image bar = UiKit.MakeImage(parent, "Bracket", color, null, false);
-            RectTransform rect = bar.rectTransform;
-            rect.anchorMin = rect.anchorMax = rect.pivot = corner;
-            rect.sizeDelta = size;
-            rect.anchoredPosition = offset;
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null || keys.Count == 0) return;
+
+            int target = selected;
+            for (int i = 0; i < Mathf.Min(keys.Count, 9); i++)
+            {
+                if (keyboard[Key.Digit1 + i].wasPressedThisFrame || keyboard[Key.Numpad1 + i].wasPressedThisFrame) target = i;
+            }
+            if (keyboard.upArrowKey.wasPressedThisFrame || keyboard.leftArrowKey.wasPressedThisFrame) target = Mathf.Max(0, selected - 1);
+            if (keyboard.downArrowKey.wasPressedThisFrame || keyboard.rightArrowKey.wasPressedThisFrame) target = Mathf.Min(keys.Count - 1, selected + 1);
+            if (target != selected)
+            {
+                playClick?.Invoke();
+                Select(target);
+                return;
+            }
+
+            if (!keyboard.enterKey.wasPressedThisFrame && !keyboard.numpadEnterKey.wasPressedThisFrame) return;
+            if (!deployButton.interactable)
+            {
+                playDenied?.Invoke();
+                return;
+            }
+            deployButton.GetComponent<ConsoleKey>().Tap();
+            deployTimer = EnterDelay;
+        }
+
+        private void Deploy()
+        {
+            deployTimer = 0f;
+            ActData act = SelectedAct;
+            if (act == null || !deployButton.interactable) return;
+            playClick?.Invoke();
+            openAct(act);
+        }
+
+        /// <summary>The console keeps its shape on every screen: it scales to fit the canvas, and the steel fills the rest.</summary>
+        private void Fit()
+        {
+            Vector2 canvas = rootRect.rect.size;
+            if (canvas.x < 1f || canvas.y < 1f) return;
+            mount.localScale = Vector3.one * Mathf.Min(canvas.x / DesignWidth, canvas.y / DesignHeight, 1f);
         }
     }
 }
