@@ -70,6 +70,21 @@ namespace TrashTD.UI
             MakeContact(42f, -92f, "DEAD ZONE"), MakeContact(-28f, -135f, "NO SIGNAL"), MakeContact(86f, 60f, "POLAR CAP")
         };
 
+        /// <summary>A region's name written on the ground, like a place name on a map.</summary>
+        private sealed class Region
+        {
+            public Vector2 Site;
+            public Text Label;
+            public float Width;
+            public Vector2 Position;
+            public bool Visible;
+        }
+
+        private const float RegionSouth = 14f;           // how far south of its act a region's name is written, in degrees
+        private const int RegionText = 14;
+        private static readonly Color RegionColour = new Color32(0x8f, 0xf5, 0xad, 255);
+        private readonly List<Region> regions = new List<Region>();
+
         private ActData target;
         private Color32 targetColour;
         private Vector2 targetPosition;
@@ -179,6 +194,30 @@ namespace TrashTD.UI
         //  Running
         // ─────────────────────────────────────────────────────
 
+        /// <summary>Writes the acts' region names on the globe (an act with no <see cref="ActData.regionName"/> has none).</summary>
+        public void SetRegions(IReadOnlyList<ActData> acts)
+        {
+            foreach (Region region in regions) DestroyNow(region.Label.gameObject);
+            regions.Clear();
+            foreach (ActData act in acts)
+            {
+                if (act == null || string.IsNullOrWhiteSpace(act.regionName)) continue;
+                Text label = AddText("Region", TextAnchor.MiddleCenter, RegionColour);
+                label.fontSize = RegionText;
+                // Spaced out, as a map writes the name of a region
+                label.text = string.Join(" ", act.regionName.ToUpperInvariant().ToCharArray());
+                regions.Add(new Region { Site = act.globePosition + new Vector2(-RegionSouth, 0f), Label = label, Width = label.text.Length * RegionText });
+            }
+            dirty = true;
+        }
+
+        private static void DestroyNow(GameObject what)
+        {
+            what.SetActive(false);
+            if (Application.isPlaying) Object.Destroy(what);
+            else Object.DestroyImmediate(what);
+        }
+
         /// <summary>Aims at an act: the square closes in on it again and its callout is typed out.</summary>
         public void SetTarget(ActData act, Color colour)
         {
@@ -207,6 +246,7 @@ namespace TrashTD.UI
                 if (ActGlobe.TryUnproject(ActGlobe.FocusPoint, view, out Vector2 place)) centrePlace = place;
                 PlaceTarget();
                 PlaceContacts();
+                PlaceRegions();
                 PlaceTapeLabels();
                 PlaceReadouts();
             }
@@ -265,7 +305,7 @@ namespace TrashTD.UI
         private void PlaceContacts()
         {
             // None under the target's square, name or callout
-            Rect taken = new Rect(targetPosition.x - SquareHalf - 130f, targetPosition.y - SquareHalf - 20f, 2f * SquareHalf + 430f, 2f * SquareHalf + 180f);
+            Rect taken = new Rect(targetPosition.x - SquareHalf - 130f, targetPosition.y - SquareHalf - 60f, 2f * SquareHalf + 430f, 2f * SquareHalf + 220f);
             // Nor over the tapes, or with a name that runs off the screen
             Vector2 half = drawnSize * 0.5f;
             for (int i = 0; i < contacts.Length; i++)
@@ -278,6 +318,18 @@ namespace TrashTD.UI
                 contacts[i].Visible = visible;
                 contacts[i].Label.enabled = visible;
                 contacts[i].Label.rectTransform.anchoredPosition = position + new Vector2(18f, 0f);
+            }
+        }
+
+        private void PlaceRegions()
+        {
+            Vector2 half = drawnSize * 0.5f;
+            foreach (Region region in regions)
+            {
+                region.Position = globe.GetCanvasPosition(region.Site, out float depth);
+                region.Visible = depth > 0.3f && Mathf.Abs(region.Position.x) + region.Width * 0.5f + 30f < half.x && Mathf.Abs(region.Position.y) < half.y - 90f;
+                region.Label.enabled = region.Visible;
+                region.Label.rectTransform.anchoredPosition = region.Position;
             }
         }
 
@@ -358,6 +410,14 @@ namespace TrashTD.UI
             }
             // The lamp beside LIVE
             AddRect(mesh, ReadoutCorner.x, ReadoutCorner.y + 68f, 10f, 10f, Mid);
+            foreach (Region region in regions)
+            {
+                // A short rule either side of the name
+                if (!region.Visible) continue;
+                float y = Snap(region.Position.y) - Line * 0.5f, gap = region.Width * 0.5f + 10f;
+                AddRect(mesh, region.Position.x - gap - 24f, y, 24f, Line, Mid);
+                AddRect(mesh, region.Position.x + gap, y, 24f, Line, Mid);
+            }
             if (targetVisible) DrawTarget(mesh);
         }
 

@@ -225,6 +225,7 @@ namespace TrashTD.UI
                 if (act != null) shown.Add(act);
             }
             for (int i = 0; i < shown.Count; i++) entries.Add(CreateEntry(shown[i], i, shown.Count));
+            hud.SetRegions(shown);
 
             sandboxButton.SetActive(TrashTD.Development.DevMode.IsEnabled);
             Choose(Mathf.Max(0, shown.IndexOf(current)));

@@ -59,6 +59,9 @@ namespace TrashTD.Data
         [Tooltip("Where this act's marker sits on the globe: X is the latitude (north is positive; keep it between -40 and 60, so the globe can turn it to the front), Y the longitude (-180 to 180, east is positive). The globe is drawn from Resources/UI/globe/ActGlobeWorld.png.")]
         public Vector2 globePosition;
 
+        [Tooltip("The name of the region round the act, written on the globe just south of its marker (for example: Calder Basin). Leave empty for none.")]
+        public string regionName;
+
         /// <summary>"ACT 1".</summary>
         public string DisplayName => "ACT " + actNumber;
 

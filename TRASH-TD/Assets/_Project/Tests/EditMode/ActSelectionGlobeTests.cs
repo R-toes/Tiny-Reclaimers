@@ -58,6 +58,7 @@ namespace TrashTD.Tests
             act.actNumber = number;
             act.zoneName = "Test Zone " + number;
             act.globePosition = place;
+            act.regionName = number == 1 ? "Test Basin" : null;
             act.stages = new[] { new ActStageEntry { stage = stage } };
             created.Add(act);
             return act;
@@ -268,6 +269,15 @@ namespace TrashTD.Tests
             Assert.IsFalse(ShowsText(screen, "TARGET 03\nLAT  20.0S\nLON  101.0E\nGRID 47-K"), "the square closes in first");
             Run(screen, 3f);
             Assert.IsTrue(ShowsText(screen, "TARGET 03\nLAT  20.0S\nLON  101.0E\nGRID 47-K"));
+        }
+
+        [Test]
+        public void ARegionName_IsWrittenOnTheGlobe()
+        {
+            ActWorldMapScreen screen = MakeScreen(out ActData open, out _, out _);
+            screen.Refresh(ActCatalog.All, open, false);
+            Run(screen, 0.5f);
+            Assert.IsTrue(ShowsText(screen, "T E S T   B A S I N"));
         }
 
         [Test]

@@ -114,6 +114,7 @@ namespace TrashTD.Core.GameLoop
             act.tutorialStage = Resources.Load<StageData>(TutorialDirector.TutorialStageResourcePath);
             act.tutorialMapPosition = BuiltInTutorialPosition;
             act.globePosition = BuiltInGlobePosition;
+            act.regionName = "Calder Basin";
             return act;
         }
 
