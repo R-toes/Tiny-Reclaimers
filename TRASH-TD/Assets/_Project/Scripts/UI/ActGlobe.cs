@@ -8,8 +8,10 @@ namespace TrashTD.UI
     /// The globe of the act selection screen (<see cref="ActWorldMapScreen"/>): where it is turned to, how it moves, and its
     /// picture. It is drawn by one shader (ActGlobe.shader) into a small texture, one pixel per cell of
     /// <see cref="CellSize"/> canvas units, from a flat world map (Resources/UI/globe/ActGlobeWorld.png: longitude -180 to 180
-    /// across, latitude 90 at the top; repaint it freely in the stage map's greens). The picture is only redrawn when the
-    /// globe has moved, so a globe at rest costs nothing.
+    /// across, latitude 90 at the top; repaint it freely in the stage map's greens), with smog drifting over it
+    /// (Resources/UI/globe/ActGlobeSmog.png, a grey picture of the same layout: lighter is thicker). The picture is only
+    /// redrawn when the globe has moved, and when the smog has drifted one step (twice a second), so a globe at rest costs
+    /// almost nothing. <see cref="Open"/> draws it in from the top, like a screen warming up.
     ///
     /// Dragging spins it in any direction and lets it coast; it cannot be tipped over a pole. <see cref="Face"/> turns a place
     /// on it to the front, <see cref="Dive"/> flies down to the place and <see cref="Rise"/> is the same flight backwards.
@@ -33,6 +35,11 @@ namespace TrashTD.UI
         public const float CellSize = 4f;                 // canvas units per pixel of the globe
         private const string ShaderPath = "Shaders/ActGlobe";
         private const string WorldPath = "UI/globe/ActGlobeWorld";
+        private const string SmogPath = "UI/globe/ActGlobeSmog";
+        /// <summary>How often the smog drifts on, in seconds: the only redraw of a globe at rest.</summary>
+        public const float SmogStep = 0.5f;
+        private const float SmogDrift = 1f / 360f;        // how far a layer of smog drifts each step, in texture widths
+        private const float OpenTime = 0.55f;             // drawing the picture in, from the top
         // The stage map's own greens, dark to bright; the shaded side of the globe moves down this ramp
         private static readonly Color32[] Ramp =
         {
@@ -45,6 +52,9 @@ namespace TrashTD.UI
         private static readonly int GlobeId = Shader.PropertyToID("_Globe");
         private static readonly int TurnId = Shader.PropertyToID("_Turn");
         private static readonly int RampId = Shader.PropertyToID("_Ramp");
+        private static readonly int SmogTexId = Shader.PropertyToID("_SmogTex");
+        private static readonly int SmogId = Shader.PropertyToID("_Smog");
+        private static readonly int RevealId = Shader.PropertyToID("_Reveal");
 
         // ---- The globe at rest, in cells: low and to the right, its axis tilted, running off two edges of the screen
         public const float RestRadius = 220f;
@@ -80,6 +90,10 @@ namespace TrashTD.UI
         private RawImage image;
         private RectTransform area;
         private Texture2D world;
+        private Texture2D smog;
+        private float smogTime;
+        private int smogStep;
+        private float reveal = 1f;                        // how much of the picture is drawn, from the top
         private Material material;
         private RenderTexture picture;
         private Vector2Int pictureCells;
@@ -95,6 +109,9 @@ namespace TrashTD.UI
 
         /// <summary>Diving in (and, at the end of the dive, down there).</summary>
         public bool IsDivingIn => diveDirection > 0;
+
+        /// <summary>The picture is still being drawn in (<see cref="Open"/>).</summary>
+        public bool IsOpening => reveal < 1f;
 
         /// <summary>True from the start of a dive until the globe is whole again.</summary>
         public bool IsAway => dive > 0f || diveDirection != 0;
@@ -202,6 +219,13 @@ namespace TrashTD.UI
             moved = true;
         }
 
+        /// <summary>Draws the picture in from the top over a moment, behind a bright scan line.</summary>
+        public void Open()
+        {
+            reveal = 0f;
+            moved = true;
+        }
+
         /// <summary>Flies down to a place from wherever the globe is turned now.</summary>
         public void Dive(Vector2 site)
         {
@@ -251,6 +275,19 @@ namespace TrashTD.UI
         /// <summary>Moves the globe on and redraws it if it needs it. Returns true when it was redrawn.</summary>
         public bool Tick(float dt)
         {
+            if (reveal < 1f)
+            {
+                reveal = Mathf.Min(1f, reveal + Mathf.Min(dt, ActGlobeHud.LongestOpeningStep) / OpenTime);
+                moved = true;
+            }
+            smogTime += dt;
+            int step = Mathf.FloorToInt(smogTime / SmogStep);
+            if (step != smogStep)
+            {
+                smogStep = step;
+                moved |= smog != null;
+            }
+
             if (diveDirection != 0)
             {
                 dive = Mathf.Clamp01(dive + diveDirection * dt / DiveTime);
@@ -402,6 +439,9 @@ namespace TrashTD.UI
             material.SetVector(CellsId, new Vector4(cells.x, cells.y));
             material.SetVector(GlobeId, new Vector4(view.Centre.x, view.Centre.y, view.Radius));
             material.SetVector(TurnId, new Vector4(view.Yaw, view.Pitch, view.Roll));
+            // The two layers drift apart at different speeds, so the smog changes shape as it goes
+            material.SetVector(SmogId, new Vector4(Mathf.Repeat(smogStep * SmogDrift, 1f), Mathf.Repeat(smogStep * SmogDrift * 0.6f, 1f), smog != null ? 1f : 0f));
+            material.SetVector(RevealId, new Vector4(reveal, 0f));
 
             RenderTexture before = RenderTexture.active;
             Graphics.Blit(world, picture, material);
@@ -420,6 +460,8 @@ namespace TrashTD.UI
             if (shader == null || !shader.isSupported || world == null) return false;
 
             material = new Material(shader) { name = "ActGlobe" };
+            smog = Resources.Load<Texture2D>(SmogPath);
+            if (smog != null) material.SetTexture(SmogTexId, smog);
             var ramp = new Vector4[Ramp.Length];
             for (int i = 0; i < ramp.Length; i++)
             {

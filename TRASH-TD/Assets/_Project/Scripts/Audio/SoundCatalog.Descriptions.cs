@@ -74,6 +74,11 @@ namespace TrashTD.Audio
             { SfxId.UiCardDiscard, new SharedEntry { when = "A deck card is discarded, after confirming." } },
             { SfxId.UiCardPickUp, new SharedEntry { when = "A deck card is picked up to drag it." } },
             { SfxId.UiCardDrop, new SharedEntry { when = "A dragged deck card is dropped on another slot (rearranging the deck)." } },
+            { SfxId.UiGlobeOpen, new SharedEntry { when = "The act selection screen opens: the globe is drawn in behind a scan line.", note = "a sound generated in code" } },
+            { SfxId.UiGlobeTick, new SharedEntry { when = "The act selection globe turns: a tick each time a mark of its coordinate tapes passes. Keep it very short.", note = "a sound generated in code" } },
+            { SfxId.UiGlobeLock, new SharedEntry { when = "The target square closes in on the chosen act on the globe.", note = "a sound generated in code" } },
+            { SfxId.UiGlobeType, new SharedEntry { when = "The chosen act's coordinates are typed out beside the target, every other letter. Keep it about 30 ms.", note = "a sound generated in code" } },
+            { SfxId.UiGlobeDive, new SharedEntry { when = "DEPLOY dives into an act on the globe; also played, higher, flying back out from its stage map.", note = "a sound generated in code" } },
             { SfxId.TutorialVoice, new SharedEntry { when = "Coalesce's talking blip in the tutorial, once per typed character. Keep it about 40 ms.", note = "a blip generated in code" } },
 
             { SfxId.GameplayDeploy, new SharedEntry { when = "Every deploy. The operator's own Deploy file plays on top." } },

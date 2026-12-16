@@ -87,6 +87,11 @@ A sound's volume = **category** × **group** × **its own file level** × the pl
 | `CardPickUp` | A deck card is picked up to drag it. | silent |
 | `CardDrop` | A dragged deck card is dropped on another slot. | silent |
 | `TutorialVoice` | Coalesce's talking blip, per typed character (≈40 ms). | a generated blip |
+| `GlobeOpen` | The act selection screen opens and the globe is drawn in (≈0.7 s). | a generated sound |
+| `GlobeTick` | The act selection globe turns: once per 5° mark of its tapes (keep it ≈20 ms). | a generated tick |
+| `GlobeLock` | The target square closes in on the chosen act. | a generated beep |
+| `GlobeType` | The target's coordinates are typed out, every other letter (≈30 ms). | a generated blip |
+| `GlobeDive` | DEPLOY dives into an act (≈0.8 s); played higher flying back out. | a generated sound |
 
 ### `Gameplay/`
 

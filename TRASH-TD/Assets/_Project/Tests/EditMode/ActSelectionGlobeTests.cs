@@ -97,7 +97,7 @@ namespace TrashTD.Tests
         {
             foreach (Text text in screen.Root.GetComponentsInChildren<Text>(true))
             {
-                if (text.text == content) return true;
+                if (text.text == content && text.enabled) return true;
             }
             return false;
         }
@@ -262,7 +262,7 @@ namespace TrashTD.Tests
         {
             ActWorldMapScreen screen = MakeScreen(out ActData open, out _, out _);
             screen.Refresh(ActCatalog.All, open, false);
-            Run(screen, 2f);
+            Run(screen, 3f);
             Assert.IsTrue(ShowsText(screen, "TARGET 01\nLAT  15.0N\nLON  020.0W\nGRID 27-P"));
 
             Press(screen, "Act_3");
@@ -275,9 +275,41 @@ namespace TrashTD.Tests
         public void ARegionName_IsWrittenOnTheGlobe()
         {
             ActWorldMapScreen screen = MakeScreen(out ActData open, out _, out _);
+            // The game's own screen size: the batch mode screen is too small for the name beside its act
+            Canvas canvas = screen.Root.GetComponentInParent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            ((RectTransform)canvas.transform).sizeDelta = new Vector2(1920f, 1080f);
             screen.Refresh(ActCatalog.All, open, false);
-            Run(screen, 0.5f);
+            Assert.IsFalse(ShowsText(screen, "T E S T   B A S I N"), "it comes on during the opening");
+            Run(screen, 2f);
             Assert.IsTrue(ShowsText(screen, "T E S T   B A S I N"));
+
+            // Left of its act's marker (both are placed from the middle of the globe's picture)
+            float label = 0f, marker = 0f;
+            foreach (Text text in screen.Root.GetComponentsInChildren<Text>(false))
+            {
+                if (text.text == "T E S T   B A S I N") label = text.rectTransform.anchoredPosition.x;
+            }
+            foreach (Button button in screen.Root.GetComponentsInChildren<Button>(false))
+            {
+                if (button.name == "Marker_1") marker = ((RectTransform)button.transform).anchoredPosition.x;
+            }
+            Assert.Less(label, marker - 200f);
+        }
+
+        [Test]
+        public void ASlowFirstFrame_DoesNotSkipTheOpening()
+        {
+            ActWorldMapScreen screen = MakeScreen(out ActData open, out _, out _);
+            screen.Refresh(ActCatalog.All, open, false);
+            screen.Tick(0.5f, false);
+            Assert.IsTrue(screen.Globe.IsOpening, "one slow frame is one short step");
+            Assert.IsFalse(ShowsText(screen, "020W"), "the tapes come on later");
+
+            // and everything it hid comes back when it ends
+            Run(screen, 3f);
+            Assert.IsTrue(ShowsText(screen, "020W"), "the longitude tape's numbers");
+            Assert.IsTrue(ShowsText(screen, "TARGET 01\nLAT  15.0N\nLON  020.0W\nGRID 27-P"));
         }
 
         [Test]
@@ -312,12 +344,20 @@ namespace TrashTD.Tests
         }
 
         [Test]
-        public void AGlobeAtRest_IsNotRedrawn()
+        public void AGlobeAtRest_IsOnlyRedrawnAsTheSmogDrifts()
         {
             ActWorldMapScreen screen = MakeScreen(out ActData open, out _, out _);
             screen.Refresh(ActCatalog.All, open, false);
-            Run(screen, 0.1f);
-            Assert.IsFalse(screen.Globe.Tick(Frame));
+            Assert.IsTrue(screen.Globe.IsOpening, "opening from the menu draws the picture in");
+            Run(screen, 2f);
+            Assert.IsFalse(screen.Globe.IsOpening);
+
+            int redraws = 0;
+            for (int i = 0; i < 60; i++)
+            {
+                if (screen.Globe.Tick(Frame)) redraws++;
+            }
+            Assert.LessOrEqual(redraws, Mathf.CeilToInt(1f / ActGlobe.SmogStep) + 1, "one second at rest");
         }
     }
 }

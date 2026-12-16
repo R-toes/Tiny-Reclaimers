@@ -76,7 +76,14 @@ namespace TrashTD.Audio
         Stage3Gust,
         Stage4HeatBlast,
         UiShutterClose,
-        UiShutterOpen
+        UiShutterOpen,
+
+        // The act selection globe (a sound made in code plays until a file exists, see ActGlobeSounds)
+        UiGlobeOpen,
+        UiGlobeTick,
+        UiGlobeLock,
+        UiGlobeType,
+        UiGlobeDive
     }
 
     /// <summary>
@@ -165,7 +172,12 @@ namespace TrashTD.Audio
             { SfxId.Stage3Gust, "Stages/Stage03/Gust" },
             { SfxId.Stage4HeatBlast, "Stages/Stage04/HeatBlast" },
             { SfxId.UiShutterClose, "UI/ShutterClose" },
-            { SfxId.UiShutterOpen, "UI/ShutterOpen" }
+            { SfxId.UiShutterOpen, "UI/ShutterOpen" },
+            { SfxId.UiGlobeOpen, "UI/GlobeOpen" },
+            { SfxId.UiGlobeTick, "UI/GlobeTick" },
+            { SfxId.UiGlobeLock, "UI/GlobeLock" },
+            { SfxId.UiGlobeType, "UI/GlobeType" },
+            { SfxId.UiGlobeDive, "UI/GlobeDive" }
         };
 
         /// <summary>The Resources folder of a shared sound ("SFX/UI" for UiClick), or null for an unknown id.</summary>

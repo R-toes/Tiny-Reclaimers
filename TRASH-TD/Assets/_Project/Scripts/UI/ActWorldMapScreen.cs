@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using TrashTD.Audio;
 using TrashTD.Core.GameLoop;
 using TrashTD.Data;
 
@@ -232,8 +233,19 @@ namespace TrashTD.UI
             ClearFocus();
             if (Selected == null) return;
 
-            if (fromStageMap) Globe.Rise(Selected.Act.globePosition);
-            else if (!covered) Globe.Face(Selected.Act.globePosition, true);
+            if (fromStageMap)
+            {
+                Globe.Rise(Selected.Act.globePosition);
+                ActGlobeSounds.Play(SfxId.UiGlobeDive, 0.8f, 1.2f);
+            }
+            else if (!covered)
+            {
+                // Opened from the menu: the screen warms up and the display comes on
+                Globe.Face(Selected.Act.globePosition, true);
+                Globe.Open();
+                hud.StartIntro();
+                ActGlobeSounds.Play(SfxId.UiGlobeOpen, 0.7f);
+            }
             controls.alpha = IsBusy ? 0f : 1f;
             PlaceMarkers();
             hud.Tick(0f);
@@ -393,6 +405,7 @@ namespace TrashTD.UI
             }
 
             playClick?.Invoke();
+            ActGlobeSounds.Play(SfxId.UiGlobeDive, 0.8f);
             opened = false;
             Globe.Dive(Selected.Act.globePosition);
         }

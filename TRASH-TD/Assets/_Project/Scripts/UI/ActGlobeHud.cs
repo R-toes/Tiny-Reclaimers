@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using TrashTD.Audio;
 using TrashTD.Data;
 
 namespace TrashTD.UI
@@ -10,7 +11,9 @@ namespace TrashTD.UI
     /// The tactical display over the act selection globe (<see cref="ActWorldMapScreen"/>): a target square that closes in on the
     /// chosen act with crosshairs, a range ring and a coordinate callout, a longitude tape along the bottom and a latitude tape on
     /// the left that slide as the globe turns, a few readouts, and dim recon contacts on the ground. Every coordinate is real: it is
-    /// read off the globe. Nothing here can be pressed, and nothing moves the globe.
+    /// read off the globe. Nothing here can be pressed, and nothing moves the globe. When the screen opens
+    /// (<see cref="StartIntro"/>) the parts come on one after another, and the square only closes in once they have. It
+    /// ticks as the tapes' marks pass, beeps on locking and blips as it types (<see cref="ActGlobeSounds"/>).
     ///
     /// The lines are one mesh, rebuilt only when something in it has changed. All sizes are canvas units from the middle of the
     /// screen, and the parts at the edges follow the screen's size. <see cref="Tick"/> is called by the screen, after the globe's.
@@ -80,8 +83,23 @@ namespace TrashTD.UI
             public bool Visible;
         }
 
-        private const float RegionSouth = 14f;           // how far south of its act a region's name is written, in degrees
-        private const int RegionText = 14;
+        private const float RegionGap = 200f;             // a region's name ends this far left of its act's marker
+        private const float RegionRise = 22f;             // and sits this far above it, clear of the crosshair
+
+        // ---- Opening: when each part comes on, in seconds (the globe is drawn in meanwhile)
+        private const float FrameAt = 0.1f;
+        private const float TapesAt = 0.25f;
+        private const float ReadoutsAt = 0.4f;
+        private const float ContactsAt = 0.5f;
+        private const float ContactsEvery = 0.06f;
+        private const float TargetAt = 0.6f;
+        private const float RegionsAt = 0.7f;
+        private const float IntroEnd = 1.5f;
+        private const float Flicker = 0.12f;              // a part flickers this long as it comes on
+        private const float TickGap = 0.04f;              // the turning ticks are never closer together than this
+        /// <summary>The longest step the opening takes in one frame: a slow frame (the screen is built as it opens) must not skip it.</summary>
+        public const float LongestOpeningStep = 1f / 30f;
+        private const int RegionText = 12;
         private static readonly Color RegionColour = new Color32(0x8f, 0xf5, 0xad, 255);
         private readonly List<Region> regions = new List<Region>();
 
@@ -107,6 +125,10 @@ namespace TrashTD.UI
         private string readoutShown;
         private Vector3Int readoutKey;
         private bool dirty = true;
+        private float introTime = IntroEnd;
+        private Vector2Int tickMark;
+        private bool tickMarkKnown;
+        private float lastTick;
 
         private static Contact MakeContact(float latitude, float longitude, string name) => new Contact { Site = new Vector2(latitude, longitude), Name = name };
 
@@ -206,7 +228,7 @@ namespace TrashTD.UI
                 label.fontSize = RegionText;
                 // Spaced out, as a map writes the name of a region
                 label.text = string.Join(" ", act.regionName.ToUpperInvariant().ToCharArray());
-                regions.Add(new Region { Site = act.globePosition + new Vector2(-RegionSouth, 0f), Label = label, Width = label.text.Length * RegionText });
+                regions.Add(new Region { Site = act.globePosition, Label = label, Width = label.text.Length * RegionText });
             }
             dirty = true;
         }
@@ -216,6 +238,25 @@ namespace TrashTD.UI
             what.SetActive(false);
             if (Application.isPlaying) Object.Destroy(what);
             else Object.DestroyImmediate(what);
+        }
+
+        /// <summary>The screen has opened: the parts come on one by one, then the square closes in.</summary>
+        public void StartIntro()
+        {
+            introTime = 0f;
+            lockTime = 0f;
+            tickMarkKnown = false;
+            dirty = true;
+        }
+
+        private bool Introducing => introTime < IntroEnd;
+
+        /// <summary>Whether a part that comes on at this time shows yet (it flickers for a moment first).</summary>
+        private bool Shows(float at)
+        {
+            if (introTime < at) return false;
+            float since = introTime - at;
+            return since > Flicker || Mathf.Repeat(since * 25f, 1f) < 0.5f;
         }
 
         /// <summary>Aims at an act: the square closes in on it again and its callout is typed out.</summary>
@@ -237,7 +278,10 @@ namespace TrashTD.UI
         {
             ActGlobe.View view = globe.Current;
             Vector2 size = globe.ScreenSize;
-            bool moved = dirty || size != drawnSize || view.Yaw != drawnView.Yaw || view.Pitch != drawnView.Pitch || view.Radius != drawnView.Radius
+            // Its last frame too, so what it hid is put back
+            bool introducing = Introducing;
+            if (introducing) introTime += Mathf.Min(dt, LongestOpeningStep);
+            bool moved = dirty || introducing || size != drawnSize || view.Yaw != drawnView.Yaw || view.Pitch != drawnView.Pitch || view.Radius != drawnView.Radius
                 || view.Centre != drawnView.Centre;
             if (moved)
             {
@@ -252,8 +296,10 @@ namespace TrashTD.UI
             }
 
             bool animated = RunTarget(dt);
+            TickAsItTurns();
             UpdateReadout();
-            live.enabled = Mathf.Repeat(Time.unscaledTime, 1.2f) < 0.8f;
+            readout.enabled = Shows(ReadoutsAt);
+            live.enabled = Shows(ReadoutsAt) && Mathf.Repeat(Time.unscaledTime, 1.2f) < 0.8f;
             if (moved || animated) SetVerticesDirty();
             dirty = false;
         }
@@ -261,8 +307,9 @@ namespace TrashTD.UI
         /// <summary>Closes the square, types the callout and runs the ping. True when the lines have changed.</summary>
         private bool RunTarget(float dt)
         {
-            if (!targetVisible)
+            if (!targetVisible || !Shows(TargetAt))
             {
+                if (Introducing) lockTime = 0f;
                 callout.text = string.Empty;
                 calloutPlate.enabled = false;
                 return false;
@@ -270,7 +317,16 @@ namespace TrashTD.UI
 
             bool closing = lockTime < LockTime;
             lockTime += dt;
+            if (closing && lockTime >= LockTime) ActGlobeSounds.Play(SfxId.UiGlobeLock, 0.6f);
             int letters = Mathf.Clamp(Mathf.FloorToInt((lockTime - LockTime) * LettersPerSecond), 0, calloutFull.Length);
+            if (callout.text.Length < letters)
+            {
+                // A blip for every other new letter that is not a space
+                for (int i = callout.text.Length; i < letters; i++)
+                {
+                    if (i % 2 == 0 && !char.IsWhiteSpace(calloutFull[i])) ActGlobeSounds.Play(SfxId.UiGlobeType, 0.35f, Random.Range(0.94f, 1.06f));
+                }
+            }
             if (callout.text.Length != letters) callout.text = calloutFull.Substring(0, letters);
             bool showsPlate = !closing;
             bool changed = closing || calloutPlate.enabled != showsPlate;
@@ -283,6 +339,19 @@ namespace TrashTD.UI
             changed |= step != pingStep;
             pingStep = step;
             return changed;
+        }
+
+        /// <summary>A tick each time a 5 degree mark of either tape passes its pointer, as on a dial.</summary>
+        private void TickAsItTurns()
+        {
+            var mark = new Vector2Int(Mathf.FloorToInt(centrePlace.x / TickEvery), Mathf.FloorToInt(centrePlace.y / TickEvery));
+            if (tickMarkKnown && mark != tickMark && !Introducing && Time.unscaledTime - lastTick > TickGap)
+            {
+                lastTick = Time.unscaledTime;
+                ActGlobeSounds.Play(SfxId.UiGlobeTick, 0.3f, Random.Range(0.92f, 1.08f));
+            }
+            tickMark = mark;
+            tickMarkKnown = true;
         }
 
         private void PlaceTarget()
@@ -311,7 +380,7 @@ namespace TrashTD.UI
             for (int i = 0; i < contacts.Length; i++)
             {
                 Vector2 position = globe.GetCanvasPosition(contacts[i].Site, out float depth);
-                bool visible = depth > 0.3f && !(targetVisible && taken.Contains(position))
+                bool visible = depth > 0.3f && Shows(ContactsAt + i * ContactsEvery) && !(targetVisible && taken.Contains(position))
                     && position.x > 110f - half.x && position.x + 18f + contacts[i].Name.Length * SmallText < half.x
                     && position.y > 90f - half.y && position.y < half.y - 20f;
                 contacts[i].Position = position;
@@ -323,11 +392,15 @@ namespace TrashTD.UI
 
         private void PlaceRegions()
         {
+            // Left of its act and a little above it, like a place name beside a town; not over the tapes or the header
             Vector2 half = drawnSize * 0.5f;
             foreach (Region region in regions)
             {
-                region.Position = globe.GetCanvasPosition(region.Site, out float depth);
-                region.Visible = depth > 0.3f && Mathf.Abs(region.Position.x) + region.Width * 0.5f + 30f < half.x && Mathf.Abs(region.Position.y) < half.y - 90f;
+                Vector2 act = globe.GetCanvasPosition(region.Site, out float depth);
+                region.Position = new Vector2(Snap(act.x - RegionGap - region.Width * 0.5f), Snap(act.y + RegionRise));
+                float left = region.Position.x - region.Width * 0.5f - 34f, right = region.Position.x + region.Width * 0.5f + 34f;
+                bool underHeader = region.Position.y > half.y - 210f && left < 600f - half.x;
+                region.Visible = depth > 0.3f && Shows(RegionsAt) && left > 110f - half.x && right < half.x && Mathf.Abs(region.Position.y) < half.y - 90f && !underHeader;
                 region.Label.enabled = region.Visible;
                 region.Label.rectTransform.anchoredPosition = region.Position;
             }
@@ -350,7 +423,7 @@ namespace TrashTD.UI
             {
                 float degrees = first + i * LongitudeLabelEvery;
                 float along = (degrees - centrePlace.y) * LongitudeScale;
-                longitudeLabels[i].enabled = along <= LongitudeHalf;
+                longitudeLabels[i].enabled = along <= LongitudeHalf && Shows(TapesAt);
                 longitudeLabels[i].rectTransform.anchoredPosition = new Vector2(TapeCentre + Snap(along), LongitudeTapeY + 32f);
                 int shown = Mathf.RoundToInt(Mathf.Repeat(degrees + 180f, 360f) - 180f);
                 longitudeLabels[i].text = Mathf.Abs(shown).ToString("000") + (shown == 0 || shown == -180 ? "" : shown < 0 ? "W" : "E");
@@ -361,7 +434,7 @@ namespace TrashTD.UI
             {
                 float degrees = first + i * LatitudeLabelEvery;
                 float along = (degrees - centrePlace.x) * LatitudeScale;
-                latitudeLabels[i].enabled = along <= LatitudeHalf && Mathf.Abs(degrees) <= 90f;
+                latitudeLabels[i].enabled = along <= LatitudeHalf && Mathf.Abs(degrees) <= 90f && Shows(TapesAt);
                 latitudeLabels[i].rectTransform.anchoredPosition = new Vector2(LatitudeTapeX + 26f, Snap(along));
                 int shown = Mathf.RoundToInt(degrees);
                 latitudeLabels[i].text = Mathf.Abs(shown).ToString("00") + (shown == 0 ? "" : shown < 0 ? "S" : "N");
@@ -402,14 +475,14 @@ namespace TrashTD.UI
             mesh.Clear();
             if (globe == null || drawnSize.x <= 0f) return;
 
-            DrawFrame(mesh);
-            DrawTapes(mesh);
+            if (Shows(FrameAt)) DrawFrame(mesh);
+            if (Shows(TapesAt)) DrawTapes(mesh);
             foreach (Contact contact in contacts)
             {
                 if (contact.Visible) DrawBox(mesh, contact.Position, 10f, 8f, Line, ContactColour);
             }
             // The lamp beside LIVE
-            AddRect(mesh, ReadoutCorner.x, ReadoutCorner.y + 68f, 10f, 10f, Mid);
+            if (Shows(ReadoutsAt)) AddRect(mesh, ReadoutCorner.x, ReadoutCorner.y + 68f, 10f, 10f, Mid);
             foreach (Region region in regions)
             {
                 // A short rule either side of the name
@@ -418,7 +491,7 @@ namespace TrashTD.UI
                 AddRect(mesh, region.Position.x - gap - 24f, y, 24f, Line, Mid);
                 AddRect(mesh, region.Position.x + gap, y, 24f, Line, Mid);
             }
-            if (targetVisible) DrawTarget(mesh);
+            if (targetVisible && Shows(TargetAt)) DrawTarget(mesh);
         }
 
         private void DrawFrame(VertexHelper mesh)
