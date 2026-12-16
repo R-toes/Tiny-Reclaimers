@@ -9,8 +9,8 @@ namespace TrashTD.UI
     /// <summary>
     /// Machine hardware for panels built in code, drawn like the draft screen's command console (CardDraftOverlayUI.Console):
     /// steel plates in a 3 px ink outline with bevels and stepped corners, screws, indicator lamps, ConsoleKey push buttons,
-    /// hazard stripes, monitor scanlines, brushed grain and grime. Used by the Intel picker console and monitor
-    /// (ReclaimersIntelUI.Choice, .Monitor) and the Settings housing (AudioSettingsUI.Machine). Positions are in pixels from
+    /// hazard stripes, monitor scanlines, brushed grain and grime. Used by the Intel monitor
+    /// (ReclaimersIntelUI.Monitor) and the Settings housing (AudioSettingsUI.Machine). Positions are in pixels from
     /// the parent's top-left (PlaceTopLeft). The textures are generated once, white, and tinted by the Image.
     /// </summary>
     internal static class MachineKit

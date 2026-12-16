@@ -84,7 +84,6 @@ namespace TrashTD.UI
                     loreItems.Add(new LoreItem { File = file });
                     if (file.Image != null && file.Image.texture != null) file.Image.texture.filterMode = FilterMode.Point;
                 }
-                loreCoverSprite = CreateLoreCoverSprite(); // the picker's LORE cover
             }
 
             int open = 0;

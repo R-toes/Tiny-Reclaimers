@@ -10,7 +10,7 @@ using static TrashTD.UI.UiKit;
 
 namespace TrashTD.UI
 {
-    // Building the dossier: the plain cards, restyled by the picker (ReclaimersIntelUI.Choice), the inspection screen (its frame
+    // Building the dossier: the picker console (ReclaimersIntelUI.Choice), the plain cards, the inspection screen (its frame
     // is ReclaimersIntelUI.Inspection, its data column ReclaimersIntelUI.InspectionData) and the lore archive.
     public partial class ReclaimersIntelUI
     {

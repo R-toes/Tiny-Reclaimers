@@ -1,61 +1,86 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using TrashTD.Audio;
-using static TrashTD.UI.MachineKit;
 using static TrashTD.UI.UiKit;
 
 namespace TrashTD.UI
 {
-    // The dossier picker as a console in the draft screen's style (team 2026-12-11: small, nothing flashy, "a real machine with
-    // it as the interface", "in that same style" as the game's other machine panels, then "only keep whats important"; see
-    // CardDraftOverlayUI.Console): a steel plate with an ink outline, bevels and screws, a dark title sign, a CLOSE key, and
-    // three monitor bays. Each bay has a steel header plate with the dossier's name and a lamp (amber standby, green selected),
-    // a screen in its dossier's colour showing Coalesce, Toxic Rusher or the archive folder, a readout with its count and an
-    // OPEN key (ConsoleKey: the cap sinks when pressed). The selected bay gets a green frame and its unit plays its frames.
-    // Lights follow the console's rule (green go, amber waiting); nothing blinks. No hints or descriptions: 1 / 2 / 3, the
-    // arrows and Enter work without being spelled out.
+    // The dossier picker: a rack-mount channel-dial console, a pop-up over the menu (team 2026-12-16: "a real machine", the
+    // style of the game's other panels with a hint of pixel art, and only the names: OPERATORS, HOSTILES, LORE). The art is
+    // pixel sprites in Resources/UI/IntelConsole, drawn by Tools/intel_console_art.py and shown at 4 canvas pixels per art
+    // pixel; the game only writes the text over them. A selector knob with a lamp and a painted name for each file, two
+    // arrow keys under it, a CRT that shows the selected file's name in its colour, a meter whose needle follows the knob,
+    // an OPEN key with a lamp, and CLOSE on the top plate. Turning: the arrow keys, a click on a file's name or lamp,
+    // Left / Right / A / D, or 1 / 2 / 3. Opening: OPEN, a click on the screen, Enter or Space. Nothing blinks: the screen
+    // only goes blank for a moment as the channel changes.
     public partial class ReclaimersIntelUI
     {
         private const int DossierCount = 3;
-        private const float ConsoleWidth = 1320f;
-        private const float ConsoleHeight = 560f;
-        private const float BayTop = 134f;
-        private const float BayWidth = 392f;
-        private const float BayHeight = 376f;
-        private const float BayGap = 24f;
-        private const float MonitorWidth = 340f;
-        private const float MonitorHeight = 220f;
-        private const float MonitorFloorY = 26f;
-        private const float MonitorSpriteMax = 176f;
+        private const string ConsoleArtPath = "UI/IntelConsole/";
+        private const float ArtScale = 4f;           // canvas pixels per art pixel
+        private const float ChannelBlankSeconds = 0.08f;
 
-        private sealed class DossierBay
+        // The layout, in art pixels from the console sprite's top-left (python Tools/intel_console_art.py --layout)
+        private const int ConsoleArtWidth = 360;
+        private const int ConsoleArtHeight = 190;
+        private static readonly RectInt NameplateBox = Box(44, 15, 174, 29);
+        private static readonly RectInt CloseKeyBox = Box(270, 16, 311, 28);
+        private static readonly RectInt OpenKeyBox = Box(249, 154, 311, 169);
+        private static readonly RectInt LeftKeyBox = Box(54, 122, 83, 135);
+        private static readonly RectInt RightKeyBox = Box(93, 122, 122, 135);
+        private static readonly Vector2Int KnobAt = new Vector2Int(68, 71);
+        private static readonly Vector2Int[] DialLampCentres = { new Vector2Int(61, 69), new Vector2Int(88, 56), new Vector2Int(115, 69) };
+        private static readonly Vector2Int OpenLampCentre = new Vector2Int(238, 161);
+        private static readonly Vector2Int GlassAt = new Vector2Int(162, 56);
+        private const int GlassNameX = 10;           // the name's left edge, from the glass's left
+        private const float GlassNameMiddle = 38.5f; // the name's middle, from the glass's top
+        private static readonly Vector2Int NeedleAt = new Vector2Int(89, 155);
+        private static readonly Vector2Int CableAt = new Vector2Int(269, 184);
+
+        private static readonly string[] DossierKeys = { "operators", "hostiles", "lore" };
+        private static readonly string[] DossierNames = { "OPERATORS", "HOSTILES", "LORE" };
+        // The name on the screen, and its shadow (the glow's outer step)
+        private static readonly Color[] ScreenNameColors = { Art(120, 255, 170), Art(255, 150, 140), Art(255, 224, 150) };
+        private static readonly Color[] ScreenShadowColors = { Art(8, 34, 22), Art(36, 10, 13), Art(32, 23, 7) };
+        private static readonly Color DialPaint = Art(198, 198, 188);
+        private static readonly Color DialPaintDim = Art(112, 116, 114);
+        private static readonly Color PlateInk = Art(40, 38, 30);
+        private static readonly Color KeyInk = Art(30, 32, 36);
+
+        private sealed class DossierArt
         {
-            public GameObject Selection; // the green frame round the selected bay
-            public ConsoleLamp Lamp;
-            public Image Cover;
-            public Image ScreenGlow;
-            public Text Count;
-            public Color Accent;
-            public IntelEntry Entry;     // null: the lore folder
-            public int FrameIndex;
-            public float FrameTimer;
+            public Sprite Knob, Needle, Screen, LampOn, LampOff;
         }
 
-        private readonly DossierBay[] dossierBays = new DossierBay[DossierCount];
+        private readonly DossierArt[] dossierArt = new DossierArt[DossierCount];
+        private readonly Image[] dialLamps = new Image[DossierCount];
+        private readonly Text[] dialLabels = new Text[DossierCount];
+        private Image consoleKnob;
+        private Image consoleNeedle;
+        private Image consoleScreen;
+        private Image openLamp;
+        private Text screenName;
+        private Text screenNameShadow;
+        private IntelConsoleKey leftKey;
+        private IntelConsoleKey rightKey;
+        private IntelConsoleKey openKey;
+        private float channelBlank;
+        private int hoveredPick = -1;
         private int choiceFocus = -1;
         private int lastDossier;
-        private Sprite loreCoverSprite;
 
-        /// <summary>A dossier's screen: accent, bright (the readout) and the glass.</summary>
-        private static (Color accent, Color bright, Color glass) ScreenColors(int index) => index switch
+        private static RectInt Box(int x0, int y0, int x1, int y1) => new RectInt(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+        private static Color Art(int r, int g, int b) => new Color32((byte)r, (byte)g, (byte)b, 255);
+
+        private static Sprite LoadConsoleSprite(string name)
         {
-            0 => (Rgb(0x2ED173), Rgb(0x52FFA3), new Color(0.025f, 0.065f, 0.055f, 1f)),
-            1 => (Rgb(0xF2545C), Rgb(0xFF8C80), new Color(0.075f, 0.025f, 0.03f, 1f)),
-            _ => (AmberColor, LoreBright, new Color(0.07f, 0.05f, 0.02f, 1f))
-        };
+            Sprite sprite = Resources.Load<Sprite>(ConsoleArtPath + name);
+            if (sprite == null) Debug.LogError($"Missing Intel console sprite: Resources/{ConsoleArtPath}{name}.png");
+            return sprite;
+        }
 
         // ─────────────────────────────────────────────────────
         //  Building
@@ -63,202 +88,204 @@ namespace TrashTD.UI
 
         private void BuildChoiceCard()
         {
-            Image body = SteelPlate(panel.transform, "IntelChoiceCard", 0f, 0f, ConsoleWidth, ConsoleHeight, Metal, MetalHi, MetalLo);
-            choiceCard = (RectTransform)body.transform.parent;
-            choiceCard.GetComponent<Image>().raycastTarget = true; // the console catches clicks, so they don't close it
-            SetCentered(choiceCard, ConsoleWidth + 6f, ConsoleHeight + 6f);
-            Transform face = body.transform;
-            foreach (float x in new[] { 10f, ConsoleWidth - 25f })
-            {
-                ConsoleScrew(face, x, 10f);
-                ConsoleScrew(face, x, ConsoleHeight - 25f);
-            }
-
-            Image sign = SteelPlate(face, "TitleSign", 44f, 24f, 500f, 60f, SignFace, MetalHi, MetalLo);
-            foreach (float x in new[] { 8f, 477f })
-            {
-                ConsoleScrew(sign.transform, x, 8f);
-                ConsoleScrew(sign.transform, x, 37f);
-            }
-            PlateText(sign.transform, "RECLAIMERS' INTEL", 24, 34f, 0f, 420f, 60f, PlateValue, TextAnchor.MiddleLeft);
-
-            Button close = CreateConsoleKey(face, "CloseButton", "CLOSE", ConsoleWidth - 44f - 150f, 28f, 150f, 44f, KeyGrey, PlateValue, 14);
-            close.onClick.AddListener(Close);
-            AttachKeyFeedback(close, SfxId.UiBack);
-
-            // A groove under the top row
-            ConsoleBox(face, "Groove", 20f, 106f, ConsoleWidth - 40f, 4f, MetalLo);
-            ConsoleBox(face, "GrooveLight", 20f, 110f, ConsoleWidth - 40f, 2f, MetalHi);
-
-            string[] titles = { "OPERATORS", "ENEMIES", "LORE" };
-            string[] counts = { "SQUAD ON FILE", "HOSTILES IDENTIFIED", "FILES DECLASSIFIED" };
-            float left = (ConsoleWidth - DossierCount * BayWidth - (DossierCount - 1) * BayGap) * 0.5f;
             for (int i = 0; i < DossierCount; i++)
-                dossierBays[i] = CreateDossierBay(face, i, left + i * (BayWidth + BayGap), titles[i], counts[i]);
-
-            // Hazard stripes along the bottom edge
-            ConsoleBox(face, "StripeEdge", 40f, ConsoleHeight - 34f, ConsoleWidth - 80f, 14f, Ink);
-            Image stripes = ConsoleBox(face, "HazardStripes", 40f, ConsoleHeight - 32f, ConsoleWidth - 80f, 10f, HazardYellow);
-            stripes.sprite = HazardStripeSprite();
-            stripes.type = Image.Type.Tiled;
-        }
-
-        private DossierBay CreateDossierBay(Transform face, int index, float x, string title, string countLabel)
-        {
-            (Color accent, Color bright, Color glass) = ScreenColors(index);
-            var bay = new DossierBay { Accent = accent };
-
-            // The selected bay's frame, outside the bezel
-            var selection = new GameObject("Selection_" + title, typeof(RectTransform));
-            selection.transform.SetParent(face, false);
-            PlaceTopLeft((RectTransform)selection.transform, x - 9f, BayTop - 9f, BayWidth + 18f, BayHeight + 18f);
-            Image frame = CreateFrame(selection.transform, LampGreen);
-            frame.pixelsPerUnitMultiplier = 1f; // 3 px
-            bay.Selection = selection;
-
-            Image bezel = SteelPlate(face, "Bay_" + title, x, BayTop, BayWidth, BayHeight, Metal, MetalHi, MetalLo);
-            Transform plate = bezel.transform;
-            Image hit = plate.parent.GetComponent<Image>();
-            hit.raycastTarget = true;
-            Button bayButton = hit.gameObject.AddComponent<Button>();
-            bayButton.transition = Selectable.Transition.None;
-            bayButton.navigation = new Navigation { mode = Navigation.Mode.None };
-            bayButton.onClick.AddListener(() => OpenFromClick(index));
-            AddHoverAction(hit.gameObject, () => SetChoiceFocus(index));
-            foreach (float sx in new[] { 7f, BayWidth - 22f })
             {
-                ConsoleScrew(plate, sx, 7f);
-                ConsoleScrew(plate, sx, BayHeight - 22f);
+                string key = DossierKeys[i];
+                dossierArt[i] = new DossierArt
+                {
+                    Knob = LoadConsoleSprite("knob_" + key),
+                    Needle = LoadConsoleSprite("needle_" + key),
+                    Screen = LoadConsoleSprite("screen_" + key),
+                    LampOn = LoadConsoleSprite("lamp_" + key + "_on"),
+                    LampOff = LoadConsoleSprite("lamp_" + key + "_off")
+                };
             }
 
-            // Header plate across the top edge: the dossier's name and its lamp
-            Image header = SteelPlate(plate, "Header", 40f, -12f, BayWidth - 80f, 30f, Metal, MetalHi, MetalLo);
-            PlateText(header.transform, title, 12, 14f, 0f, 200f, 30f, PlateValue, TextAnchor.MiddleLeft);
-            bay.Lamp = CreateConsoleLamp(header.transform, BayWidth - 80f - 22f, 15f, 14f);
+            choiceCard = CreateRect(panel.transform, "IntelChoiceCard");
+            SetCentered(choiceCard, ConsoleArtWidth * ArtScale, ConsoleArtHeight * ArtScale);
+            Transform card = choiceCard;
 
-            // The monitor
-            ConsoleShape(plate, "ScreenEdge", 20f, 30f, MonitorWidth + 12f, MonitorHeight + 12f, Ink);
-            Image screen = ConsoleShape(plate, "Screen", 26f, 36f, MonitorWidth, MonitorHeight, glass);
-            screen.gameObject.AddComponent<RectMask2D>();
-            bay.ScreenGlow = ConsoleBox(screen.transform, "ScreenGlow", -40f, -60f, MonitorWidth + 80f, MonitorHeight + 120f, Faded(accent, 0.12f));
-            bay.ScreenGlow.sprite = RadialGlowSprite();
-            Image floor = ConsoleBox(screen.transform, "FloorLine", (MonitorWidth - 200f) * 0.5f, MonitorHeight - MonitorFloorY, 200f, 2f,
-                Faded(accent, 0.35f));
-            floor.raycastTarget = false;
-            bay.Cover = CreateImage(screen.transform, "Cover", Color.white);
-            bay.Cover.raycastTarget = false;
-            bay.Cover.preserveAspect = true;
-            RectTransform cover = bay.Cover.rectTransform;
-            cover.anchorMin = cover.anchorMax = new Vector2(0.5f, 0f);
-            cover.pivot = new Vector2(0.5f, 0f);
-            cover.anchoredPosition = new Vector2(0f, MonitorFloorY);
-            Image lines = ConsoleBox(screen.transform, "Scanlines", 0f, 0f, MonitorWidth, MonitorHeight, new Color(0f, 0f, 0f, 0.28f));
-            lines.sprite = ScreenLineSprite();
-            lines.type = Image.Type.Tiled;
+            PlaceArt(card, "Cable", LoadConsoleSprite("console_cable"), CableAt.x, CableAt.y); // hangs out from behind
+            PlaceArt(card, "Console", LoadConsoleSprite("console_base"), 0, 0).raycastTarget = true; // catches clicks
 
-            // Readout: the count on a small screen
-            ConsoleShape(plate, "ReadoutEdge", 20f, 280f, 180f, 72f, Ink);
-            Image readout = ConsoleShape(plate, "Readout", 24f, 284f, 172f, 64f, glass);
-            bay.Count = PlateText(readout.transform, string.Empty, 16, 12f, 10f, 150f, 22f, bright, TextAnchor.MiddleLeft);
-            PlateText(readout.transform, countLabel, 8, 12f, 40f, 150f, 12f, Faded(accent, 0.8f), TextAnchor.MiddleLeft);
+            PlaceText(card, "Nameplate", "RECLAIMERS' INTEL", 20, NameplateBox, PlateInk, TextAnchor.MiddleCenter);
+            IntelConsoleKey close = CreateDialKey(card, "close", "CLOSE", 16, CloseKeyBox);
+            close.Pressed = () => { PlaySfx(SfxId.UiBack); Close(); };
 
-            Button open = CreateConsoleKey(plate, "OpenButton", "OPEN", 228f, 288f, 136f, 44f, KeyGrey, PlateValue, 14);
-            open.onClick.AddListener(() => OpenFromClick(index));
-            AttachKeyFeedback(open, SfxId.UiConfirm).Clicked = null; // OpenFromClick plays the sound
-            return bay;
+            // The selector: knob, a lamp and a painted name for each file, the arrow keys
+            consoleKnob = PlaceArt(card, "Knob", dossierArt[0].Knob, KnobAt.x, KnobAt.y);
+            for (int i = 0; i < DossierCount; i++)
+            {
+                int index = i;
+                Vector2Int lamp = DialLampCentres[i];
+                dialLamps[i] = PlaceArt(card, "Lamp_" + DossierKeys[i], dossierArt[i].LampOff, lamp.x - 1, lamp.y - 1);
+                Text label = CreateText(card, DossierNames[i], 12, TextAnchor.MiddleCenter, DialPaintDim);
+                label.name = "Label_" + DossierKeys[i];
+                PlaceTopLeft(label.rectTransform, (lamp.x + 0.5f) * ArtScale - 80f, (lamp.y - 5.5f) * ArtScale - 12f, 160f, 24f);
+                dialLabels[i] = label;
+                // The name and its lamp turn the knob to that file
+                Image hit = CreateImage(card, "Pick_" + DossierKeys[i], Color.clear);
+                PlaceTopLeft(hit.rectTransform, (lamp.x - 13) * ArtScale, (lamp.y - 9) * ArtScale, 27f * ArtScale, 12f * ArtScale);
+                AddClick(hit, () => TurnDialTo(index));
+                AddHover(hit, over => HoverPick(index, over));
+            }
+            leftKey = CreateDialKey(card, "arrow", "<", 20, LeftKeyBox, "LeftKey");
+            leftKey.Pressed = () => TurnDial(-1);
+            rightKey = CreateDialKey(card, "arrow", ">", 20, RightKeyBox, "RightKey");
+            rightKey.Pressed = () => TurnDial(1);
+
+            // The screen: the glass (its glow sits behind the name) and the name with a hard shadow
+            consoleScreen = PlaceArt(card, "Screen", dossierArt[0].Screen, GlassAt.x, GlassAt.y);
+            AddClick(consoleScreen, PressOpen);
+            AddHover(consoleScreen, over => // the screen opens too, so it lights OPEN
+            {
+                openKey.SetLit(over);
+                if (over) PlaySfx(SfxId.UiHover);
+            });
+            screenNameShadow = CreateScreenName(consoleScreen.transform, "NameShadow", ArtScale);
+            screenName = CreateScreenName(consoleScreen.transform, "Name", 0f);
+
+            consoleNeedle = PlaceArt(card, "Needle", dossierArt[0].Needle, NeedleAt.x, NeedleAt.y);
+            openLamp = PlaceArt(card, "OpenLamp", dossierArt[0].LampOn, OpenLampCentre.x - 1, OpenLampCentre.y - 1);
+            openKey = CreateDialKey(card, "open", "OPEN", 18, OpenKeyBox);
+            openKey.Pressed = PressOpen;
         }
 
-        /// <summary>Hover glow and sounds only: the cap does the moving, so the well neither grows nor darkens.</summary>
-        private static MenuButtonFeedback AttachKeyFeedback(Button button, SfxId sound)
+        /// <summary>A sprite at its art size, its top-left at (x, y) art pixels.</summary>
+        private static Image PlaceArt(Transform parent, string name, Sprite sprite, float x, float y)
         {
-            MenuButtonFeedback feedback = AttachFeedback(button, sound, Color.white);
-            feedback.hoverScale = 1f;
-            feedback.pressScale = 1f;
-            feedback.hoverBrighten = 0f;
-            feedback.pressDarken = 0f;
-            return feedback;
+            Image image = CreateImage(parent, name, Color.white);
+            image.sprite = sprite;
+            Vector2 size = sprite != null ? sprite.rect.size : Vector2.zero;
+            PlaceTopLeft(image.rectTransform, x * ArtScale, y * ArtScale, size.x * ArtScale, size.y * ArtScale);
+            return image;
         }
 
-        private static void AddHoverAction(GameObject target, Action action)
+        private static Text PlaceText(Transform parent, string name, string content, int size, RectInt box, Color color, TextAnchor anchor)
         {
-            EventTrigger trigger = target.AddComponent<EventTrigger>();
-            var entry = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-            entry.callback.AddListener(_ => action());
-            trigger.triggers.Add(entry);
+            Text text = CreateText(parent, content, size, anchor, color);
+            text.name = name;
+            PlaceTopLeft(text.rectTransform, box.x * ArtScale, box.y * ArtScale, box.width * ArtScale, box.height * ArtScale);
+            return text;
         }
+
+        /// <summary>A key cap over its well; the label sits on the cap's face (all but its bottom two rows).</summary>
+        private static IntelConsoleKey CreateDialKey(Transform parent, string art, string caption, int size, RectInt box, string name = null)
+        {
+            Sprite up = LoadConsoleSprite("key_" + art + "_up");
+            Sprite hover = LoadConsoleSprite("key_" + art + "_hover");
+            Sprite down = LoadConsoleSprite("key_" + art + "_down");
+            Image cap = PlaceArt(parent, name ?? char.ToUpperInvariant(art[0]) + art.Substring(1) + "Key", up, box.x, box.y);
+            Text label = CreateText(cap.transform, caption, size, TextAnchor.MiddleCenter, KeyInk);
+            PlaceTopLeft(label.rectTransform, 0f, 0f, box.width * ArtScale, (box.height - 2) * ArtScale);
+            IntelConsoleKey key = cap.gameObject.AddComponent<IntelConsoleKey>();
+            Image ring = PlaceArt(cap.transform, "HoverRing", LoadConsoleSprite("key_" + art + "_ring"), -1, -1);
+            key.Init(cap, up, hover, down, ring, label.rectTransform, ArtScale);
+            key.Hovered = () => PlaySfx(SfxId.UiHover);
+            return key;
+        }
+
+        private static Text CreateScreenName(Transform screen, string name, float offset)
+        {
+            Text text = CreateText(screen, string.Empty, 48, TextAnchor.MiddleLeft, Color.white);
+            text.name = name;
+            PlaceTopLeft(text.rectTransform, GlassNameX * ArtScale + offset, GlassNameMiddle * ArtScale - 32f + offset, 560f, 64f);
+            return text;
+        }
+
+        private static void AddClick(Image target, UnityEngine.Events.UnityAction action)
+        {
+            target.raycastTarget = true;
+            Button button = target.gameObject.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            button.onClick.AddListener(action);
+        }
+
+        private static void AddHover(Image target, Action<bool> over)
+        {
+            target.raycastTarget = true;
+            EventTrigger trigger = target.gameObject.AddComponent<EventTrigger>();
+            foreach ((EventTriggerType type, bool entered) in new[] { (EventTriggerType.PointerEnter, true), (EventTriggerType.PointerExit, false) })
+            {
+                var entry = new EventTrigger.Entry { eventID = type };
+                entry.callback.AddListener(_ => over(entered));
+                trigger.triggers.Add(entry);
+            }
+        }
+
+        /// <summary>A file's name under the pointer lights in its file's colour (the selected one stays painted white).</summary>
+        private void HoverPick(int index, bool over)
+        {
+            if (over) hoveredPick = index;
+            else if (hoveredPick == index) hoveredPick = -1;
+            if (over && index != choiceFocus) PlaySfx(SfxId.UiHover);
+            for (int i = 0; i < DossierCount; i++) dialLabels[i].color = DialLabelColor(i);
+        }
+
+        private Color DialLabelColor(int index) =>
+            index == choiceFocus ? DialPaint : index == hoveredPick ? ScreenNameColors[index] : DialPaintDim;
 
         // ─────────────────────────────────────────────────────
-        //  Showing
+        //  Turning and opening
         // ─────────────────────────────────────────────────────
 
-        /// <summary>The counts and the screens, from the files as they stand now (run on every ShowChoice).</summary>
-        private void RefreshChoiceCards()
+        /// <summary>One step left (-1) or right (+1); the knob stops at the ends.</summary>
+        private void TurnDial(int step) => TurnDialTo(Mathf.Clamp(choiceFocus + step, 0, DossierCount - 1), true);
+
+        private void TurnDialTo(int index) => TurnDialTo(index, false);
+
+        private void TurnDialTo(int index, bool deniedAtEnd)
         {
-            int identified = 0;
-            foreach (IntelEntry entry in enemyEntries) if (!entry.Locked) identified++;
-            int declassified = 0;
-            foreach (LoreItem item in loreItems) if (!item.Locked) declassified++;
-
-            dossierBays[0].Count.text = operatorEntries.Count + " / " + operatorEntries.Count;
-            dossierBays[1].Count.text = identified + " / " + enemyEntries.Count;
-            dossierBays[2].Count.text = declassified + " / " + loreItems.Count;
-
-            SetBayCover(dossierBays[0], FindCoverEntry(operatorEntries, "Coalesce"));
-            // Toxic Rusher is the dossier's artwork, not a file: shown in full, met or not
-            SetBayCover(dossierBays[1], FindCoverEntry(enemyEntries, "Toxic Rusher"));
-            SetPixelSprite(dossierBays[2].Cover, loreCoverSprite, MonitorSpriteMax);
+            if (index == choiceFocus)
+            {
+                if (deniedAtEnd) PlaySfx(SfxId.UiDenied);
+                return;
+            }
+            SetChoiceFocus(index);
         }
 
-        private static IntelEntry FindCoverEntry(List<IntelEntry> entries, string unitName)
-        {
-            IntelEntry named = entries.Find(entry => entry.Frames.Length > 0 &&
-                string.Equals(entry.Name, unitName, StringComparison.OrdinalIgnoreCase));
-            return named ?? entries.Find(entry => entry.Frames.Length > 0);
-        }
-
-        private static void SetBayCover(DossierBay bay, IntelEntry entry)
-        {
-            bay.Entry = entry;
-            bay.FrameIndex = 0;
-            bay.FrameTimer = 0f;
-            ShowBayFrame(bay);
-        }
-
-        private static void ShowBayFrame(DossierBay bay)
-        {
-            if (bay.Entry == null) return;
-            SetPixelSprite(bay.Cover, bay.Entry.Frames[bay.FrameIndex % bay.Entry.Frames.Length], MonitorSpriteMax,
-                GetIntelSpriteReferenceWidth(bay.Entry));
-        }
-
+        /// <summary>The knob, needle, lamps, painted names and screen show file <paramref name="index"/>.</summary>
         private void SetChoiceFocus(int index, bool playSound = true)
         {
+            index = Mathf.Clamp(index, 0, DossierCount - 1);
             bool changed = index != choiceFocus;
             choiceFocus = index;
-            if (changed && playSound && index >= 0) PlaySfx(SfxId.UiHover);
-            for (int i = 0; i < DossierCount; i++) ShowBayState(dossierBays[i], i == index);
+            if (changed && playSound) PlaySfx(SfxId.UiClick);
+
+            DossierArt art = dossierArt[index];
+            consoleKnob.sprite = art.Knob;
+            consoleNeedle.sprite = art.Needle;
+            consoleScreen.sprite = art.Screen;
+            openLamp.sprite = art.LampOn;
+            for (int i = 0; i < DossierCount; i++)
+            {
+                dialLamps[i].sprite = i == index ? dossierArt[i].LampOn : dossierArt[i].LampOff;
+                dialLabels[i].color = DialLabelColor(i);
+            }
+            screenName.text = screenNameShadow.text = DossierNames[index];
+            screenName.color = ScreenNameColors[index];
+            screenNameShadow.color = ScreenShadowColors[index];
+
+            // A channel change blanks the name for a moment; showing the picker does not
+            channelBlank = changed && playSound ? ChannelBlankSeconds : 0f;
+            ShowScreenName(channelBlank <= 0f);
         }
 
-        /// <summary>Selected (green lamp, frame, screen up, unit playing) or standby (amber lamp, screen down on its first frame).</summary>
-        private static void ShowBayState(DossierBay bay, bool selected)
+        private void ShowScreenName(bool visible)
         {
-            Color lamp = selected ? LampGreen : LampAmber;
-            bay.Lamp.Set(lamp, true);
-            bay.Selection.SetActive(selected);
-            bay.ScreenGlow.color = Faded(bay.Accent, selected ? 0.2f : 0.08f);
-            bay.Cover.color = selected ? Color.white : new Color(0.6f, 0.6f, 0.6f, 1f);
-            if (selected || bay.FrameIndex == 0) return;
-            bay.FrameIndex = 0;
-            ShowBayFrame(bay);
+            screenName.enabled = visible;
+            screenNameShadow.enabled = visible;
         }
 
-        private void OpenFromClick(int index)
+        private void PressOpen()
         {
+            if (choiceFocus < 0) return;
             PlaySfx(SfxId.UiConfirm);
-            OpenDossier(index);
+            OpenDossier(choiceFocus);
         }
 
-        /// <summary>Opens dossier 0 (Operators), 1 (Enemies) or 2 (Lore); the picker selects it again on the way back.</summary>
+        /// <summary>Opens dossier 0 (Operators), 1 (Hostiles: the Enemies files) or 2 (Lore); the picker shows it again on the way back.</summary>
         private void OpenDossier(int index)
         {
             lastDossier = index;
@@ -266,18 +293,28 @@ namespace TrashTD.UI
             else ShowGallery(index == 0 ? Dossier.Operators : Dossier.Enemies);
         }
 
-        /// <summary>The selected bay's unit playing its frames.</summary>
+        /// <summary>The keyboard on the picker: the arrows and A / D press the arrow keys, 1 / 2 / 3 turn the knob, Enter and Space press OPEN.</summary>
+        private void HandleChoiceKeyboard(Keyboard keyboard)
+        {
+            Key[] dossierKeys = { Key.Digit1, Key.Digit2, Key.Digit3 };
+            for (int i = 0; i < dossierKeys.Length; i++)
+            {
+                if (!keyboard[dossierKeys[i]].wasPressedThisFrame) continue;
+                TurnDialTo(i);
+                return;
+            }
+            if (keyboard.leftArrowKey.wasPressedThisFrame || keyboard.aKey.wasPressedThisFrame) leftKey.Tap();
+            else if (keyboard.rightArrowKey.wasPressedThisFrame || keyboard.dKey.wasPressedThisFrame) rightKey.Tap();
+            else if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame)
+                openKey.Tap();
+        }
+
+        /// <summary>Brings the name back after a channel change.</summary>
         private void AnimateChoice(float dt)
         {
-            if (choiceCard == null || !choiceCard.gameObject.activeSelf || choiceFocus < 0) return;
-            DossierBay bay = dossierBays[choiceFocus];
-            if (bay.Entry == null || bay.Entry.Frames.Length < 2) return;
-            float duration = Mathf.Max(0.04f, bay.Entry.FrameDuration);
-            bay.FrameTimer += dt;
-            if (bay.FrameTimer < duration) return;
-            bay.FrameTimer %= duration;
-            bay.FrameIndex = (bay.FrameIndex + 1) % bay.Entry.Frames.Length;
-            ShowBayFrame(bay);
+            if (channelBlank <= 0f) return;
+            channelBlank -= dt;
+            if (channelBlank <= 0f) ShowScreenName(true);
         }
     }
 }

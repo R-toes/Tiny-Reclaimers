@@ -7,10 +7,9 @@ using static TrashTD.UI.UiKit;
 
 namespace TrashTD.UI
 {
-    // The Lore dossier's picture and cover. The frame fits what it shows: a still image (the zone map, an entry's image) or a
+    // The Lore dossier's picture. The frame fits what it shows: a still image (the zone map, an entry's image) or a
     // site's stage drawn layer by layer as the game draws it (StageArtLayout.GetPicture: no weather, units or lights; Stage 3's
     // background keeps playing). The file's heading and text move up or down under it; a file with no picture has no frame.
-    // The cover is a classified folder drawn in code.
     public partial class ReclaimersIntelUI
     {
         private sealed class LorePictureAnimation
@@ -201,102 +200,6 @@ namespace TrashTD.UI
                 if (created != null) Destroy(created);
             }
             loreCreatedObjects.Clear();
-        }
-
-        // ─────────────────────────────────────────────────────
-        //  Cover
-        // ─────────────────────────────────────────────────────
-
-        /// <summary>
-        /// The LORE dossier's cover: a 32 x 32 pixel classified folder (papers and a Blight photo inside, a red stamp and a
-        /// Blight stain on the front), drawn in code like the dossier's other art.
-        /// </summary>
-        private Sprite CreateLoreCoverSprite()
-        {
-            const int size = 32;
-            var outline = new Color(0.13f, 0.07f, 0.03f);
-            var back = new Color(0.55f, 0.33f, 0.10f);
-            var front = new Color(0.96f, 0.70f, 0.28f);
-            var light = new Color(1f, 0.85f, 0.50f);
-            var shade = new Color(0.80f, 0.53f, 0.18f);
-            var paper = new Color(0.94f, 0.92f, 0.84f);
-            var paperShade = new Color(0.75f, 0.72f, 0.64f);
-            var ink = new Color(0.50f, 0.47f, 0.40f);
-            var stamp = new Color(0.86f, 0.22f, 0.20f);
-            var blight = new Color(0.55f, 0.90f, 0.25f);
-            var blightDark = new Color(0.28f, 0.58f, 0.16f);
-
-            var pixels = new Color[size * size];
-            // x from the left, y from the top
-            void Set(int x, int y, Color color) { if (x >= 0 && x < size && y >= 0 && y < size) pixels[(size - 1 - y) * size + x] = color; }
-            void Fill(int x0, int y0, int x1, int y1, Color color) { for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) Set(x, y, color); }
-
-            // Back of the folder with its tab
-            Fill(2, 3, 13, 7, outline);
-            Fill(2, 6, 29, 28, outline);
-            Fill(3, 4, 12, 7, back);
-            Fill(3, 7, 28, 27, back);
-
-            // A sheet of paper with lines of text
-            Fill(6, 5, 24, 16, outline);
-            Fill(7, 6, 23, 16, paper);
-            Fill(23, 6, 23, 16, paperShade);
-            Fill(9, 8, 15, 8, ink);
-            Fill(9, 10, 14, 10, ink);
-
-            // A photo of a Blight growth clipped to it
-            Fill(16, 7, 27, 15, outline);
-            Fill(17, 8, 26, 14, paper);
-            Fill(18, 9, 25, 13, blightDark);
-            Fill(20, 10, 22, 12, blight);
-            Fill(19, 11, 23, 11, blight);
-            Set(24, 12, blight);
-
-            // Front flap
-            Fill(1, 12, 30, 29, outline);
-            Fill(2, 13, 29, 28, front);
-            Fill(2, 13, 29, 13, light);
-            Fill(2, 13, 2, 28, light);
-            Fill(3, 28, 29, 28, shade);
-            Fill(29, 14, 29, 28, shade);
-
-            // Label
-            Fill(4, 15, 11, 16, paper);
-            Fill(5, 16, 9, 16, ink);
-
-            // CLASSIFIED stamp: a red box with two rows of "letters"
-            Fill(7, 19, 24, 19, stamp);
-            Fill(7, 25, 24, 25, stamp);
-            Fill(7, 19, 7, 25, stamp);
-            Fill(24, 19, 24, 25, stamp);
-            for (int x = 9; x <= 22; x++)
-            {
-                if ((x - 9) % 3 == 2) continue;
-                Set(x, 21, stamp);
-                if (x <= 19) Set(x, 23, stamp);
-            }
-
-            // Blight stain dripping off the corner
-            foreach (Vector2Int p in new[] { new Vector2Int(25, 25), new Vector2Int(26, 25), new Vector2Int(24, 26), new Vector2Int(27, 26),
-                         new Vector2Int(23, 27), new Vector2Int(28, 27), new Vector2Int(26, 30) })
-                Set(p.x, p.y, blightDark);
-            foreach (Vector2Int p in new[] { new Vector2Int(25, 26), new Vector2Int(26, 26), new Vector2Int(24, 27), new Vector2Int(25, 27),
-                         new Vector2Int(26, 27), new Vector2Int(27, 27), new Vector2Int(26, 28), new Vector2Int(26, 29) })
-                Set(p.x, p.y, blight);
-
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
-            {
-                name = "LoreDossierCover",
-                filterMode = FilterMode.Point,
-                wrapMode = TextureWrapMode.Clamp
-            };
-            texture.SetPixels(pixels);
-            texture.Apply(false, false);
-            Sprite sprite = Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), size);
-            sprite.name = texture.name;
-            loreCreatedObjects.Add(texture);
-            loreCreatedObjects.Add(sprite);
-            return sprite;
         }
     }
 }

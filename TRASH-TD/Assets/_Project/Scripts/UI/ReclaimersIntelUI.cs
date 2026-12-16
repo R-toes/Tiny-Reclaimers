@@ -205,8 +205,8 @@ namespace TrashTD.UI
             ShowMonitor(false);
             choiceCard.gameObject.SetActive(true);
             playingFrames = null;
-            RefreshChoiceCards(); // ReclaimersIntelUI.Choice
-            SetChoiceFocus(lastDossier, false);
+            hoveredPick = -1;
+            SetChoiceFocus(lastDossier, false); // ReclaimersIntelUI.Choice
             PopIn(choiceCard);
         }
 
@@ -284,21 +284,7 @@ namespace TrashTD.UI
 
             if (choiceCard.gameObject.activeSelf)
             {
-                Key[] dossierKeys = { Key.Digit1, Key.Digit2, Key.Digit3 };
-                for (int i = 0; i < dossierKeys.Length; i++)
-                {
-                    if (!keyboard[dossierKeys[i]].wasPressedThisFrame) continue;
-                    PlaySfx(SfxId.UiConfirm);
-                    OpenDossier(i);
-                    return;
-                }
-                if (keyboard.leftArrowKey.wasPressedThisFrame || keyboard.aKey.wasPressedThisFrame) SetChoiceFocus(Mathf.Max(0, choiceFocus - 1));
-                else if (keyboard.rightArrowKey.wasPressedThisFrame || keyboard.dKey.wasPressedThisFrame) SetChoiceFocus(Mathf.Min(DossierCount - 1, choiceFocus + 1));
-                else if (choiceFocus >= 0 && (keyboard.enterKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame))
-                {
-                    PlaySfx(SfxId.UiConfirm);
-                    OpenDossier(choiceFocus);
-                }
+                HandleChoiceKeyboard(keyboard); // ReclaimersIntelUI.Choice
                 return;
             }
 

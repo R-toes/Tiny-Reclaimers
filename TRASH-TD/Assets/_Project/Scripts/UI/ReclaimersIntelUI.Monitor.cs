@@ -7,7 +7,7 @@ namespace TrashTD.UI
 {
     // The monitor the inspection and lore screens are shown on (team 2026-12-11: "so the whole menu would look like its inside
     // the screen of a machine", "use the whole screen for the border", then "add some details that would make it feel and look
-    // like a machine"): steel from the picker console's parts (ReclaimersIntelUI.Choice; the draft console's look) filling the
+    // like a machine"): steel from MachineKit (the draft console's look) filling the
     // whole canvas, so no background shows: brushed grain, edges darkened with grime. The screen is set into it a little
     // above centre (a drop shadow, a recessed bevel, an ink edge), between two bolted side rails with vent grilles, under a
     // row of screws. The lip below holds a steel control strip (green power lamp, speaker grille, a data
