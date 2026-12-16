@@ -20,6 +20,8 @@ namespace TrashTD.Tests
         public void SetUp()
         {
             canvas = new GameObject("Canvas", typeof(RectTransform), typeof(Canvas));
+            canvas.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace; // a fixed 1920 x 1080, whatever the screen
+            ((RectTransform)canvas.transform).sizeDelta = new Vector2(1920f, 1080f);
             var buttons = new GameObject("Buttons", typeof(RectTransform));
             buttons.transform.SetParent(canvas.transform, false);
             intel = ReclaimersIntelUI.Create(canvas.transform, buttons.transform, null, null);
@@ -49,7 +51,8 @@ namespace TrashTD.Tests
                 ("key_arrow_up", 30, 14), ("key_arrow_down", 30, 14), ("key_close_up", 42, 13), ("key_close_down", 42, 13),
                 ("key_open_up", 63, 16), ("key_open_down", 63, 16),
                 ("key_arrow_hover", 30, 14), ("key_close_hover", 42, 13), ("key_open_hover", 63, 16),
-                ("key_arrow_ring", 32, 16), ("key_close_ring", 44, 15), ("key_open_ring", 65, 18)
+                ("key_arrow_ring", 32, 16), ("key_close_ring", 44, 15), ("key_open_ring", 65, 18),
+                ("monitor_frame", 480, 270), ("monitor_steel", 48, 48), ("monitor_glint", 12, 15)
             };
             foreach ((string name, int w, int h) in expected) AssertSprite(name, w, h);
             foreach (string file in new[] { "operators", "hostiles", "lore" })
@@ -111,16 +114,55 @@ namespace TrashTD.Tests
         }
 
         [Test]
-        public void Open_OpensTheFileOnTheScreen_AndBackReturnsToIt()
+        public void Open_ZoomsIntoTheScreen_AndBackZoomsOutToThePicker()
         {
             Key("RightKey").Tap();
             Key("OpenKey").Tap();
-            Assert.IsFalse(Card.gameObject.activeSelf, "the picker gives way to the Hostiles files");
+            Transform monitor = canvas.transform.Find("ReclaimersIntelPanel/IntelMonitor");
+            Assert.IsTrue(Card.gameObject.activeSelf, "the picker stays up while it zooms into its screen");
+            Assert.IsTrue(monitor.gameObject.activeSelf, "the monitor waits under it, faded out");
+            Assert.AreEqual(0f, monitor.GetComponent<CanvasGroup>().alpha);
 
-            intel.HandleBack();
+            intel.HandleBack(); // Esc mid-zoom skips to the end
+            Assert.IsFalse(Card.gameObject.activeSelf, "the picker gives way to the Hostiles files");
+            Assert.AreEqual(Vector3.one, Card.localScale, "the picker is put back as it sits");
+            Assert.AreEqual(1f, monitor.GetComponent<CanvasGroup>().alpha);
+            Assert.AreEqual("lamp_hostiles_on", monitor.Find("ScreenMount/ChannelLamp_hostiles").GetComponent<Image>().sprite.name);
+            Assert.AreEqual("lamp_operators_off", monitor.Find("ScreenMount/ChannelLamp_operators").GetComponent<Image>().sprite.name);
+
+            intel.HandleBack(); // back: zooms out
             Assert.IsTrue(Card.gameObject.activeSelf);
+            Assert.Greater(Card.localScale.x, 2f, "it starts zoomed in, its glass on the screen");
+            intel.HandleBack(); // skip
+            Assert.IsFalse(monitor.gameObject.activeSelf);
+            Assert.AreEqual(Vector3.one, Card.localScale);
+            Assert.AreEqual(Vector2.zero, ((RectTransform)Card).anchoredPosition);
             Assert.AreEqual("HOSTILES", ScreenName, "the picker comes back on the file that was open");
         }
+
+        [Test]
+        public void Zoom_LandsThePickersGlassOnTheMonitorScreen()
+        {
+            Key("OpenKey").Tap();
+            var screen = (RectTransform)canvas.transform.Find("ReclaimersIntelPanel/IntelMonitor/ScreenMount/Screen");
+            var glass = (RectTransform)Card.Find("Screen");
+            // At the end of the grow, before the monitor fades in, the glass sits on the screen
+            for (int i = 0; i < 37; i++) Step(0.01f);
+            Vector3[] a = new Vector3[4], b = new Vector3[4];
+            screen.GetWorldCorners(a);
+            glass.GetWorldCorners(b);
+            Vector3 screenCentre = (a[0] + a[2]) * 0.5f, glassCentre = (b[0] + b[2]) * 0.5f;
+            Assert.Less(Vector3.Distance(screenCentre, glassCentre), 2f, "the centres meet");
+            Assert.AreEqual(a[2].x - a[0].x, b[2].x - b[0].x, 60f, "the widths nearly match");
+            intel.HandleBack();
+        }
+
+        private void Step(float seconds) =>
+            typeof(ReclaimersIntelUI).GetMethod("ApplyZoom", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(intel, new object[] { Advance(seconds) });
+
+        private float zoomClock;
+        private float Advance(float seconds) => zoomClock += seconds;
 
         private static void Point(GameObject target, bool enter)
         {

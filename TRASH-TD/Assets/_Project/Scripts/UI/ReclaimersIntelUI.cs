@@ -175,7 +175,8 @@ namespace TrashTD.UI
             LoadRoster();
             RefreshEncounters(); // enemies met since the last Open (the pause menu's intel stays alive all stage)
             RefreshLore();       // stages reached since the last Open
-            ShowChoice();
+            if (IsZooming) ResetZoom();
+            ShowPicker();
             panel.transform.SetAsLastSibling();
             panel.SetActive(true);
             EventSystem.current?.SetSelectedGameObject(null);
@@ -184,6 +185,7 @@ namespace TrashTD.UI
         public void Close()
         {
             if (panel != null) panel.SetActive(false);
+            if (IsZooming) ResetZoom();
             playingFrames = null;
         }
 
@@ -191,6 +193,11 @@ namespace TrashTD.UI
         public bool HandleBack()
         {
             if (!IsOpen) return false;
+            if (IsZooming)
+            {
+                ApplyZoom(ZoomGrowSeconds + ZoomBlendSeconds); // Esc mid-zoom skips it
+                return true;
+            }
             PlaySfx(SfxId.UiBack);
             if (galleryCard.gameObject.activeSelf && notesOpen) CloseNotes(false); // the field notes first
             else if (galleryCard.gameObject.activeSelf || loreCard.gameObject.activeSelf) ShowChoice();
@@ -198,7 +205,16 @@ namespace TrashTD.UI
             return true;
         }
 
+        /// <summary>Back to the picker: from a file it zooms out of the monitor (ReclaimersIntelUI.Zoom).</summary>
         private void ShowChoice()
+        {
+            if (IsZooming) return;
+            if (monitorHousing.gameObject.activeSelf) StartZoomOut();
+            else ShowPicker();
+        }
+
+        /// <summary>The picker on its own, popping in (opening Intel).</summary>
+        private void ShowPicker()
         {
             galleryCard.gameObject.SetActive(false);
             loreCard.gameObject.SetActive(false);
@@ -262,6 +278,7 @@ namespace TrashTD.UI
             }
 
             AnimateChoice(dt);
+            if (AnimateZoom(dt)) return; // ReclaimersIntelUI.Zoom: input only skips it
             AnimateMonitor(dt);
             AnimateDetailSprite(dt);
             AnimateInspection(dt);

@@ -103,6 +103,7 @@ namespace TrashTD.UI
 
             choiceCard = CreateRect(panel.transform, "IntelChoiceCard");
             SetCentered(choiceCard, ConsoleArtWidth * ArtScale, ConsoleArtHeight * ArtScale);
+            choiceGroup = choiceCard.gameObject.AddComponent<CanvasGroup>();
             Transform card = choiceCard;
 
             PlaceArt(card, "Cable", LoadConsoleSprite("console_cable"), CableAt.x, CableAt.y); // hangs out from behind
@@ -280,9 +281,9 @@ namespace TrashTD.UI
 
         private void PressOpen()
         {
-            if (choiceFocus < 0) return;
+            if (choiceFocus < 0 || IsZooming) return;
             PlaySfx(SfxId.UiConfirm);
-            OpenDossier(choiceFocus);
+            StartZoomIn(choiceFocus); // ReclaimersIntelUI.Zoom: into the screen, then the file
         }
 
         /// <summary>Opens dossier 0 (Operators), 1 (Hostiles: the Enemies files) or 2 (Lore); the picker shows it again on the way back.</summary>

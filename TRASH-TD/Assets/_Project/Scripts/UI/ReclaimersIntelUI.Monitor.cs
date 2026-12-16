@@ -6,80 +6,69 @@ using static TrashTD.UI.UiKit;
 namespace TrashTD.UI
 {
     // The monitor the inspection and lore screens are shown on (team 2026-12-11: "so the whole menu would look like its inside
-    // the screen of a machine", "use the whole screen for the border", then "add some details that would make it feel and look
-    // like a machine"): steel from MachineKit (the draft console's look) filling the
-    // whole canvas, so no background shows: brushed grain, edges darkened with grime. The screen is set into it a little
-    // above centre (a drop shadow, a recessed bevel, an ink edge), between two bolted side rails with vent grilles, under a
-    // row of screws. The lip below holds a steel control strip (green power lamp, speaker grille, a data
-    // slot, two dials, vents) between hazard-striped end caps. No text on it. Both cards sit in the screen, so they pop in
-    // inside the bezel; the screen and everything round it scale down when the canvas is too small (very wide screens).
+    // the screen of a machine", "use the whole screen for the border"; redrawn 2026-12-17 as the picker's screen frame, so the
+    // picker can zoom into its screen and land here, ReclaimersIntelUI.Zoom). The frame is one pixel-art sprite from
+    // Resources/UI/IntelConsole (monitor_frame, drawn by Tools/intel_console_art.py) at 4 canvas pixels per art pixel, 1920 x 1080:
+    // steel with bolted side plates, the hood round the glass (visor lip, rounded bezel, corner screws), the glass's ink rim and
+    // dithered dark corners, and a control strip under it (speaker grille, power lamp, a lamp for each file, vents) over a
+    // hazard-striped lip. The files screen is set into the glass at its full 1760 x 980; the channel lamps and a glint in the
+    // glass's corner follow the open file. Steel (monitor_steel, tiled at the same pixel size) fills any canvas wider or taller
+    // than the frame, with grime round the edges; the frame and screen scale down together when the canvas is smaller.
     public partial class ReclaimersIntelUI
     {
-        private const float MonitorEdge = 6f;      // the ink edge round the screen
-        private const float MonitorBevel = 3f;     // the recessed bevel outside it
-        private const float MonitorTop = 22f;      // steel above the screen, at least (with the lip, the screen fits 1080 at full size)
-        private const float MonitorLip = 60f;      // steel below it, at least: the control strip
-        private const float MonitorSide = 28f;     // steel left and right of it, at least
-        private const float MountWidth = GalleryWidth + (MonitorEdge + MonitorBevel) * 2f;    // 1778
-        private const float MountHeight = GalleryHeight + (MonitorEdge + MonitorBevel) * 2f;  // 998
-        private const float RailWidth = 40f;
-        private const float RailGap = 14f;         // between a side rail and the screen's bevel
-        private const float RailReach = 600f;      // rails run this far past the screen, off the canvas's edge
+        // The frame's layout in art pixels (python Tools/intel_console_art.py --layout)
+        private const int MonitorArtWidth = 480;
+        private const int MonitorArtHeight = 270;
+        private static readonly Vector2Int MonitorGlassAt = new Vector2Int(20, 8);
+        private static readonly Vector2Int[] MonitorLampCentres = { new Vector2Int(230, 262), new Vector2Int(240, 262), new Vector2Int(250, 262) };
+        private static readonly Vector2Int MonitorGlintAt = new Vector2Int(24, 11);
+        private const float MonitorWidth = MonitorArtWidth * ArtScale;    // 1920
+        private const float MonitorHeight = MonitorArtHeight * ArtScale;  // 1080
+        private const float MonitorRedrawDuration = 0.3f;
 
         private RectTransform monitorHousing;
+        private CanvasGroup monitorGroup;
         private RectTransform monitorMount;
+        private RectTransform monitorScreen;
         private CanvasGroup monitorScreenGroup;
-        private Image monitorCover;     // the screen still dark below the sweeping line
+        private Image monitorCover;     // the screen still dark below the sweeping line (or flooded, as the picker zooms in)
         private Image monitorScanBar;
+        private Image monitorGlint;
+        private readonly Image[] monitorLamps = new Image[DossierCount];
         private float monitorRedrawTime = MonitorRedrawDuration;
-
-        private const float MonitorRedrawDuration = 0.3f;
 
         /// <summary>Builds the housing and moves the inspection and lore cards into its screen.</summary>
         private void BuildMonitorHousing()
         {
-            Image housing = CreateImage(panel.transform, "IntelMonitor", Metal);
+            Image housing = CreateImage(panel.transform, "IntelMonitor", Color.white);
+            housing.sprite = LoadConsoleSprite("monitor_steel");
+            housing.type = Image.Type.Tiled;
+            housing.pixelsPerUnitMultiplier = 1f / ArtScale; // one texel to four canvas pixels, as the frame
             housing.raycastTarget = true;
             monitorHousing = housing.rectTransform;
             SetStretch(monitorHousing);
-
-            Image grain = CreateImage(monitorHousing, "Grain", new Color(0f, 0f, 0f, 0.22f));
-            grain.sprite = SteelGrainSprite();
-            grain.type = Image.Type.Tiled;
-            grain.raycastTarget = false;
-            SetStretch(grain.rectTransform);
+            monitorGroup = housing.gameObject.AddComponent<CanvasGroup>();
             Image grime = CreateImage(monitorHousing, "Grime", new Color(0f, 0f, 0f, 0.5f));
             grime.sprite = EdgeShadeSprite();
-            grime.raycastTarget = false;
             SetStretch(grime.rectTransform);
 
-            // Everything round the screen is placed from the mount's top-left and scales with it
+            // The frame and the screen in it are placed from the mount's top-left and scale together
             monitorMount = CreateRect(monitorHousing, "ScreenMount");
             monitorMount.anchorMin = monitorMount.anchorMax = monitorMount.pivot = new Vector2(0.5f, 0.5f);
-            monitorMount.sizeDelta = new Vector2(MountWidth, MountHeight);
+            monitorMount.sizeDelta = new Vector2(MonitorWidth, MonitorHeight);
             Transform mount = monitorMount;
 
-            ConsoleBox(mount, "Shadow", 6f, 8f, MountWidth, MountHeight, new Color(0f, 0f, 0f, 0.4f));
-            BuildSideRail(mount, -RailGap - RailWidth);
-            BuildSideRail(mount, MountWidth + RailGap);
-            for (float x = 90f; x < MountWidth - 60f; x += 200f) ConsoleScrew(mount, x, -MonitorTop + 4f);
+            float screenX = MonitorGlassAt.x * ArtScale, screenY = MonitorGlassAt.y * ArtScale;
+            Image glassBack = CreateImage(mount, "GlassBack", Ink);
+            PlaceTopLeft(glassBack.rectTransform, screenX, screenY, GalleryWidth, GalleryHeight);
 
-            // The recessed bevel (dark above and left, light below and right) round the ink edge
-            ConsoleBox(mount, "BevelTop", 0f, 0f, MountWidth, MonitorBevel, MetalLo);
-            ConsoleBox(mount, "BevelLeft", 0f, 0f, MonitorBevel, MountHeight, MetalLo);
-            ConsoleBox(mount, "BevelBottom", 0f, MountHeight - MonitorBevel, MountWidth, MonitorBevel, MetalHi);
-            ConsoleBox(mount, "BevelRight", MountWidth - MonitorBevel, 0f, MonitorBevel, MountHeight, MetalHi);
-            ConsoleShape(mount, "ScreenEdge", MonitorBevel, MonitorBevel, MountWidth - MonitorBevel * 2f, MountHeight - MonitorBevel * 2f, Ink);
-
-            BuildControlStrip(mount);
-
-            RectTransform screen = CreateRect(mount, "Screen");
-            PlaceTopLeft(screen, MonitorBevel + MonitorEdge, MonitorBevel + MonitorEdge, GalleryWidth, GalleryHeight);
+            monitorScreen = CreateRect(mount, "Screen");
+            PlaceTopLeft(monitorScreen, screenX, screenY, GalleryWidth, GalleryHeight);
             foreach (RectTransform card in new[] { galleryCard, loreCard })
             {
-                card.SetParent(screen, false);
+                card.SetParent(monitorScreen, false);
                 SetCentered(card, GalleryWidth, GalleryHeight);
-                // The screen's edge is the bezel now: the card's own outline and outside corner brackets go
+                // The glass's rim is the edge now: the card's own outline and outside corner brackets go
                 Outline outline = card.GetComponent<Outline>();
                 if (outline != null) outline.enabled = false;
                 foreach (Transform child in card)
@@ -87,13 +76,33 @@ namespace TrashTD.UI
             }
 
             // Over the cards: the redraw's dark cover and its sweeping line
-            monitorScreenGroup = screen.gameObject.AddComponent<CanvasGroup>();
-            monitorCover = ConsoleBox(screen, "RedrawCover", 0f, 0f, GalleryWidth, GalleryHeight, Ink);
-            monitorScanBar = ConsoleBox(screen, "RedrawLine", 0f, 0f, GalleryWidth, 6f, Color.white);
+            monitorScreenGroup = monitorScreen.gameObject.AddComponent<CanvasGroup>();
+            monitorCover = CreateImage(monitorScreen, "RedrawCover", Ink);
+            PlaceTopLeft(monitorCover.rectTransform, 0f, 0f, GalleryWidth, GalleryHeight);
+            monitorScanBar = CreateImage(monitorScreen, "RedrawLine", Color.white);
+            PlaceTopLeft(monitorScanBar.rectTransform, 0f, 0f, GalleryWidth, 6f);
             monitorCover.gameObject.SetActive(false);
             monitorScanBar.gameObject.SetActive(false);
+
+            // The frame over the screen's edges, the glint and the channel lamps
+            PlaceArt(mount, "Frame", LoadConsoleSprite("monitor_frame"), 0, 0);
+            monitorGlint = PlaceArt(mount, "Glint", LoadConsoleSprite("monitor_glint"), MonitorGlintAt.x, MonitorGlintAt.y);
+            for (int i = 0; i < DossierCount; i++)
+                monitorLamps[i] = PlaceArt(mount, "ChannelLamp_" + DossierKeys[i], dossierArt[i].LampOff,
+                    MonitorLampCentres[i].x - 1, MonitorLampCentres[i].y - 1);
             monitorHousing.gameObject.SetActive(false);
         }
+
+        /// <summary>The channel lamps and the glint show file <paramref name="index"/> (0 Operators, 1 Hostiles, 2 Lore).</summary>
+        private void SetMonitorChannel(int index)
+        {
+            for (int i = 0; i < DossierCount; i++) monitorLamps[i].sprite = i == index ? dossierArt[i].LampOn : dossierArt[i].LampOff;
+            Color glint = ScreenNameColors[index];
+            monitorGlint.color = new Color(glint.r, glint.g, glint.b, 0.35f);
+        }
+
+        /// <summary>The open file's index on the channel lamps.</summary>
+        private int OpenChannel => loreCard.gameObject.activeSelf ? 2 : dossier == Dossier.Operators ? 0 : 1;
 
         /// <summary>
         /// The screen redraws, as the draft console's monitor does: the new file flickers in behind a bright line, in the
@@ -101,7 +110,9 @@ namespace TrashTD.UI
         /// </summary>
         private void RedrawMonitor(Color line)
         {
+            SetMonitorChannel(OpenChannel);
             monitorRedrawTime = 0f;
+            monitorCover.color = Ink;
             monitorScanBar.color = new Color(line.r, line.g, line.b, 0.7f);
             monitorCover.gameObject.SetActive(true);
             monitorScanBar.gameObject.SetActive(true);
@@ -124,78 +135,26 @@ namespace TrashTD.UI
             monitorScanBar.gameObject.SetActive(false);
         }
 
-        /// <summary>A bolted steel rail beside the screen, running off the canvas at both ends, with a vent grille halfway.</summary>
-        private static void BuildSideRail(Transform mount, float x)
+        /// <summary>The screen filled with one colour: the picker's glass glow as it lands on the monitor (ReclaimersIntelUI.Zoom).</summary>
+        private void FloodMonitor(Color color)
         {
-            float top = -RailReach, height = MountHeight + RailReach * 2f;
-            Image rail = SteelPlate(mount, "SideRail", x, top, RailWidth, height, Metal, MetalHi, MetalLo);
-            for (float y = 40f; y < MountHeight; y += 160f)
-                ConsoleScrew(rail.transform, (RailWidth - 15f) * 0.5f, RailReach + y);
-
-            float grilleTop = RailReach + MountHeight * 0.5f - 90f;
-            ConsoleShape(rail.transform, "Grille", 5f, grilleTop, RailWidth - 10f, 180f, Ink);
-            for (int i = 0; i < 17; i++)
-                ConsoleBox(rail.transform, "Slat", 9f, grilleTop + 8f + i * 10f, RailWidth - 18f, 4f, MetalLo);
+            monitorRedrawTime = MonitorRedrawDuration;
+            monitorScreenGroup.alpha = 1f;
+            monitorCover.color = color;
+            PlaceTopLeft(monitorCover.rectTransform, 0f, 0f, GalleryWidth, GalleryHeight);
+            monitorCover.gameObject.SetActive(true);
+            monitorScanBar.gameObject.SetActive(false);
         }
 
-        /// <summary>
-        /// The lip under the screen: hazard-striped end caps and a steel strip with the power lamp, a speaker grille, a data slot
-        /// in the middle, two dials and vents.
-        /// </summary>
-        private static void BuildControlStrip(Transform mount)
-        {
-            const float capWidth = 44f;
-            float y = MountHeight + 10f, height = MonitorLip - 20f;
-            foreach (float x in new[] { 0f, MountWidth - capWidth })
-            {
-                ConsoleShape(mount, "EndCapEdge", x, y, capWidth, height, Ink);
-                Image stripes = ConsoleBox(mount, "EndCap", x + 4f, y + 4f, capWidth - 8f, height - 8f, HazardYellow);
-                stripes.sprite = HazardStripeSprite();
-                stripes.type = Image.Type.Tiled;
-            }
-
-            float stripX = capWidth + 16f, stripWidth = MountWidth - (capWidth + 16f) * 2f;
-            Image strip = SteelPlate(mount, "Strip", stripX + 3f, y + 3f, stripWidth - 6f, height - 6f, Metal, MetalHi, MetalLo);
-            Transform face = strip.transform;
-            float middle = (height - 6f) * 0.5f;
-
-            CreateConsoleLamp(face, 24f, middle, 12f).Set(LampGreen, true);
-
-            // Speaker grille: a grid of small holes
-            for (int column = 0; column < 14; column++)
-                for (int row = 0; row < 3; row++)
-                    ConsoleBox(face, "Hole", 52f + column * 7f, middle - 10f + row * 7f, 4f, 4f, Ink);
-
-            // The data slot, in the middle
-            float slotX = (stripWidth - 6f) * 0.5f - 130f;
-            ConsoleBox(face, "Slot", slotX, middle - 5f, 260f, 10f, Ink);
-            ConsoleBox(face, "SlotLip", slotX + 6f, middle - 1f, 248f, 3f, Metal);
-
-            // Two dials, then vents
-            float right = stripWidth - 6f;
-            foreach (float x in new[] { right - 236f, right - 196f })
-            {
-                ConsoleShape(face, "Dial", x, middle - 13f, 26f, 26f, Ink);
-                ConsoleShape(face, "DialFace", x + 3f, middle - 10f, 20f, 20f, MetalHi);
-                ConsoleBox(face, "DialMark", x + 12f, middle - 8f, 2f, 9f, Ink);
-            }
-            for (int i = 0; i < 9; i++) ConsoleBox(face, "Vent", right - 142f + i * 13f, middle - 9f, 6f, 18f, Ink);
-        }
-
-        /// <summary>
-        /// Shows or hides the housing. Shown, the screen is scaled to fit the canvas (never above 1) with the steel margins round
-        /// it, and sits a little above centre so the lip below is the deeper one.
-        /// </summary>
+        /// <summary>Shows or hides the housing. Shown, the frame and its screen are scaled to fit the canvas (never above 1), centred.</summary>
         private void ShowMonitor(bool on)
         {
             monitorHousing.gameObject.SetActive(on);
             if (!on) return;
             Vector2 canvas = monitorHousing.rect.size;
-            float scale = Mathf.Clamp(Mathf.Min(
-                (canvas.x - MonitorSide * 2f) / MountWidth,
-                (canvas.y - MonitorTop - MonitorLip) / MountHeight), 0.1f, 1f);
+            float scale = Mathf.Clamp(Mathf.Min(canvas.x / MonitorWidth, canvas.y / MonitorHeight), 0.1f, 1f);
             monitorMount.localScale = Vector3.one * scale;
-            monitorMount.anchoredPosition = new Vector2(0f, (MonitorLip - MonitorTop) * 0.5f * scale);
+            monitorMount.anchoredPosition = Vector2.zero;
         }
     }
 }
