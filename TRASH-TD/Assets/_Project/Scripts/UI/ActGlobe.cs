@@ -9,9 +9,11 @@ namespace TrashTD.UI
     /// picture. It is drawn by one shader (ActGlobe.shader) into a small texture, one pixel per cell of
     /// <see cref="CellSize"/> canvas units, from a flat world map (Resources/UI/globe/ActGlobeWorld.png: longitude -180 to 180
     /// across, latitude 90 at the top; repaint it freely in the stage map's greens), with smog drifting over it
-    /// (Resources/UI/globe/ActGlobeSmog.png, a grey picture of the same layout: lighter is thicker). The picture is only
-    /// redrawn when the globe has moved, and when the smog has drifted one step (twice a second), so a globe at rest costs
-    /// almost nothing. <see cref="Open"/> draws it in from the top, like a screen warming up.
+    /// (Resources/UI/globe/ActGlobeSmog.png, a grey picture of the same layout: lighter is thicker), and space behind it
+    /// (<see cref="ActGlobeSky"/>: stars, a bearing ring and orbit tracks; the satellites fly over the picture in
+    /// <see cref="ActGlobeSatellites"/>). The picture is only redrawn when the globe has moved, and at each step of the smog
+    /// (twice a second), so a globe at rest costs almost nothing. <see cref="Open"/> draws it in from the top, like a screen
+    /// warming up.
     ///
     /// Dragging spins it in any direction and lets it coast; it cannot be tipped over a pole. <see cref="Face"/> turns a place
     /// on it to the front, <see cref="Dive"/> flies down to the place and <see cref="Rise"/> is the same flight backwards.
@@ -36,7 +38,7 @@ namespace TrashTD.UI
         private const string ShaderPath = "Shaders/ActGlobe";
         private const string WorldPath = "UI/globe/ActGlobeWorld";
         private const string SmogPath = "UI/globe/ActGlobeSmog";
-        /// <summary>How often the smog drifts on, in seconds: the only redraw of a globe at rest.</summary>
+        /// <summary>How often the smog drifts on (and a few stars twinkle), in seconds: the only redraw of a globe at rest.</summary>
         public const float SmogStep = 0.5f;
         private const float SmogDrift = 1f / 360f;        // how far a layer of smog drifts each step, in texture widths
         private const float OpenTime = 0.55f;             // drawing the picture in, from the top
@@ -55,6 +57,7 @@ namespace TrashTD.UI
         private static readonly int SmogTexId = Shader.PropertyToID("_SmogTex");
         private static readonly int SmogId = Shader.PropertyToID("_Smog");
         private static readonly int RevealId = Shader.PropertyToID("_Reveal");
+        private static readonly int SkyTexId = Shader.PropertyToID("_SkyTex");
 
         // ---- The globe at rest, in cells: low and to the right, its axis tilted, running off two edges of the screen
         public const float RestRadius = 220f;
@@ -91,6 +94,7 @@ namespace TrashTD.UI
         private RectTransform area;
         private Texture2D world;
         private Texture2D smog;
+        private ActGlobeSky sky;
         private float smogTime;
         private int smogStep;
         private float reveal = 1f;                        // how much of the picture is drawn, from the top
@@ -115,6 +119,15 @@ namespace TrashTD.UI
 
         /// <summary>True from the start of a dive until the globe is whole again.</summary>
         public bool IsAway => dive > 0f || diveDirection != 0;
+
+        /// <summary>How long the satellites have flown, in seconds (<see cref="ActGlobeSky.SatellitePlace"/>).</summary>
+        public float SkyTime => smogTime;
+
+        /// <summary>A step of the globe's ramp of greens, 0 (darkest) to 11.</summary>
+        public static Color32 RampColour(int step) => Ramp[Mathf.Clamp(step, 0, Ramp.Length - 1)];
+
+        /// <summary>The sky behind the globe as painted, once the picture has been drawn.</summary>
+        public ActGlobeSky Sky => sky;
 
         public static ActGlobe Create(Transform parent)
         {
@@ -285,7 +298,7 @@ namespace TrashTD.UI
             if (step != smogStep)
             {
                 smogStep = step;
-                moved |= smog != null;
+                moved = true; // the smog drifts, and a few stars twinkle
             }
 
             if (diveDirection != 0)
@@ -393,9 +406,11 @@ namespace TrashTD.UI
         // ─────────────────────────────────────────────────────
 
         /// <summary>Where a place appears on the canvas, from the middle of the screen, snapped to the globe's pixels.</summary>
-        public Vector2 GetCanvasPosition(Vector2 site, out float depth)
+        public Vector2 GetCanvasPosition(Vector2 site, out float depth) => ToCanvas(Project(site, view, out depth));
+
+        /// <summary>A point in cells from the middle of the screen, on the canvas, snapped to the middle of its pixel.</summary>
+        public Vector2 ToCanvas(Vector2 cells)
         {
-            Vector2 cells = Project(site, view, out depth);
             Vector2 half = (Vector2)GetCells() * 0.5f;
             return new Vector2(Mathf.Floor(cells.x + half.x) + 0.5f - half.x, Mathf.Floor(cells.y + half.y) + 0.5f - half.y) * CellSize;
         }
@@ -442,6 +457,8 @@ namespace TrashTD.UI
             // The two layers drift apart at different speeds, so the smog changes shape as it goes
             material.SetVector(SmogId, new Vector4(Mathf.Repeat(smogStep * SmogDrift, 1f), Mathf.Repeat(smogStep * SmogDrift * 0.6f, 1f), smog != null ? 1f : 0f));
             material.SetVector(RevealId, new Vector4(reveal, 0f));
+            sky.Paint(view, cells, smogStep);
+            material.SetTexture(SkyTexId, sky.Texture);
 
             RenderTexture before = RenderTexture.active;
             Graphics.Blit(world, picture, material);
@@ -462,6 +479,7 @@ namespace TrashTD.UI
             material = new Material(shader) { name = "ActGlobe" };
             smog = Resources.Load<Texture2D>(SmogPath);
             if (smog != null) material.SetTexture(SmogTexId, smog);
+            sky = new ActGlobeSky();
             var ramp = new Vector4[Ramp.Length];
             for (int i = 0; i < ramp.Length; i++)
             {
@@ -484,6 +502,7 @@ namespace TrashTD.UI
         private void OnDestroy()
         {
             ReleasePicture();
+            sky?.Dispose();
             if (material != null) Dispose(material);
         }
 

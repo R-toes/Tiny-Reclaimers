@@ -271,14 +271,19 @@ namespace TrashTD.Tests
             Assert.IsTrue(ShowsText(screen, "TARGET 03\nLAT  20.0S\nLON  101.0E\nGRID 47-K"));
         }
 
+        /// <summary>The game's own screen size: the batch mode screen is too small for the labels that keep clear of the buttons.</summary>
+        private static void UseGameScreenSize(ActWorldMapScreen screen)
+        {
+            Canvas canvas = screen.Root.GetComponentInParent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            ((RectTransform)canvas.transform).sizeDelta = new Vector2(1920f, 1080f);
+        }
+
         [Test]
         public void ARegionName_IsWrittenOnTheGlobe()
         {
             ActWorldMapScreen screen = MakeScreen(out ActData open, out _, out _);
-            // The game's own screen size: the batch mode screen is too small for the name beside its act
-            Canvas canvas = screen.Root.GetComponentInParent<Canvas>();
-            canvas.renderMode = RenderMode.WorldSpace;
-            ((RectTransform)canvas.transform).sizeDelta = new Vector2(1920f, 1080f);
+            UseGameScreenSize(screen);
             screen.Refresh(ActCatalog.All, open, false);
             Assert.IsFalse(ShowsText(screen, "T E S T   B A S I N"), "it comes on during the opening");
             Run(screen, 2f);
@@ -344,7 +349,95 @@ namespace TrashTD.Tests
         }
 
         [Test]
-        public void AGlobeAtRest_IsOnlyRedrawnAsTheSmogDrifts()
+        public void TheSky_IsPaintedBehindTheGlobe_AndTheNearHalfOfEachOrbitInFrontOfIt()
+        {
+            ActGlobe.View view = ActGlobe.Facing(new Vector2(15f, -20f));
+            var sky = new ActGlobeSky();
+            try
+            {
+                sky.Paint(view, new Vector2Int(480, 270), 0);
+
+                // The bearing ring, up and to the left of the globe
+                Vector2 ring = view.Centre + view.Radius * (1f + 15f / ActGlobe.RestRadius) * new Vector2(-0.70710678f, 0.70710678f);
+                Assert.Greater(sky.ColourAt(ring, false), 0, "the bearing ring");
+
+                foreach (ActGlobeSky.Orbit orbit in ActGlobeSky.Orbits)
+                {
+                    // Some of the near half crosses the globe, painted in front of it
+                    bool crosses = false;
+                    for (float angle = 0f; angle < 2f * Mathf.PI && !crosses; angle += 0.002f)
+                    {
+                        Vector2 at = ActGlobeSky.OnOrbit(orbit, view, angle, out bool onNearHalf);
+                        crosses = onNearHalf && (at - view.Centre).magnitude < view.Radius - 2f && sky.ColourAt(at, true) == orbit.Near;
+                    }
+                    Assert.IsTrue(crosses, orbit.Name + "'s orbit passes in front of the globe");
+                }
+            }
+            finally
+            {
+                sky.Dispose();
+            }
+        }
+
+        [Test]
+        public void TheSatellites_GoRoundInUnderAMinute()
+        {
+            ActGlobe.View view = ActGlobe.Facing(new Vector2(15f, -20f));
+            foreach (ActGlobeSky.Orbit orbit in ActGlobeSky.Orbits)
+            {
+                float period = 2f * Mathf.PI / Mathf.Abs(orbit.Speed);
+                Assert.That(period, Is.InRange(40f, 60f), orbit.Name);
+                AssertAt(ActGlobeSky.SatellitePlace(orbit, view, 0f, out _), ActGlobeSky.SatellitePlace(orbit, view, period, out _), 0.01f, "once round");
+                Assert.Greater(Vector2.Distance(ActGlobeSky.SatellitePlace(orbit, view, 0f, out _), ActGlobeSky.SatellitePlace(orbit, view, 1f, out _)), 4f,
+                    orbit.Name + " moves a few pixels a second");
+            }
+        }
+
+        [Test]
+        public void TheOrbits_AreLaidOutAsDrawn_AndTurnWithTheGlobe()
+        {
+            ActGlobe.View view = ActGlobe.Facing(ActGlobeSky.LaidOutFacing);
+            foreach (ActGlobeSky.Orbit orbit in ActGlobeSky.Orbits)
+            {
+                // As laid out, the end of the long axis lies along Axis on the screen
+                float axis = orbit.Axis * Mathf.Deg2Rad;
+                Vector2 end = ActGlobeSky.OnOrbit(orbit, view, 0f, out _) - view.Centre;
+                AssertAt(orbit.Size * view.Radius * new Vector2(Mathf.Cos(axis), Mathf.Sin(axis)), end, 0.01f, orbit.Name + " as laid out");
+
+                // A point of the orbit stays over the same place on the globe however it is spun
+                Vector2 above = ActGlobeSky.OnOrbit(orbit, view, 0.5f * Mathf.PI, out bool near);
+                Assert.IsTrue(near, orbit.Name + ": a quarter of the way round is the near half");
+                Assert.IsTrue(ActGlobe.TryUnproject(view.Centre + (above - view.Centre) / orbit.Size, view, out Vector2 place));
+                ActGlobe.View spun = view;
+                spun.Yaw += 0.4f;
+                spun.Pitch += 0.2f;
+                Vector2 moved = ActGlobeSky.OnOrbit(orbit, spun, 0.5f * Mathf.PI, out _);
+                Assert.Greater(Vector2.Distance(above, moved), 10f, orbit.Name + " swings round");
+                AssertAt(ActGlobe.Project(place, spun, out _), spun.Centre + (moved - spun.Centre) / orbit.Size, 0.05f, orbit.Name + " over the same place");
+            }
+        }
+
+        [Test]
+        public void TheBearingRingsNumbers_AndASatellitesName_AreWrittenBesideTheGlobe()
+        {
+            ActWorldMapScreen screen = MakeScreen(out ActData open, out _, out _);
+            UseGameScreenSize(screen);
+            screen.Refresh(ActCatalog.All, open, false);
+            Assert.IsFalse(ShowsText(screen, "330"), "they come on during the opening");
+            Run(screen, 2f);
+            Assert.IsTrue(ShowsText(screen, "330"), "the bearing up and to the left");
+            Assert.IsFalse(ShowsText(screen, "270"), "not over BACK and the readouts");
+            Assert.IsTrue(ShowsText(screen, "SAT-02"));
+
+            // and they go while the globe dives
+            Press(screen, "DeployButton");
+            Run(screen, 0.2f);
+            Assert.IsFalse(ShowsText(screen, "330"));
+            Assert.IsFalse(ShowsText(screen, "SAT-02"));
+        }
+
+        [Test]
+        public void AGlobeAtRest_IsOnlyRedrawnAsTheSmogAndSatellitesStepOn()
         {
             ActWorldMapScreen screen = MakeScreen(out ActData open, out _, out _);
             screen.Refresh(ActCatalog.All, open, false);

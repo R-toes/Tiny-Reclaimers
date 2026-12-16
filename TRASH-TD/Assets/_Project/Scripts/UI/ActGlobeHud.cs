@@ -13,7 +13,9 @@ namespace TrashTD.UI
     /// the left that slide as the globe turns, a few readouts, and dim recon contacts on the ground. Every coordinate is real: it is
     /// read off the globe. Nothing here can be pressed, and nothing moves the globe. When the screen opens
     /// (<see cref="StartIntro"/>) the parts come on one after another, and the square only closes in once they have. It
-    /// ticks as the tapes' marks pass, beeps on locking and blips as it types (<see cref="ActGlobeSounds"/>).
+    /// ticks as the tapes' marks pass, beeps on locking and blips as it types (<see cref="ActGlobeSounds"/>). It also writes
+    /// the bearing ring's numbers and the satellites' names beside the sky drawn in the globe's picture (<see cref="ActGlobeSky"/>),
+    /// where they are clear of the screen's other parts, and runs the satellites (<see cref="ActGlobeSatellites"/>).
     ///
     /// The lines are one mesh, rebuilt only when something in it has changed. All sizes are canvas units from the middle of the
     /// screen, and the parts at the edges follow the screen's size. <see cref="Tick"/> is called by the screen, after the globe's.
@@ -103,6 +105,13 @@ namespace TrashTD.UI
         private static readonly Color RegionColour = new Color32(0x8f, 0xf5, 0xad, 255);
         private readonly List<Region> regions = new List<Region>();
 
+        // ---- The sky's labels
+        private static readonly Vector2 SatelliteLabelOffset = new Vector2(16f, 22f);   // a name's near end, from its satellite
+        private const float SatelliteClear = 12f;         // cells: a name this near the globe (in its air), or over it, is not written
+        private readonly Text[] ringLabels = new Text[360 / ActGlobeSky.RingLabelEvery];
+        private readonly Text[] satelliteLabels = new Text[ActGlobeSky.Orbits.Length];
+        private ActGlobeSatellites satellites;
+
         private ActData target;
         private Color32 targetColour;
         private Vector2 targetPosition;
@@ -148,6 +157,7 @@ namespace TrashTD.UI
 
         private void Build()
         {
+            satellites = ActGlobeSatellites.Create(transform, globe); // first, so every label is written over them
             for (int i = 0; i < contacts.Length; i++)
             {
                 contacts[i].Label = AddText("Contact", TextAnchor.MiddleLeft, ContactColour);
@@ -160,6 +170,17 @@ namespace TrashTD.UI
             for (int i = 0; i < Mathf.CeilToInt(2f * LatitudeHalf / LatitudeScale / LatitudeLabelEvery) + 1; i++)
             {
                 latitudeLabels.Add(AddText("Latitude", TextAnchor.MiddleLeft, Reading));
+            }
+
+            for (int i = 0; i < ringLabels.Length; i++)
+            {
+                ringLabels[i] = AddText("Bearing", TextAnchor.MiddleCenter, ContactColour);
+                ringLabels[i].text = (i * ActGlobeSky.RingLabelEvery).ToString("000");
+            }
+            for (int i = 0; i < satelliteLabels.Length; i++)
+            {
+                satelliteLabels[i] = AddText("Satellite", TextAnchor.MiddleLeft, ContactColour);
+                satelliteLabels[i].text = ActGlobeSky.Orbits[i].Name;
             }
 
             readout = AddText("Readout", TextAnchor.LowerLeft, Reading);
@@ -292,8 +313,11 @@ namespace TrashTD.UI
                 PlaceContacts();
                 PlaceRegions();
                 PlaceTapeLabels();
+                PlaceRingLabels();
                 PlaceReadouts();
             }
+            satellites.Tick(Shows(ContactsAt));
+            PlaceSatelliteLabels(); // they fly on with the globe at rest
 
             bool animated = RunTarget(dt);
             TickAsItTurns();
@@ -404,6 +428,54 @@ namespace TrashTD.UI
                 region.Label.enabled = region.Visible;
                 region.Label.rectTransform.anchoredPosition = region.Position;
             }
+        }
+
+        // ---- The sky's labels: only where they are clear of everything else, and not while the globe is away
+
+        private void PlaceRingLabels()
+        {
+            const float width = 3f * SmallText;
+            for (int i = 0; i < ringLabels.Length; i++)
+            {
+                Vector2 at = globe.ToCanvas(ActGlobeSky.RingLabelPlace(drawnView, i * ActGlobeSky.RingLabelEvery));
+                ringLabels[i].enabled = !globe.IsAway && Shows(TapesAt) && IsClear(at.x - width * 0.5f, at.y, width);
+                ringLabels[i].rectTransform.anchoredPosition = at;
+            }
+        }
+
+        private void PlaceSatelliteLabels()
+        {
+            ActGlobe.View view = globe.Current;
+            for (int i = 0; i < satelliteLabels.Length; i++)
+            {
+                ActGlobeSky.Orbit orbit = ActGlobeSky.Orbits[i];
+                Vector2 cells = ActGlobeSky.SatellitePlace(orbit, view, globe.SkyTime, out _);
+                // On the side away from the globe, so the name never runs over it
+                float width = orbit.Name.Length * SmallText;
+                bool onLeft = cells.x < view.Centre.x;
+                Vector2 at = globe.ToCanvas(cells) + new Vector2(onLeft ? -SatelliteLabelOffset.x - width : SatelliteLabelOffset.x, SatelliteLabelOffset.y);
+                Vector2 nearEnd = new Vector2(onLeft ? at.x + width : at.x, at.y) / Cell;
+                bool clearOfGlobe = (nearEnd - view.Centre).magnitude > view.Radius + SatelliteClear;
+                bool visible = !globe.IsAway && Shows(ContactsAt) && clearOfGlobe && IsClear(at.x, at.y, width);
+                Text label = satelliteLabels[i];
+                if (label.enabled != visible) label.enabled = visible;
+                if (label.rectTransform.anchoredPosition != at) label.rectTransform.anchoredPosition = at;
+            }
+        }
+
+        /// <summary>
+        /// Whether a line of small text (its left end, the middle of its height, and its width) is clear of the tapes, the header,
+        /// the buttons and the readouts, and on the screen.
+        /// </summary>
+        private bool IsClear(float left, float y, float width)
+        {
+            Vector2 half = drawnSize * 0.5f;
+            float right = left + width;
+            if (left < 110f - half.x || right > half.x - 16f || y < 90f - half.y || y > half.y - 24f) return false;
+            if (left < 620f - half.x && y > half.y - 210f) return false;          // the header
+            if (left < 300f - half.x && y < 240f - half.y) return false;          // BACK and the readouts
+            if (right > half.x - 400f && y < 380f - half.y) return false;         // the act buttons and DEPLOY
+            return !(right > half.x - 380f && y > half.y - 140f);                 // QA SANDBOX
         }
 
         // ---- The tapes: the place at the globe's focus point is under their pointers
@@ -600,7 +672,7 @@ namespace TrashTD.UI
             AddRect(mesh, at.x - width, at.y - width, 2f * width, 2f * width, colour);
         }
 
-        private static void AddRect(VertexHelper mesh, float x, float y, float width, float height, Color32 colour)
+        internal static void AddRect(VertexHelper mesh, float x, float y, float width, float height, Color32 colour)
         {
             if (width <= 0f || height <= 0f) return;
             int first = mesh.currentVertCount;
