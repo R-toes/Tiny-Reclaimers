@@ -10,6 +10,8 @@ shading, grime) with the moving parts drawn over it: the knob (one sprite per po
 colour), the meter needle, the screen glass (one per dossier: the stepped glow behind the name, scan lines, dark
 corners and cursor), the keys (up / hover / down, and the ring round a hovered key) and the cable that hangs out of the bottom. All text is drawn by the game.
 The Intel monitor (monitor_frame, monitor_steel, monitor_glint) is the console's screen frame drawn round the files screen.
+The Settings panel's housing (settings_frame, settings_glass) is its own machine in the console's style, a hinged service
+hatch round the settings card; it is written to Resources/UI/SettingsConsole/ and placed by AudioSettingsUI.Machine.cs.
 """
 import math
 import os
@@ -176,29 +178,68 @@ def dither_shade(img, box, start, full):
                 px[x, y] = STEEL_DARKER[(r, g, b)] + (255,)
 
 
-def base():
-    img, d = blank()
+def rack_chassis(d, x0, y0, x1, y1):
+    """A rack-mount unit's body: its shadow, the rack ears (slotted bolts) with carry handles on standoffs, the chassis with
+    chamfered corners, grain and a lit top edge, and the dark tray (7 in from the edge) its plates sit in."""
     # the shadow under the whole unit, offset down and right
-    d.rectangle([X0 - 18, Y0 + 5, X1 + 22, Y1 + 5], fill=SHADOW)
+    d.rectangle([x0 - 18, y0 + 5, x1 + 22, y1 + 5], fill=SHADOW)
     # rack ears with slotted bolts, and the carry handles on their standoffs
-    for ex0, ex1, hx0, hx1, sx in ((X0 - 13, X0 + 1, X0 - 22, X0 - 16, X0 - 16), (X1 - 1, X1 + 13, X1 + 16, X1 + 22, X1 + 13)):
-        frame(d, ex0, Y0 + 7, ex1, Y1 - 7, S1)
-        for y in (Y0 + 18, Y1 - 22):
+    for ex0, ex1, hx0, hx1, sx in ((x0 - 13, x0 + 1, x0 - 22, x0 - 16, x0 - 16), (x1 - 1, x1 + 13, x1 + 16, x1 + 22, x1 + 13)):
+        frame(d, ex0, y0 + 7, ex1, y1 - 7, S1)
+        for y in (y0 + 18, y1 - 22):
             c = (ex0 + ex1) // 2
             d.rectangle([c - 2, y - 5, c + 2, y + 5], fill=INK); bolt(d, c, y)
-        for y in (Y0 + 48, Y1 - 56):
+        for y in (y0 + 48, y1 - 56):
             d.rectangle([min(hx0, sx) - 1, y - 1, max(hx1, sx) + 1, y + 8], fill=INK)
             d.rectangle([min(hx0, sx), y, max(hx1, sx), y + 7], fill=S2)
-        d.rectangle([hx0 - 1, Y0 + 48, hx1 + 1, Y1 - 48], fill=INK); d.rectangle([hx0, Y0 + 49, hx1, Y1 - 49], fill=S2)
-        d.line([hx0 + 2, Y0 + 51, hx0 + 2, Y1 - 51], fill=S4); d.line([hx1, Y0 + 49, hx1, Y1 - 49], fill=S1)
-    # the chassis: chamfered corners, a lit top edge, the dark tray, the four plates
+        d.rectangle([hx0 - 1, y0 + 48, hx1 + 1, y1 - 48], fill=INK); d.rectangle([hx0, y0 + 49, hx1, y1 - 49], fill=S2)
+        d.line([hx0 + 2, y0 + 51, hx0 + 2, y1 - 51], fill=S4); d.line([hx1, y0 + 49, hx1, y1 - 49], fill=S1)
+    # the chassis: chamfered corners, a lit top edge, the dark tray
     c = 7
-    body = [(X0 + c, Y0), (X1 - c, Y0), (X1, Y0 + c), (X1, Y1 - c), (X1 - c, Y1), (X0 + c, Y1), (X0, Y1 - c), (X0, Y0 + c)]
-    d.polygon([(x + (1 if x > (X0 + X1) / 2 else -1), y + (1 if y > (Y0 + Y1) / 2 else -1)) for x, y in body], fill=INK)
+    body = [(x0 + c, y0), (x1 - c, y0), (x1, y0 + c), (x1, y1 - c), (x1 - c, y1), (x0 + c, y1), (x0, y1 - c), (x0, y0 + c)]
+    d.polygon([(x + (1 if x > (x0 + x1) / 2 else -1), y + (1 if y > (y0 + y1) / 2 else -1)) for x, y in body], fill=INK)
     d.polygon(body, fill=S2)
-    wear(d, (X0, Y0, X1, Y1), S2, 9, 0.012, 14)
-    d.line([X0 + c, Y0, X1 - c, Y0], fill=S4); d.line([X0, Y0 + c, X0 + c, Y0], fill=S3); d.line([X1 - c, Y0, X1, Y0 + c], fill=S3)
-    d.rectangle([TX0, TY0, TX1, TY1], fill=INK)
+    wear(d, (x0, y0, x1, y1), S2, 9, 0.012, 14)
+    d.line([x0 + c, y0, x1 - c, y0], fill=S4); d.line([x0, y0 + c, x0 + c, y0], fill=S3); d.line([x1 - c, y0, x1, y0 + c], fill=S3)
+    d.rectangle([x0 + 7, y0 + 7, x1 - 7, y1 - 7], fill=INK)
+
+
+def crt_hood(d, hood, glass):
+    """The hooded CRT bezel: a visor lip on top, the rounded bezel with its inner line and corner screws, the glass's ink rim."""
+    hx0, hy0, hx1, hy1 = hood
+    d.polygon([(hx0 - 3, hy0 - 1), (hx1 + 3, hy0 - 1), (hx1 - 1, hy0 + 4), (hx0 + 1, hy0 + 4)], fill=S0, outline=INK)
+    d.rounded_rectangle([hx0 - 1, hy0 + 3, hx1 + 1, hy1 + 1], 8, fill=INK)
+    d.rounded_rectangle([hx0, hy0 + 4, hx1, hy1], 7, fill=(30, 32, 36))
+    d.rounded_rectangle([hx0 + 1, hy0 + 5, hx1 - 1, hy1 - 1], 6, outline=S1)
+    for x in (hx0 + 4, hx1 - 4):
+        for y in (hy0 + 8, hy1 - 4):
+            screw(d, x, y)
+    gx0, gy0, gx1, gy1 = glass
+    d.rounded_rectangle([gx0 - 1, gy0 - 1, gx1 + 1, gy1 + 1], 8, fill=INK)
+
+
+def meter_face(d, box, pivot):
+    """The cream meter face with its scale and red zone (the needle is drawn on its own)."""
+    frame(d, *box, METER, METER_HI, PAPER1)
+    mcx, mcy = pivot
+    for k in range(-60, 61, 20):
+        a = math.radians(k - 90); d.point((round(mcx + math.cos(a) * 12), round(mcy + math.sin(a) * 12)), fill=METER_INK)
+    for k in range(-60, -34, 6):
+        a = math.radians(k - 90); d.point((round(mcx + math.cos(a) * 11), round(mcy + math.sin(a) * 11)), fill=PAPER_RED)
+
+
+def sticker(d, sx0, sy0):
+    """The inspection sticker: paper with a red band, lines of writing and a curled corner."""
+    d.polygon([(sx0, sy0), (sx0 + 32, sy0), (sx0 + 32, sy0 + 11), (sx0 + 28, sy0 + 15), (sx0, sy0 + 15)], fill=PAPER1)
+    d.polygon([(sx0 + 28, sy0 + 15), (sx0 + 32, sy0 + 11), (sx0 + 29, sy0 + 12)], fill=PAPER0)
+    d.rectangle([sx0, sy0, sx0 + 32, sy0 + 3], fill=PAPER_RED)
+    for k in range(3):
+        d.line([sx0 + 3, sy0 + 6 + k * 3, sx0 + 22 - k * 5, sy0 + 6 + k * 3], fill=PAPER0)
+
+
+def base():
+    img, d = blank()
+    rack_chassis(d, X0, Y0, X1, Y1)
     for i, box in enumerate((TOP, LEFT, RIGHT, BOTTOM)):
         plate(d, box, 20 + i)
 
@@ -240,34 +281,16 @@ def base():
         key_well(d, box)
 
     # right plate: the hooded CRT's bezel round the glass
-    hx0, hy0, hx1, hy1 = HOOD
-    d.polygon([(hx0 - 3, hy0 - 1), (hx1 + 3, hy0 - 1), (hx1 - 1, hy0 + 4), (hx0 + 1, hy0 + 4)], fill=S0, outline=INK)
-    d.rounded_rectangle([hx0 - 1, hy0 + 3, hx1 + 1, hy1 + 1], 8, fill=INK)
-    d.rounded_rectangle([hx0, hy0 + 4, hx1, hy1], 7, fill=(30, 32, 36))
-    d.rounded_rectangle([hx0 + 1, hy0 + 5, hx1 - 1, hy1 - 1], 6, outline=S1)
-    for x in (hx0 + 4, hx1 - 4):
-        for y in (hy0 + 8, hy1 - 4):
-            screw(d, x, y)
-    gx0, gy0, gx1, gy1 = GLASS
-    d.rounded_rectangle([gx0 - 1, gy0 - 1, gx1 + 1, gy1 + 1], 8, fill=INK)
+    crt_hood(d, HOOD, GLASS)
 
     # bottom plate: speaker grille, meter face, inspection sticker, vents, the OPEN lamp's bezel and OPEN's well
     bx0, by0, bx1, by1 = BOTTOM
     for x in range(bx0 + 10, bx0 + 46, 3):
         for y in range(MID - 6, MID + 7, 3):
             d.point((x, y), fill=INK)
-    frame(d, *METER_BOX, METER, METER_HI, PAPER1)
-    mcx, mcy = METER_PIVOT
-    for k in range(-60, 61, 20):
-        a = math.radians(k - 90); d.point((round(mcx + math.cos(a) * 12), round(mcy + math.sin(a) * 12)), fill=METER_INK)
-    for k in range(-60, -34, 6):
-        a = math.radians(k - 90); d.point((round(mcx + math.cos(a) * 11), round(mcy + math.sin(a) * 11)), fill=PAPER_RED)
+    meter_face(d, METER_BOX, METER_PIVOT)
     sx0, sy0 = STICKER
-    d.polygon([(sx0, sy0), (sx0 + 32, sy0), (sx0 + 32, sy0 + 11), (sx0 + 28, sy0 + 15), (sx0, sy0 + 15)], fill=PAPER1)
-    d.polygon([(sx0 + 28, sy0 + 15), (sx0 + 32, sy0 + 11), (sx0 + 29, sy0 + 12)], fill=PAPER0)
-    d.rectangle([sx0, sy0, sx0 + 32, sy0 + 3], fill=PAPER_RED)
-    for k in range(3):
-        d.line([sx0 + 3, sy0 + 6 + k * 3, sx0 + 22 - k * 5, sy0 + 6 + k * 3], fill=PAPER0)
+    sticker(d, sx0, sy0)
     for k in range(6):
         d.line([sx0 + 46 + k * 3, MID - 5, sx0 + 46 + k * 3, MID + 5], fill=INK)
     lamp_bezel(d, *OPEN_LAMP)
@@ -454,12 +477,159 @@ def monitor_glint():
     return img
 
 
-def save(img, name):
-    img.save(os.path.join(OUT, name + '.png'))
+# ── The Settings panel's housing (AudioSettingsUI.Machine): its own machine in the picker's style (the same steel, chamfered
+# body, screws, wear, shading and grime), a service hatch: hinged on the left, latched on the right, the settings card in a
+# recessed screen, and a lip below with the power lamp, a speaker grille, a DIP switch bank, trim screws, a warning mark and vents
+SETTINGS_OUT = os.path.join(os.path.dirname(OUT), 'SettingsConsole')
+SBX0, SBY0 = 10, 2                                 # the body's top-left (hinges and shadow round it)
+SGX0, SGY0 = SBX0 + 12, SBY0 + 12                  # the glass: 225 x 155 art, the 900 x 620 card
+SGX1, SGY1 = SGX0 + 224, SGY0 + 154
+SBX1, SBY1 = SGX1 + 12, SGY1 + 28                  # the body's bottom-right
+SW, SH = SBX1 + 14, SBY1 + 8                       # the sprite, art pixels: 1088 x 816 on the canvas
+S_LIP = (SGY1 + 9 + SBY1) // 2                     # the lip's middle row
+DIP_SET = [1, 0, 1, 1, 0, 1, 0, 0]
+
+
+def hinge(d, x, y0, y1):
+    """A barrel hinge on the body's left edge x: its leaf screwed to the body, the barrel in knuckles, pin caps."""
+    frame(d, x + 1, y0 + 2, x + 6, y1 - 2, S1)
+    for y in (y0 + 6, y1 - 6):
+        screw(d, x + 4, y)
+    d.rectangle([x - 6, y0 - 1, x + 1, y1 + 1], fill=INK)
+    for cx, colour in ((x - 5, S3), (x - 4, S4), (x - 3, S3), (x - 2, S2), (x - 1, S1), (x, S1)):
+        d.line([cx, y0, cx, y1], fill=colour)
+    for y in range(y0 + 6, y1 - 2, 6):
+        d.line([x - 5, y, x, y], fill=INK)
+    for y in (y0 - 3, y1 + 1):
+        d.rectangle([x - 4, y, x - 1, y + 2], fill=INK); d.line([x - 3, y + 1, x - 2, y + 1], fill=S3)
+
+
+def latch(d, x, y):
+    """The hatch's latch on the body's right edge x, centred on row y: a screwed plate and the lever hooked over the edge."""
+    frame(d, x - 6, y - 19, x + 2, y + 19, S1)
+    for sy in (y - 16, y + 16):
+        screw(d, x - 3, sy)
+    d.rectangle([x, y - 13, x + 7, y + 13], fill=INK)
+    d.rectangle([x + 1, y - 12, x + 6, y + 12], fill=KEY2)
+    d.line([x + 1, y - 12, x + 1, y + 12], fill=KEY3); d.line([x + 6, y - 12, x + 6, y + 12], fill=KEY1)
+    d.line([x + 1, y - 12, x + 6, y - 12], fill=KEY3)
+    for gy in (y - 3, y, y + 3):
+        d.line([x + 2, gy, x + 5, gy], fill=KEY1)
+
+
+def dip_bank(d, cx, cy):
+    """The DIP switch bank: a red block of eight switches, some on (up) and some off, pin one marked."""
+    d.rectangle([cx - 21, cy - 7, cx + 21, cy + 7], fill=INK)
+    d.rectangle([cx - 20, cy - 6, cx + 20, cy + 6], fill=RED1)
+    d.line([cx - 20, cy + 6, cx + 20, cy + 6], fill=RED0)
+    d.point((cx - 19, cy - 5), fill=PAINT)
+    for i, on in enumerate(DIP_SET):
+        sx = cx - 18 + i * 5
+        d.rectangle([sx, cy - 4, sx + 2, cy + 4], fill=INK)
+        ty = cy - 4 if on else cy + 2
+        d.rectangle([sx, ty, sx + 2, ty + 2], fill=PAINT); d.line([sx, ty + 2, sx + 2, ty + 2], fill=PAINT_DIM)
+
+
+def trim_pot(d, x, y, slot):
+    """A brass trim screw with its slot at an angle."""
+    d.ellipse([x - 4, y - 4, x + 4, y + 4], fill=BRASS1, outline=INK)
+    d.point((x - 2, y - 2), fill=BRASS_HI); d.point((x + 2, y + 2), fill=BRASS0)
+    a = math.radians(slot)
+    dx, dy = round(math.cos(a) * 2), round(math.sin(a) * 2)
+    d.line([x - dx, y - dy, x + dx, y + dy], fill=INK)
+
+
+def settings_frame():
+    """The settings card's housing: the body with its hinges and latch, screws in the corners and vents along the top,
+    the recessed screen (a bevel dark above and left, lit below, round the glass's ink rim), and the lip below it. The
+    glass is cut out (the card fills it; settings_glass goes over the card's corners)."""
+    img, d = blank(SW, SH)
+    d.rectangle([SBX0 + 4, SBY0 + 6, SBX1 + 5, SBY1 + 6], fill=SHADOW)
+    c = 6
+    body = [(SBX0 + c, SBY0), (SBX1 - c, SBY0), (SBX1, SBY0 + c), (SBX1, SBY1 - c), (SBX1 - c, SBY1), (SBX0 + c, SBY1),
+            (SBX0, SBY1 - c), (SBX0, SBY0 + c)]
+    cx_, cy_ = (SBX0 + SBX1) / 2, (SBY0 + SBY1) / 2
+    d.polygon([(x + (1 if x > cx_ else -1), y + (1 if y > cy_ else -1)) for x, y in body], fill=INK)
+    d.polygon(body, fill=S2)
+    wear(d, (SBX0, SBY0, SBX1, SBY1), S2, 21, 0.012, 16)
+    d.line([SBX0 + c, SBY0, SBX1 - c, SBY0], fill=S4)
+    d.line([SBX0, SBY0 + c, SBX0 + c, SBY0], fill=S3); d.line([SBX1 - c, SBY0, SBX1, SBY0 + c], fill=S3)
+    d.line([SBX0, SBY0 + c, SBX0, SBY1 - c], fill=S3)
+    for x in (SBX0 + 5, SBX1 - 5):
+        screw(d, x, SBY0 + 5)
+    mid = (SBX0 + SBX1) // 2
+    for k in range(14):
+        x = mid - 26 + k * 4
+        d.line([x, SBY0 + 3, x, SBY0 + 5], fill=INK); d.point((x, SBY0 + 6), fill=S3)
+
+    # the recessed screen: the bevel's four faces, then the glass's ink rim
+    o0, o1 = 4, 1
+    d.polygon([(SGX0 - o0, SGY0 - o0), (SGX1 + o0, SGY0 - o0), (SGX1 + o1, SGY0 - o1), (SGX0 - o1, SGY0 - o1)], fill=S0)
+    d.polygon([(SGX0 - o0, SGY0 - o0), (SGX0 - o1, SGY0 - o1), (SGX0 - o1, SGY1 + o1), (SGX0 - o0, SGY1 + o0)], fill=S1)
+    d.polygon([(SGX0 - o0, SGY1 + o0), (SGX1 + o0, SGY1 + o0), (SGX1 + o1, SGY1 + o1), (SGX0 - o1, SGY1 + o1)], fill=S3)
+    d.polygon([(SGX1 + o0, SGY0 - o0), (SGX1 + o0, SGY1 + o0), (SGX1 + o1, SGY1 + o1), (SGX1 + o1, SGY0 - o1)], fill=S2)
+    d.line([SGX0 - o0, SGY1 + o0, SGX1 + o0, SGY1 + o0], fill=S4)
+    d.rectangle([SGX0 - 1, SGY0 - 1, SGX1 + 1, SGY1 + 1], outline=INK)
+
+    # the hinges and the latch
+    hinge(d, SBX0, SGY0 + 12, SGY0 + 42)
+    hinge(d, SBX0, SGY1 - 42, SGY1 - 12)
+    latch(d, SBX1, (SGY0 + SGY1) // 2)
+
+    # the lip: a seam, then the power lamp, grille, DIP switches, trim screws, warning mark and vents
+    d.line([SBX0 + 1, SGY1 + 7, SBX1 - 1, SGY1 + 7], fill=INK); d.line([SBX0 + 1, SGY1 + 8, SBX1 - 1, SGY1 + 8], fill=S3)
+    for x in (SBX0 + 5, SBX1 - 5):
+        screw(d, x, S_LIP)
+    lamp_bezel(d, SBX0 + 15, S_LIP); img.paste(lamp(LAMP_POWER, True), (SBX0 + 14, S_LIP - 1))
+    for x in range(SBX0 + 24, SBX0 + 66, 3):
+        for y in (S_LIP - 3, S_LIP, S_LIP + 3):
+            d.point((x, y), fill=INK)
+    dip_bank(d, mid, S_LIP)
+    trim_pot(d, mid + 34, S_LIP, -45)
+    trim_pot(d, mid + 46, S_LIP, 10)
+    wx = mid + 62
+    d.polygon([(wx, S_LIP - 5), (wx + 5, S_LIP + 4), (wx - 5, S_LIP + 4)], fill=HAZ, outline=INK)
+    d.line([wx, S_LIP - 2, wx, S_LIP + 1], fill=INK); d.point((wx, S_LIP + 3), fill=INK)
+    for k in range(7):
+        x = SBX1 - 50 + k * 4
+        d.line([x, S_LIP - 5, x, S_LIP + 5], fill=INK)
+
+    dither_shade(img, (SBX0 - 6, SBY0, SBX1 + 7, SBY1), SBY0 + int((SBY1 - SBY0) * 0.62), SBY0 + int((SBY1 - SBY0) * 0.9))
+    rnd = random.Random(6)
+    px = img.load()
+    for gx_, gy_ in ((SBX0 + 6, SBY1 - 3), (SBX1 - 6, SBY1 - 3), (SBX1 - 3, (SGY0 + SGY1) // 2 + 18), (SGX0, SGY1 + 6),
+                     (SGX1, SGY1 + 6)):
+        for _ in range(40):
+            x, y = gx_ + rnd.randint(-8, 8), gy_ + rnd.randint(-4, 2)
+            c_ = px[x, y]
+            if c_[3] == 255 and c_[:3] in GRIME_DARKER:
+                px[x, y] = GRIME_DARKER[c_[:3]] + (255,)
+    d.rectangle([SGX0, SGY0, SGX1, SGY1], fill=(0, 0, 0, 0))
+    return img
+
+
+def settings_glass():
+    """Over the card: the glass's slightly rounded corners and their dithered dark edges, so the square card reads as the
+    screen set in the recess."""
+    w, h = SGX1 - SGX0, SGY1 - SGY0
+    img, d = blank(w + 1, h + 1)
+    hole = Image.new('L', (w + 1, h + 1), 0)
+    ImageDraw.Draw(hole).rounded_rectangle([0, 0, w, h], 3, fill=255)
+    hp, px = hole.load(), img.load()
+    for x in range(w + 1):
+        for y in range(h + 1):
+            if hp[x, y] == 0 or (min(x, w - x) + min(y, h - y) < 5 and (x + y) % 2 == 0):
+                px[x, y] = INK + (255,)
+    return img
+
+
+def save(img, name, folder=OUT):
+    img.save(os.path.join(folder, name + '.png'))
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
+    os.makedirs(SETTINGS_OUT, exist_ok=True)
     save(base(), 'console_base')
     save(cable(), 'console_cable')
     for i, (key, name, colour, steps) in enumerate(DOSSIERS):
@@ -476,6 +646,8 @@ def main():
     save(monitor_frame(), 'monitor_frame')
     save(monitor_steel(), 'monitor_steel')
     save(monitor_glint(), 'monitor_glint')
+    save(settings_frame(), 'settings_frame', SETTINGS_OUT)
+    save(settings_glass(), 'settings_glass', SETTINGS_OUT)
 
     if '--layout' in sys.argv:
         cx, cy, r = DIAL
@@ -484,6 +656,7 @@ def main():
         print('knob at', cx - r - 3, cy - r - 3, 'lamps', dial_lamps(), 'open lamp', OPEN_LAMP)
         print('glass', GLASS, 'needle', NEEDLE_RECT, 'cable', CABLE_RECT)
         print('monitor', MW, MH, 'glass', (MGX0, MGY0, MGX1, MGY1), 'lamps', M_LAMPS, 'glint', M_GLINT)
+        print('settings', SW, SH, 'body', (SBX0, SBY0, SBX1, SBY1), 'glass', (SGX0, SGY0, SGX1, SGY1))
 
 
 if __name__ == '__main__':
